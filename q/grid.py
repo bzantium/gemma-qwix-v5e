@@ -33,9 +33,13 @@ def eff_bits(name):
     return 4 + (SCALE_BITS[scale] + ZERO_BITS.get(elem, 0)) / block
 
 def _nearest(x, grid):
-    """Nearest value of a sorted grid, without a len(grid)-times larger temporary."""
-    mid = (grid[1:] + grid[:-1]) / 2
-    return grid[jnp.searchsorted(mid, x)]
+    """Nearest value of a sorted grid as a sum of steps at the midpoints: elementwise compares only
+    (a table gather over every weight is very slow on TPU), no len(grid)-times larger temporary."""
+    out = jnp.full_like(x, grid[0])
+    for k in range(len(grid) - 1):
+        mid = (grid[k] + grid[k + 1]) / 2
+        out = out + jnp.where(x > mid, grid[k + 1] - grid[k], 0.0)
+    return out
 
 def _round_elem(x, elem):
     if elem == "int4":

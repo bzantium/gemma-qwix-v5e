@@ -122,3 +122,24 @@
   up_proj and "up_proj" quantized nothing. Those rows (journal Round 5) were never used for claims.
   `serve_core` keys by linear type. Linear parameters by type (all 48 layers): gate, up, down
   2.83 B each, q 0.88 B, o 0.88 B, kv 0.63 B, k (global k=v layers) 0.016 B.
+
+## Round 7: frozen KL text, first anchors, sweep running (2026-12-05)
+
+- bf16-only acceptance of the thought-block chat text (P1-E6, plan check finding 4): ref NLL on
+  assistant targets 1.55 (was 3.40 without the block), top-128 mass 0.999. Frozen from here.
+  int8 per channel KL 0.0031 (WikiText 0.317 on the same weights: the off-distribution text
+  inflates KL about 100x, so WikiText stays a secondary column only).
+- MMLU-Pro scope (owner question via coordinator): the fixed 2,500-item stratified subset
+  (`data/mmlu_pro_2500.json`, seed 20261205, proportional per category), zero-shot log-prob of the
+  answer letter, never all 12,032. In the sweep every config is scored on KL/NLL (and WikiText);
+  MMLU-Pro runs only on the anchors (bf16, int8, named formats) and the frontier configs picked on
+  KL windows 0-15. MMLU adds about 90 s per config (about 105 to 150 s with it, about 18 s
+  without for int4), so skipping it on the roughly 40 other sweep configs saves about 1 h of TPU.
+  Planned MMLU rows: 5 done (bf16, int8, MXFP4, NVFP4-like, int4 g128 asym) plus about 4 to 6
+  frontier configs.
+- Anchors so far: MMLU-Pro bf16 57.9%, int8 57.6%, MXFP4 (OCP) 52.8% (KL 0.159), NVFP4-like 56.7%
+  (KL 0.084), int4 g128 asym 51.9% (KL 0.174).
+- Slow quantizer: nearest-codebook lookups (E2M1, NF4) gathered from a small table at every weight;
+  on TPU this made E2M1 configs about 2 min and NF4 longer than 5 min, against 18 s for int4. Now a
+  sum of compares at the midpoints (identical output on the CPU check), picked up by the server's
+  hot reload at the next config.
