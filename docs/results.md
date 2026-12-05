@@ -119,4 +119,12 @@ gate 0.023, up 0.022, k_einsum (global k=v, 0.14% of linear params) 0.013, q 0.0
   NLL 3.40, int8 KL 0.081. Not used.
 - `failed_*.json` in the raw folder: the first server run ran out of HBM on the reference pass
   (all MMLU activations on device); fixed by chunked streaming and rerun.
+- Slow FP4 and NF4 quantizer: the first version looked up each weight's nearest level in a small
+  table (a gather): about 2 min per config for E2M1 and over 5 for NF4, against 18 s for int4.
+  Rewritten as a sum of comparisons at the midpoints between levels (identical output on the CPU
+  check), at int4 speed (journal Round 7). A fact about the simulation code, not about hardware
+  that stores NF4 natively.
+- MMLU-Pro reference pass out of HBM: the 2,500 questions are about 700,000 tokens; keeping all
+  their activations on the chip per layer passed 15.75 GiB. Streaming the questions in chunks fixed
+  it at one extra pass over the weights per chunk (the `failed_*.json` files above).
 - `q/exp_kl.py` (superseded): per-type rows confounded gate and up; never used for claims.
