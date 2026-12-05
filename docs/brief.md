@@ -4,7 +4,7 @@ Revised 2026-12-05 after owner feedback at Gate A (four messages relayed by the 
 beyond "trying JAX quantization"; GPTQ, AWQ, RTN and Google's QAT checkpoint are baselines only;
 pursue three own-contribution angles (number formats, Gemma-specific failure and fix, agent
 search) as a series on one repo; first establish what TPU v5e natively supports; include a light
-training side that fits one 16 GB chip. No Edge TPU claims (no access). The first-round brief
+training side that fits one 16 GB chip. No claims about hardware we cannot run. The first-round brief
 (single post, 12B vs E4B decision table) is in git history (commit 2663862).
 
 - **Stage:** Gemma 4 12B-it on one Colab TPU v5e-1 (15.75 GiB HBM, 47 GB host RAM). bf16 weights
@@ -147,7 +147,7 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
   12B" (approved for now at Gate A); after the framing change also "If I Could Add One 4-bit
   Format: Lessons from Gemma 4 12B on a TPU v5e"; "Block, Scale, Element: Designing a 4-bit Format
   with Gemma 4 on TPU v5e". The title is settled at Gate B.
-- **Out of scope:** Edge TPU or any hardware not accessible; kernels for non-native formats;
+- **Out of scope:** any hardware not accessible; kernels for non-native formats;
   KV cache quantization; 26B-A4B MoE and 31B; multi-chip; serving stacks.
 - **Companion repo:** `gemma-qwix-v5e` (approved), github.com/bzantium/gemma-qwix-v5e, private.
 - **Part 1 compute used:** about 20 to 25 units (runtime gqv5e-c3, 13:15 to about 18:15 UTC on

@@ -267,8 +267,8 @@ Second independent review (7 findings; no missing experiment that changes a head
 ## Round 13: AI cover plates (2026-12-06)
 
 Owner asked for an AI-image version of cover C (two kitchen scales). Model gemini-nano-banana-2.1
-(the newsdesk image model), key from GEMINI_API_KEY in the environment, 2K 16:9, budget USD 0.50.
-Prices as read for newsdesk on 2026-12-05 (input 1.50, text/thinking 7.50, image 30 USD per 1M tokens).
+(a Gemini image model), key from GEMINI_API_KEY in the environment, 2K 16:9, budget USD 0.50.
+Prices as read from the Gemini API pricing page on 2026-12-05 (input 1.50, text/thinking 7.50, image 30 USD per 1M tokens).
 
 | call | variant | image tok | text+thinking tok | USD |
 |---|---|---:|---:|---:|

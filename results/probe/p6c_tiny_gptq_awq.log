@@ -1,30 +1,30 @@
 rtn_int4 {'rel_err': 0.22670221328735352}
 Traceback (most recent call last):
-  File "~/project/gemma-qwix-v5e/results/probe/p6c_tiny_gptq_awq.py", line 36, in run
+  File "./results/probe/p6c_tiny_gptq_awq.py", line 36, in run
     try: res[name] = dict(rel_err=f())
                                   ^^^
-  File "~/project/gemma-qwix-v5e/results/probe/p6c_tiny_gptq_awq.py", line 48, in <lambda>
+  File "./results/probe/p6c_tiny_gptq_awq.py", line 48, in <lambda>
     run("rtn_int4", rtn); run("gptq_int4_bf16_weights", lambda: g(fp)); run("gptq_int4_fp32_weights", lambda: g(fp32)); run("awq_int4_nnx", a)
                                                                 ^^^^^
-  File "~/project/gemma-qwix-v5e/results/probe/p6c_tiny_gptq_awq.py", line 43, in g
+  File "./results/probe/p6c_tiny_gptq_awq.py", line 43, in g
     q = abstract(qwix.PtqProvider(r)); nnx.update(q, gptq.quantize_params(params, q, s)); return err(q)
                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq.py", line 101, in quantize_params
+  File "./.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq.py", line 101, in quantize_params
     return calibration.quantize_params_with_calibration(
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/calibration.py", line 351, in quantize_params_with_calibration
+  File "./.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/calibration.py", line 351, in quantize_params_with_calibration
     quantized_params[path] = quantize_fn(ctx)
                              ^^^^^^^^^^^^^^^^
-  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq.py", line 91, in _quantize
+  File "./.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq.py", line 91, in _quantize
     w = gptq_core.quantize_weight(
         ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq_core.py", line 164, in quantize_weight
+  File "./.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq_core.py", line 164, in quantize_weight
     Losses1[:, i] = (w - dq) ** 2 / d**2
     ~~~~~~~^^^^^^
-  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/jax/_src/core.py", line 2883, in __setitem__
+  File "./.cache/venv-cpu/lib/python3.12/site-packages/jax/_src/core.py", line 2883, in __setitem__
     def __setitem__(self, idx, x): return self._aval._setitem(self, idx, x)  # pyrefly: ignore[missing-attribute]
                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/jax/_src/state/types.py", line 618, in _setitem
+  File "./.cache/venv-cpu/lib/python3.12/site-packages/jax/_src/state/types.py", line 618, in _setitem
     return ref_set(tracer, idx, value)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 ValueError: Invalid dtype for `swap`. Ref dtype: bfloat16. Value dtype: float32. 

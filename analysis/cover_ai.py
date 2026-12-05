@@ -1,6 +1,6 @@
 """Cover round 5: AI-generated still-life plates for cover C (two kitchen scales), owner request
 2026-12-06. One generateContent call per variant with the local GEMINI_API_KEY (read from the
-environment, never printed). Prices as read for ~/project/newsdesk on 2026-12-05: input USD 1.50 per
+environment, never printed). Prices as read from the Gemini API pricing page on 2026-12-05: input USD 1.50 per
 1M tokens, text/thinking output USD 7.50 per 1M, image output USD 30 per 1M. Budget USD 0.50 total;
 each call's tokens and cost go to docs/figures/cover/ai/ledger.jsonl and docs/journal.md.
 
