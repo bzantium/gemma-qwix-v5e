@@ -284,7 +284,7 @@ Dial and tile positions were measured by hand on each plate.
 
 ## Round 14: Part 2 Gate A refresh (2026-12-06)
 
-- Owner approved Part 2 scope (가) (trace where and why int4 g128 and MXFP4 break, cause-targeted
+- Owner approved Part 2 scope 1 (trace where and why int4 g128 and MXFP4 break, cause-targeted
   fix vs keep-k and Hadamard at equal bytes, QAT/RTN/GPTQ/AWQ baselines) and compute A (one
   training method, MATH-500 dropped, cap 70 units of about 75 remaining).
 - brief.md gets a Part 2 section (promise, structure, H5-H8, equal bytes, training, cap); plan.md
@@ -296,6 +296,13 @@ Dial and tile positions were measured by hand on each plate.
   to the repo. Estimate about 11.3 h (57 units), cap 70.
 - Next: Gate A refresh message to the coordinator; then L1 (qwix GPTQ bf16 and AWQ NNX fixes,
   local) and P2-0 on a runtime once confirmed.
-- Owner (2026-12-06, "제안대로 전부 진행해줘"): Part 2 adds P2-6 (a) decode-time cost of the fixes
+- Owner (2026-12-06): Part 2 adds P2-6 (a) decode-time cost of the fixes
   on v5e and (b) one HBM-resident run of the final model (HBM, tokens/s, profiler trace), within
   the 70-unit cap (estimate now about 12.3 h, 62 units). No upstream PR: fork PR and review only.
+
+## Round 15: Part 2 starts (2026-12-06)
+
+- Part 2 Gate A approved as written (brief). Owner quotes in brief, plan and journal replaced by
+  neutral paraphrases; the same scrub runs over the history at the go-public rewrite.
+- Next: L1 (qwix GPTQ on bf16 weights, AWQ into an NNX model; local, fork branch, light memory),
+  then P2-0 and the first runtime session.

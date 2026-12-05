@@ -182,22 +182,21 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
 
 ## Gate A
 
-- **Approved:** 2026-12-05, by the owner (relayed by the coordinator, owner's words: "압축 연재도
-  추천대로 진행해줘. 100 컴퓨팅 단위 충전했어 colab"). 3-part series approved; Parts 2 and 3 get a
+- **Approved:** 2026-12-05, by the owner (relayed by the coordinator). 3-part series approved; Parts 2 and 3 get a
   short re-approval after Part 1 data. Recommendations accepted: if int4 is not packed in HBM,
   report it plainly (quality + that fact); Part 2 training methods decided after Part 1 data; L2
   reference comparison may use a Colab CPU high-mem runtime (small units); repo name
   `gemma-qwix-v5e`; title candidate 1 for now. Quality suite as revised (KL/NLL primary, MMLU-Pro
   2,500 log-prob, MATH-500 and long context on resident rows, thinking off).
 - **Compute cap:** Part 1: TPU v5e-1 for at most 18 h (about 90 units at the assumed 5 units/h),
-  including the L2 CPU high-mem run. The owner bought 100 Colab compute units; units tracked per
+  including the L2 CPU high-mem run. The Colab budget is 100 compute units; units tracked per
   session in the journal (estimated from runtime hours when the API shows no balance). If Part 1
   would pass about 90 units: stop and ask.
 
 ## Part 2 (Gate A refresh, 2026-12-06)
 
-Owner approval of scope and compute, relayed by the coordinator (owner's words: "가 A로 진행해줘"):
-scope (가), compute A. This section is Part 2's brief; where it differs from the series sections
+Owner approval of scope and compute (relayed by the coordinator):
+scope 1, compute A. This section is Part 2's brief; where it differs from the series sections
 above (Parts table, eval suite, P2-* plan row), this section wins.
 
 - **Reader:** the Part 1 reader, now holding a format they cannot change.
@@ -288,3 +287,9 @@ above (Parts table, eval suite, P2-* plan row), this section wins.
 - **Title candidates:** "The Format Is Fixed: Where Gemma 4 Breaks at 4 Bits"; "Five Points
   Lost: Tracing Gemma 4's 4-bit Failure to Its Cause"; "When You Can't Change the Format: Fixing
   Gemma 4 for Coarse 4-bit Scales".
+- **Gate A (Part 2) approved:** 2026-12-06, by the owner (relayed by the coordinator), as written
+  above: scope 1 (trace and fix the coarse formats), compute A (one training method), estimate
+  about 62 units, cap 70. Also approved: the Part 1 title stays; state files may be public once
+  owner quotes are paraphrased; the public history is rewritten (scrubbed) and force-pushed just
+  before the repo goes public, with a fresh scan reported first. No upstream PR (fork PR and
+  review only).

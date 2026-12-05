@@ -63,7 +63,7 @@ the Part 1 cap now; Parts 2 and 3 get their own cap at a short Gate A refresh wi
 
 ## Part 2 (refresh 2026-12-06)
 
-Scope (가) and compute A approved by the owner. P2-0..P2-8 replace the old P2-* row. MATH-500 and
+Scope 1 and compute A approved by the owner. P2-0..P2-8 replace the old P2-* row. MATH-500 and
 long context are dropped; one training method. Each server process loads the checkpoint in 10 to
 13 minutes; about seven loads are budgeted (1.5 h). KL costs about 18 to 35 s per config and
 MMLU-Pro about 90 s more (Part 1 journal), so evaluation is cheap; GPTQ Hessians, AWQ search and
@@ -78,7 +78,7 @@ re-quantized to g128; P2-3 merged into P2-2; training on one format; cost sectio
 New estimate about 11.3 h (57 units) against the 14 h (70 units) cap, margin about 20%; P2-2b,
 MXFP4 training and the resident run use the margin only if it remains.
 
-Owner additions (2026-12-06, "제안대로 전부 진행해줘"): P2-6 (a) the decode-time cost of the fixes
+Owner additions (2026-12-06): P2-6 (a) the decode-time cost of the fixes
 on v5e as repo rows plus one body line, (b) the final model resident on the chip once (HBM,
 tokens/s, a profiler trace). Estimate about 12.3 h (62 units) of the 70-unit cap, margin about 12%;
 P2-2b and MXFP4 training are the first things cut if the margin shrinks.
