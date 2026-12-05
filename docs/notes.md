@@ -16,7 +16,7 @@ Interesting questions that don't serve this post's promise. One entry each:
 
 ## Parked threads
 
-### Agent loop for per-layer mixed precision under a quality budget
+### Agent loop for per-layer mixed precision under a quality budget (un-parked 2026-12-05: now Part 3)
 
 - **Seen so far:** nothing yet.
 - **Next experiment:** an agent proposes per-layer int4/int8 maps, scored by KL on 16 windows,
