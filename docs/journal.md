@@ -306,3 +306,15 @@ Dial and tile positions were measured by hand on each plate.
   neutral paraphrases; the same scrub runs over the history at the go-public rewrite.
 - Next: L1 (qwix GPTQ on bf16 weights, AWQ into an NNX model; local, fork branch, light memory),
   then P2-0 and the first runtime session.
+- L1 decision: qwix's GPTQ/AWQ work on whole models (calibration hooks; AWQ loads only into Linen)
+  and GPTQ has no synthetic qtypes, while this harness streams one layer at a time and needs MXFP4.
+  Both algorithms are per layer, so they are written in `q/gptq_awq.py` on the q/grid.py formats
+  (same per-block scale rule as RTN; E4M3's per-tensor factor from the whole tensor). Checks
+  (`tests/test_gptq_awq.py`, CPU, 9 pass, peak RSS about 0.8 GB): identity Hessian reproduces RTN
+  exactly for int4, int4a, MXFP4 and NVFP4-like; GPTQ beats RTN on output error with correlated,
+  outlier-heavy inputs; matches qwix gptq_core (int4, group 32, float32) within 15% of its output
+  error; AWQ is never worse than RTN on its own calibration set. This also removes the
+  synthetic-qtype gap (ledger P2-4): GPTQ on MXFP4 becomes possible.
+- qwix bf16 GPTQ bug reproduced on upstream main (904b4e9): `Invalid dtype for swap` (bf16 ref,
+  float32 value). Fork bzantium/qwix branch fix-gptq-bf16: run in float32, cast the scale back, a
+  test. Fork PR and review next; no upstream PR without the owner.

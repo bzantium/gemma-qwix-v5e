@@ -9,7 +9,7 @@ GSM8K dropped. Shared machinery (T0) is built once.
 
 | id | what | serves | where | status |
 |---|---|---|---|---|
-| L1 | qwix fixes with minimal repros on a fork branch: GPTQ on bf16 weights, AWQ into NNX, GPTQ on synthetic qtypes | Part 2 baselines, struggle | repo + upstream log | open |
+| L1 | GPTQ and AWQ per layer on the q/grid.py formats (q/gptq_awq.py, tests/test_gptq_awq.py: identity Hessian = RTN, beats RTN on output error, matches qwix gptq_core on int4 fp32); qwix GPTQ bf16 fix on a fork branch with a minimal repro | Part 2 baselines, struggle | repo + upstream log | done (fork PR pending) |
 | L2 | qwix GPTQ/AWQ vs a PyTorch reference on Gemma 3 270M (needs a Colab CPU high-mem or the TPU host: 270M on JAX CPU peaks at 3.4 to 5 GB RSS, too much for this PC) | Part 2 how it was measured | repo | open |
 | L3 | Matched format grid on qwix qtypes (int4, nf4, E2M1 via tile 64; mxint4, mxfp4; nvfp4) plus an MSE clip search shared by all; unit tests on small tensors | Part 1 | repo | open |
 | L4 | Layer-streamed pipeline (bf16 reference with top-128 cache, per-layer quantize and propagate) on a tiny random Gemma layout; equals the normal forward | T0 | repo | open |
