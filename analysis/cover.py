@@ -96,4 +96,4 @@ if __name__ == "__main__":
     for f in (rulers, levels, strip):
         paths.append(pk.save_cover(f(), OUT / f"cover-{f.__name__}.png"))
     print(pk.contact_sheet(paths, OUT / "sheet.png",
-                           title="The Scale Is the Format: Designing 4-bit Weights with Gemma 4 on a TPU v5e"))
+                           title="MXFP4 vs NVFP4: The Scale Is the Format"))
