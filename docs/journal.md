@@ -238,3 +238,17 @@ Second independent review (7 findings; no missing experiment that changes a head
   quality only.
 - Phase 2 closed (2 rounds). Compute: runtime up since 13:15 UTC; at 17:05 about 3.85 h (about 19
   units). TPU idle, runtime kept alive.
+
+## Round 11: Phase 3 draft and Gate B prep (2026-12-05)
+
+- Draft: blog repo branch `post/gemma4-4bit-formats` (local commits only, not pushed),
+  `_posts/2026-12-12-gemma4-4bit-formats.md`, figures `p1_frontier`, `p1_mantissa`, cover
+  candidates in `docs/figures/cover/` (A rulers on blueprint chosen as the draft cover; B levels on
+  indigo, C strip on ink kept).
+- Revision: claim checker (13 findings, all fixed or softened: lever wording, WikiText event order,
+  MMLU row count, conditions on the 2.5x, partial-sum path, OCP rule label, fp32 factor note) and
+  three fresh readers on the post text with images (no local Jekyll on WSL; rendered preview pending).
+  Reader 3 reads straight through after the frontier caption fix.
+- Repo: README and docs/results.md written for Part 1.
+- Compute: runtime up since 13:15 UTC; at 17:15 about 4.0 h (about 20 units of the ~90 cap). TPU
+  idle since 17:00; runtime kept alive.
