@@ -1,0 +1,10 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+int4_perchannel {'ms_per_weight': 0.08397749991218006, 'weight_plus_scale_gbps': 399.75965032427575, 'n_fusion': 5}
+int4_b32_bf16scale {'ms_per_weight': 0.49401743751786853, 'weight_plus_scale_gbps': 76.41174811493295, 'n_fusion': 6}
+int4_b32_pow2mul {'ms_per_weight': 0.49584312500883243, 'weight_plus_scale_gbps': 71.90093439203164, 'n_fusion': 7}
+int4_b32_pow2bits {'ms_per_weight': 0.5428593750593791, 'weight_plus_scale_gbps': 65.6737004792454, 'n_fusion': 8}
+int4_b128_bf16scale {'ms_per_weight': 0.49027806244339445, 'weight_plus_scale_gbps': 70.5783322785223, 'n_fusion': 6}
+int4_b128_pow2mul {'ms_per_weight': 0.48850368762032303, 'weight_plus_scale_gbps': 69.7614385799413, 'n_fusion': 7}
+int4_b128_pow2bits {'ms_per_weight': 0.5338743749234709, 'weight_plus_scale_gbps': 63.83284458049718, 'n_fusion': 8}
+done

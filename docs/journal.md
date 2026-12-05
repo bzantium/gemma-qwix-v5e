@@ -143,3 +143,34 @@
   on TPU this made E2M1 configs about 2 min and NF4 longer than 5 min, against 18 s for int4. Now a
   sum of compares at the midpoints (identical output on the CPU check), picked up by the server's
   hot reload at the next config.
+
+## Round 8: sweep results, scale-mantissa sweep, scale cost on v5e (2026-12-05)
+
+- P1-E4 (43 configs + 27 scale-mantissa configs, KL on frozen chat text, 48 score windows, raw in
+  `results/raw/v5e-p1-2026-12-05/`, tables in `results/p1/`):
+  - H4(b): E4M3 block scales beat E8M0 at the same block in all 9 element x block slices (paired
+    bootstrap CIs exclude 0). E2M1 block 32: 0.100 vs 0.160.
+  - H4(a) as written is half right: halving the block and paying with an E4M3 scale beats a bf16
+    scale on twice the block in all 9 matched-bits slices; halving with an E8M0 scale loses to it
+    in all 9. The block-size gain needs scale precision.
+  - Scale mantissa (m1, m2 = 1, 2 mantissa bits with a free exponent; E8M0 = 0, E4M3 ~ 3): monotone
+    in every slice; one bit recovers about 30 to 60% of the E8M0-to-E4M3 gap, two bits about 70 to
+    85%; m3 matches E4M3 (implementation check).
+  - Elements: NF4 < E2M1 < int4 (symmetric) in KL everywhere; the frontier is NF4 with E4M3 scales
+    (0.124 at 4.06 bits to 0.071 at 4.5). Asymmetric int4 helps int4 a lot (g128: 0.181 vs 0.261).
+    MXFP4 with OCP rounding 0.165, with the fair E8M0 search 0.160 (rounding rule matters little).
+    Hadamard + int4 g64: 0.171 vs 0.200.
+  - MMLU-Pro (11 rows): bf16 57.9, int8 57.6, NVFP4-like 56.7, NF4/16/bf16 56.0, NF4/16/e4m3 55.6,
+    NF4/64/bf16 55.5, NF4/32/e4m3 55.4, NF4/128/e4m3 53.9, MXFP4 52.8, int4 g128 asym 51.9. The
+    4-bit rows sit within about 2 points of each other (not resolved by 2,500 items, as planned);
+    letter-KL follows the KL order more closely.
+  - Per-type sensitivity (int4 g64 on one type): down 0.047, kv 0.038, o 0.031, gate 0.023, up
+    0.022, k (global k=v, 0.13% of linear params) 0.013, q 0.012. For Part 2: k_einsum costs as
+    much as all of q at 1/56 of the parameters.
+- P1-E5 (XLA level, M=8 decode, 8192x8192 int4, `results/raw/v5e-p10-2026-12-05/`): bf16 0.214
+  ms/weight; per-channel int4 0.084; per-block dequant before the dot 0.49 (XLA writes the bf16
+  weight: slower than bf16); scales applied after a per-block batched dot 0.127 (block 32) and
+  0.162 (block 128). Power-of-two vs bf16 scales: no measurable difference at this level.
+- Incidents: NF4 quantizer gather slowness (Round 7) cost one restart (about 11 min); server RSS
+  grew to 40 GB over about 50 configs (watch for the next run).
+- Compute: runtime up since 13:15 UTC; at 16:10 about 2.9 h (about 14.5 units of the ~90 cap).

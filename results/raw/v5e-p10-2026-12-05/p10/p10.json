@@ -1,0 +1,71 @@
+{
+ "jax": "0.11.2",
+ "device": "TPU_0(process=0,(0,0,0,0))",
+ "kind": "TPU v5 lite",
+ "rows": {
+  "bf16": {
+   "ms_per_weight": 0.21373493757437245,
+   "weight_plus_scale_gbps": 627.9634463284544,
+   "n_fusion": 3
+  },
+  "int4_perchannel": {
+   "ms_per_weight": 0.08397062504172936,
+   "weight_plus_scale_gbps": 399.79237957698797,
+   "n_fusion": 5
+  },
+  "int4_b32_bf16scale": {
+   "ms_per_weight": 0.4924324374542266,
+   "weight_plus_scale_gbps": 76.65769581539575,
+   "n_fusion": 6
+  },
+  "int4_b32_pow2mul": {
+   "ms_per_weight": 0.4887380624722937,
+   "weight_plus_scale_gbps": 72.94619907370335,
+   "n_fusion": 7
+  },
+  "int4_b32_pow2bits": {
+   "ms_per_weight": 0.5367487500507195,
+   "weight_plus_scale_gbps": 66.42136380686706,
+   "n_fusion": 8,
+   "max_abs_diff_vs_mul": 0.0
+  },
+  "int4_b32_blockdot_bf16scale": {
+   "ms_per_weight": 0.1268874375455198,
+   "weight_plus_scale_gbps": 297.4978195651399,
+   "n_fusion": 7,
+   "rel_err_vs_dequant": 0.0023709016386419535
+  },
+  "int4_b32_blockdot_pow2": {
+   "ms_per_weight": 0.12067749992183963,
+   "weight_plus_scale_gbps": 295.42859292818304,
+   "n_fusion": 8
+  },
+  "int4_b128_bf16scale": {
+   "ms_per_weight": 0.49142993748318986,
+   "weight_plus_scale_gbps": 70.41290194328799,
+   "n_fusion": 6
+  },
+  "int4_b128_pow2mul": {
+   "ms_per_weight": 0.497072500138529,
+   "weight_plus_scale_gbps": 68.55885205981544,
+   "n_fusion": 7
+  },
+  "int4_b128_pow2bits": {
+   "ms_per_weight": 0.5396637500325596,
+   "weight_plus_scale_gbps": 63.14806209967581,
+   "n_fusion": 8,
+   "max_abs_diff_vs_mul": 0.0
+  },
+  "int4_b128_blockdot_bf16scale": {
+   "ms_per_weight": 0.16206249995320832,
+   "weight_plus_scale_gbps": 213.5164397068464,
+   "n_fusion": 7,
+   "rel_err_vs_dequant": 0.0023602903820574284
+  },
+  "int4_b128_blockdot_pow2": {
+   "ms_per_weight": 0.16141562502980378,
+   "weight_plus_scale_gbps": 211.12404696700028,
+   "n_fusion": 8
+  }
+ }
+}

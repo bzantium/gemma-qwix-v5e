@@ -1,0 +1,26 @@
+{
+ "acc": 0.5552,
+ "n": 2500,
+ "config": "g:nf4/64/bf16",
+ "spec": {
+  "q_einsum": "g:nf4/64/bf16",
+  "kv_einsum": "g:nf4/64/bf16",
+  "k_einsum": "g:nf4/64/bf16",
+  "attn_vec_einsum": "g:nf4/64/bf16",
+  "gate_proj": "g:nf4/64/bf16",
+  "up_proj": "g:nf4/64/bf16",
+  "down_proj": "g:nf4/64/bf16"
+ },
+ "clip": true,
+ "stream_s": 101.76000881195068,
+ "eff_bits": 4.25,
+ "repo": "google/gemma-4-12B-it",
+ "jax": "0.11.2",
+ "qwix": "0.1.10",
+ "host_load_s": 678.4300630092621,
+ "letter_kl_mean": 0.464626282453537,
+ "agree_with_ref": 0.806,
+ "b_ref_only": 148,
+ "c_q_only": 89,
+ "total_s": 101.76414704322815
+}

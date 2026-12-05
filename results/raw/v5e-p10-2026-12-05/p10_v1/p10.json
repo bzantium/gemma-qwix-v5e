@@ -1,0 +1,44 @@
+{
+ "jax": "0.11.2",
+ "device": "TPU_0(process=0,(0,0,0,0))",
+ "kind": "TPU v5 lite",
+ "rows": {
+  "int4_perchannel": {
+   "ms_per_weight": 0.08397749991218006,
+   "weight_plus_scale_gbps": 399.75965032427575,
+   "n_fusion": 5
+  },
+  "int4_b32_bf16scale": {
+   "ms_per_weight": 0.49401743751786853,
+   "weight_plus_scale_gbps": 76.41174811493295,
+   "n_fusion": 6
+  },
+  "int4_b32_pow2mul": {
+   "ms_per_weight": 0.49584312500883243,
+   "weight_plus_scale_gbps": 71.90093439203164,
+   "n_fusion": 7
+  },
+  "int4_b32_pow2bits": {
+   "ms_per_weight": 0.5428593750593791,
+   "weight_plus_scale_gbps": 65.6737004792454,
+   "n_fusion": 8,
+   "max_abs_diff_vs_mul": 0.0
+  },
+  "int4_b128_bf16scale": {
+   "ms_per_weight": 0.49027806244339445,
+   "weight_plus_scale_gbps": 70.5783322785223,
+   "n_fusion": 6
+  },
+  "int4_b128_pow2mul": {
+   "ms_per_weight": 0.48850368762032303,
+   "weight_plus_scale_gbps": 69.7614385799413,
+   "n_fusion": 7
+  },
+  "int4_b128_pow2bits": {
+   "ms_per_weight": 0.5338743749234709,
+   "weight_plus_scale_gbps": 63.83284458049718,
+   "n_fusion": 8,
+   "max_abs_diff_vs_mul": 0.0
+  }
+ }
+}
