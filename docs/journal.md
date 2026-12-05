@@ -106,3 +106,19 @@
 - `q/serve.py`: one process per runtime, all tasks (kl, wiki, mmlu) in one streamed pass, queue
   lines "config | tasks", effective bits recorded per config.
 - Compute: runtime up since 13:15 UTC; at 14:20 about 1.1 h (about 5.5 units).
+
+## Round 6: serve harness fixes (2026-12-05)
+
+- First `runs/p1` server: HBM out of memory on the bf16 reference. All 22 MMLU groups (694,528
+  padded tokens, about 5.3 GB bf16) stayed on device, doubled while each layer rebuilt the list,
+  next to the 2 GB embedding table. Fix: groups stream in chunks of at most 196,608 tokens,
+  activations are updated in place, and MMLU is reduced to letter logits right after each chunk.
+  Each extra chunk costs one more weight stream (about 10 s).
+- The per-config logic moved to `q/serve_core.py`, which the server reloads when the file changes,
+  so evaluation fixes no longer cost a 9 to 11 minute host load. Lines without a reference yet
+  are skipped with a message.
+- Found while reading the counts: the old `q.exp_kl` cached its jitted transforms by (parent key,
+  shape). gate_proj and up_proj share both, so in its per-type rows "gate_proj" also quantized
+  up_proj and "up_proj" quantized nothing. Those rows (journal Round 5) were never used for claims.
+  `serve_core` keys by linear type. Linear parameters by type (all 48 layers): gate, up, down
+  2.83 B each, q 0.88 B, o 0.88 B, kv 0.63 B, k (global k=v layers) 0.016 B.
