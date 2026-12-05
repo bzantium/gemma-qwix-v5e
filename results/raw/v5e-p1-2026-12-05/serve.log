@@ -1,0 +1,98 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1566.21it/s]
+mmlu 2500 items in 22 groups, padded tokens 694528
+WARNING:absl:Skipped loading 11 keys because they could not be mapped to model weights. This may be expected, for example when loading only text weights from a multimodal checkpoint. Missing keys: [model.embed_audio.embedding_projection.weight, model.embed_vision.embedding_projection.weight, model.vision_embedder.patch_dense.bias, model.vision_embedder.patch_dense.weight, model.vision_embedder.patch_ln1.bias, model.vision_embedder.patch_ln1.weight, model.vision_embedder.patch_ln2.bias, model.vision_embedder.patch_ln2.weight, model.vision_embedder.pos_embedding, model.vision_embedder.pos_norm.bias, model.vision_embedder.pos_norm.weight]
+loaded on host in 678 s
+linear params by type {'attn_vec_einsum': 880803840, 'kv_einsum': 629145600, 'q_einsum': 880803840, 'down_proj': 2831155200, 'gate_proj': 2831155200, 'up_proj': 2831155200, 'k_einsum': 15728640}
+skip ref
+skip rule:{}
+skip int8_pc
+skip g:e2m1/32/e8m0ocp
+skip g:e2m1/16/e4m3
+skip g:int4a/128/bf16
+skip g:int4/32/bf16
+kl g:nf4/64/bf16 {'kl_mean': 0.09453, 'nll_mean': 1.55791, 'stream_s': 61.48909, 'eff_bits': 4.25, 'total_s': 64.08059}
+wiki g:nf4/64/bf16 {'kl_mean': 1.48771, 'nll_mean': 6.92763, 'stream_s': 61.48909, 'eff_bits': 4.25, 'total_s': 64.72416}
+kl g:int4/128/e8m0 {'kl_mean': 0.33217, 'nll_mean': 1.77792, 'stream_s': 18.58017, 'eff_bits': 4.0625, 'total_s': 19.22377}
+wiki g:int4/128/e8m0 {'kl_mean': 3.34571, 'nll_mean': 7.27084, 'stream_s': 18.58017, 'eff_bits': 4.0625, 'total_s': 19.8677}
+kl g:e2m1/64/e4m3 {'kl_mean': 0.11568, 'nll_mean': 1.55095, 'stream_s': 22.42396, 'eff_bits': 4.125, 'total_s': 23.06986}
+wiki g:e2m1/64/e4m3 {'kl_mean': 1.7214, 'nll_mean': 7.24209, 'stream_s': 22.42396, 'eff_bits': 4.125, 'total_s': 23.71557}
+kl g:int4/16/e8m0 {'kl_mean': 0.182, 'nll_mean': 1.60447, 'stream_s': 19.24708, 'eff_bits': 4.5, 'total_s': 19.88942}
+wiki g:int4/16/e8m0 {'kl_mean': 2.11098, 'nll_mean': 7.01786, 'stream_s': 19.24708, 'eff_bits': 4.5, 'total_s': 20.53297}
+kl g:int4/16/e4m3 {'kl_mean': 0.1183, 'nll_mean': 1.62223, 'stream_s': 17.95891, 'eff_bits': 4.5, 'total_s': 18.60473}
+wiki g:int4/16/e4m3 {'kl_mean': 1.84215, 'nll_mean': 7.15567, 'stream_s': 17.95891, 'eff_bits': 4.5, 'total_s': 19.24916}
+kl g:int4/16/bf16 {'kl_mean': 0.11167, 'nll_mean': 1.60803, 'stream_s': 17.17278, 'eff_bits': 5.0, 'total_s': 17.81901}
+wiki g:int4/16/bf16 {'kl_mean': 1.78834, 'nll_mean': 6.98848, 'stream_s': 17.17278, 'eff_bits': 5.0, 'total_s': 18.46436}
+kl g:int4/32/e8m0 {'kl_mean': 0.22033, 'nll_mean': 1.65225, 'stream_s': 18.21323, 'eff_bits': 4.25, 'total_s': 18.8579}
+wiki g:int4/32/e8m0 {'kl_mean': 2.27883, 'nll_mean': 6.94554, 'stream_s': 18.21323, 'eff_bits': 4.25, 'total_s': 19.50212}
+kl g:int4/32/e4m3 {'kl_mean': 0.15945, 'nll_mean': 1.71124, 'stream_s': 17.23851, 'eff_bits': 4.25, 'total_s': 17.8873}
+wiki g:int4/32/e4m3 {'kl_mean': 2.54135, 'nll_mean': 7.62686, 'stream_s': 17.23851, 'eff_bits': 4.25, 'total_s': 18.5349}
+kl g:int4/64/e8m0 {'kl_mean': 0.27395, 'nll_mean': 1.67939, 'stream_s': 18.35897, 'eff_bits': 4.125, 'total_s': 19.00317}
+wiki g:int4/64/e8m0 {'kl_mean': 2.81334, 'nll_mean': 6.94909, 'stream_s': 18.35897, 'eff_bits': 4.125, 'total_s': 19.64751}
+kl g:int4/64/e4m3 {'kl_mean': 0.19302, 'nll_mean': 1.65181, 'stream_s': 17.7033, 'eff_bits': 4.125, 'total_s': 18.34807}
+wiki g:int4/64/e4m3 {'kl_mean': 2.62212, 'nll_mean': 7.61309, 'stream_s': 17.7033, 'eff_bits': 4.125, 'total_s': 18.99201}
+kl g:int4/64/bf16 {'kl_mean': 0.19369, 'nll_mean': 1.66283, 'stream_s': 16.42494, 'eff_bits': 4.25, 'total_s': 17.06921}
+wiki g:int4/64/bf16 {'kl_mean': 2.70559, 'nll_mean': 7.65243, 'stream_s': 16.42494, 'eff_bits': 4.25, 'total_s': 17.71331}
+kl g:int4/128/e4m3 {'kl_mean': 0.2525, 'nll_mean': 1.7593, 'stream_s': 17.30438, 'eff_bits': 4.0625, 'total_s': 17.94851}
+wiki g:int4/128/e4m3 {'kl_mean': 2.99039, 'nll_mean': 7.99658, 'stream_s': 17.30438, 'eff_bits': 4.0625, 'total_s': 18.59239}
+kl g:int4/128/bf16 {'kl_mean': 0.25454, 'nll_mean': 1.75881, 'stream_s': 17.20722, 'eff_bits': 4.125, 'total_s': 17.85013}
+wiki g:int4/128/bf16 {'kl_mean': 2.80307, 'nll_mean': 7.81216, 'stream_s': 17.20722, 'eff_bits': 4.125, 'total_s': 18.49316}
+kl g:e2m1/16/e8m0 {'kl_mean': 0.13743, 'nll_mean': 1.60414, 'stream_s': 24.49662, 'eff_bits': 4.5, 'total_s': 25.14264}
+wiki g:e2m1/16/e8m0 {'kl_mean': 2.04269, 'nll_mean': 6.82731, 'stream_s': 24.49662, 'eff_bits': 4.5, 'total_s': 25.7884}
+kl g:e2m1/16/bf16 {'kl_mean': 0.07963, 'nll_mean': 1.56343, 'stream_s': 23.44774, 'eff_bits': 5.0, 'total_s': 24.0948}
+wiki g:e2m1/16/bf16 {'kl_mean': 1.51891, 'nll_mean': 7.21507, 'stream_s': 23.44774, 'eff_bits': 5.0, 'total_s': 24.74211}
+kl g:e2m1/32/e8m0 {'kl_mean': 0.15391, 'nll_mean': 1.60266, 'stream_s': 23.67434, 'eff_bits': 4.25, 'total_s': 24.32087}
+wiki g:e2m1/32/e8m0 {'kl_mean': 2.0544, 'nll_mean': 6.51724, 'stream_s': 23.67434, 'eff_bits': 4.25, 'total_s': 24.96487}
+kl g:e2m1/32/e4m3 {'kl_mean': 0.09784, 'nll_mean': 1.55443, 'stream_s': 23.06583, 'eff_bits': 4.25, 'total_s': 23.70954}
+wiki g:e2m1/32/e4m3 {'kl_mean': 1.65905, 'nll_mean': 7.41116, 'stream_s': 23.06583, 'eff_bits': 4.25, 'total_s': 24.3534}
+kl g:e2m1/32/bf16 {'kl_mean': 0.09616, 'nll_mean': 1.55503, 'stream_s': 21.75116, 'eff_bits': 4.5, 'total_s': 22.399}
+wiki g:e2m1/32/bf16 {'kl_mean': 1.69365, 'nll_mean': 7.29274, 'stream_s': 21.75116, 'eff_bits': 4.5, 'total_s': 23.04641}
+kl g:e2m1/64/e8m0 {'kl_mean': 0.16285, 'nll_mean': 1.60754, 'stream_s': 23.50858, 'eff_bits': 4.125, 'total_s': 24.15353}
+wiki g:e2m1/64/e8m0 {'kl_mean': 2.13601, 'nll_mean': 6.6632, 'stream_s': 23.50858, 'eff_bits': 4.125, 'total_s': 24.79687}
+kl g:e2m1/64/bf16 {'kl_mean': 0.11937, 'nll_mean': 1.567, 'stream_s': 21.93617, 'eff_bits': 4.25, 'total_s': 22.58102}
+wiki g:e2m1/64/bf16 {'kl_mean': 1.75856, 'nll_mean': 7.25249, 'stream_s': 21.93617, 'eff_bits': 4.25, 'total_s': 23.22532}
+kl g:e2m1/128/e8m0 {'kl_mean': 0.18019, 'nll_mean': 1.61467, 'stream_s': 23.68536, 'eff_bits': 4.0625, 'total_s': 24.32912}
+wiki g:e2m1/128/e8m0 {'kl_mean': 2.29413, 'nll_mean': 6.84161, 'stream_s': 23.68536, 'eff_bits': 4.0625, 'total_s': 24.97131}
+kl g:e2m1/128/e4m3 {'kl_mean': 0.12623, 'nll_mean': 1.56904, 'stream_s': 22.96217, 'eff_bits': 4.0625, 'total_s': 23.60705}
+wiki g:e2m1/128/e4m3 {'kl_mean': 1.94063, 'nll_mean': 7.19102, 'stream_s': 22.96217, 'eff_bits': 4.0625, 'total_s': 24.24979}
+kl g:e2m1/128/bf16 {'kl_mean': 0.12692, 'nll_mean': 1.61504, 'stream_s': 22.69613, 'eff_bits': 4.125, 'total_s': 23.34455}
+wiki g:e2m1/128/bf16 {'kl_mean': 1.9156, 'nll_mean': 7.14603, 'stream_s': 22.69613, 'eff_bits': 4.125, 'total_s': 23.99166}
+kl g:nf4/16/e8m0 {'kl_mean': 0.11086, 'nll_mean': 1.59795, 'stream_s': 30.3616, 'eff_bits': 4.5, 'total_s': 31.00558}
+wiki g:nf4/16/e8m0 {'kl_mean': 1.76831, 'nll_mean': 7.20149, 'stream_s': 30.3616, 'eff_bits': 4.5, 'total_s': 31.64948}
+kl g:nf4/16/e4m3 {'kl_mean': 0.06988, 'nll_mean': 1.53129, 'stream_s': 29.173, 'eff_bits': 4.5, 'total_s': 29.81629}
+wiki g:nf4/16/e4m3 {'kl_mean': 1.40495, 'nll_mean': 6.98794, 'stream_s': 29.173, 'eff_bits': 4.5, 'total_s': 30.45924}
+kl g:nf4/16/bf16 {'kl_mean': 0.06509, 'nll_mean': 1.54136, 'stream_s': 28.89279, 'eff_bits': 5.0, 'total_s': 29.53566}
+wiki g:nf4/16/bf16 {'kl_mean': 1.40966, 'nll_mean': 7.13844, 'stream_s': 28.89279, 'eff_bits': 5.0, 'total_s': 30.1784}
+kl g:nf4/32/e8m0 {'kl_mean': 0.12525, 'nll_mean': 1.57997, 'stream_s': 28.42616, 'eff_bits': 4.25, 'total_s': 29.07423}
+wiki g:nf4/32/e8m0 {'kl_mean': 1.72063, 'nll_mean': 7.09142, 'stream_s': 28.42616, 'eff_bits': 4.25, 'total_s': 29.71865}
+kl g:nf4/32/e4m3 {'kl_mean': 0.08185, 'nll_mean': 1.59141, 'stream_s': 29.09992, 'eff_bits': 4.25, 'total_s': 29.74511}
+wiki g:nf4/32/e4m3 {'kl_mean': 1.66859, 'nll_mean': 7.40751, 'stream_s': 29.09992, 'eff_bits': 4.25, 'total_s': 30.38863}
+kl g:nf4/32/bf16 {'kl_mean': 0.08134, 'nll_mean': 1.5829, 'stream_s': 28.79166, 'eff_bits': 4.5, 'total_s': 29.43589}
+wiki g:nf4/32/bf16 {'kl_mean': 1.77739, 'nll_mean': 7.35065, 'stream_s': 28.79166, 'eff_bits': 4.5, 'total_s': 30.07967}
+kl g:nf4/64/e8m0 {'kl_mean': 0.13958, 'nll_mean': 1.59657, 'stream_s': 28.55716, 'eff_bits': 4.125, 'total_s': 29.20015}
+wiki g:nf4/64/e8m0 {'kl_mean': 1.99319, 'nll_mean': 7.2167, 'stream_s': 28.55716, 'eff_bits': 4.125, 'total_s': 29.84368}
+kl g:nf4/64/e4m3 {'kl_mean': 0.10171, 'nll_mean': 1.59865, 'stream_s': 27.99624, 'eff_bits': 4.125, 'total_s': 28.64266}
+wiki g:nf4/64/e4m3 {'kl_mean': 1.53747, 'nll_mean': 7.14767, 'stream_s': 27.99624, 'eff_bits': 4.125, 'total_s': 29.28854}
+kl g:nf4/128/e8m0 {'kl_mean': 0.15591, 'nll_mean': 1.61667, 'stream_s': 28.89522, 'eff_bits': 4.0625, 'total_s': 29.53825}
+wiki g:nf4/128/e8m0 {'kl_mean': 2.51322, 'nll_mean': 7.41608, 'stream_s': 28.89522, 'eff_bits': 4.0625, 'total_s': 30.18229}
+kl g:nf4/128/e4m3 {'kl_mean': 0.12027, 'nll_mean': 1.58141, 'stream_s': 29.56128, 'eff_bits': 4.0625, 'total_s': 30.20618}
+wiki g:nf4/128/e4m3 {'kl_mean': 1.67797, 'nll_mean': 7.09115, 'stream_s': 29.56128, 'eff_bits': 4.0625, 'total_s': 30.8503}
+kl g:nf4/128/bf16 {'kl_mean': 0.11442, 'nll_mean': 1.59767, 'stream_s': 29.10238, 'eff_bits': 4.125, 'total_s': 29.74904}
+wiki g:nf4/128/bf16 {'kl_mean': 1.75643, 'nll_mean': 7.33448, 'stream_s': 29.10238, 'eff_bits': 4.125, 'total_s': 30.39576}
+kl g:int4a/32/bf16 {'kl_mean': 0.10395, 'nll_mean': 1.61697, 'stream_s': 17.71666, 'eff_bits': 4.625, 'total_s': 18.36327}
+wiki g:int4a/32/bf16 {'kl_mean': 1.47081, 'nll_mean': 6.85891, 'stream_s': 17.71666, 'eff_bits': 4.625, 'total_s': 19.00863}
+kl g:int4a/64/bf16 {'kl_mean': 0.13423, 'nll_mean': 1.61975, 'stream_s': 17.21405, 'eff_bits': 4.3125, 'total_s': 17.86132}
+wiki g:int4a/64/bf16 {'kl_mean': 1.89352, 'nll_mean': 7.28487, 'stream_s': 17.21405, 'eff_bits': 4.3125, 'total_s': 18.50779}
+kl g:int4/32/e8m0ocp {'kl_mean': 0.2991, 'nll_mean': 1.71488, 'stream_s': 15.54244, 'eff_bits': 4.25, 'total_s': 16.18655}
+wiki g:int4/32/e8m0ocp {'kl_mean': 2.88722, 'nll_mean': 7.61309, 'stream_s': 15.54244, 'eff_bits': 4.25, 'total_s': 16.83029}
+kl int4_t64_had {'kl_mean': 0.16582, 'nll_mean': 1.60619, 'stream_s': 54.33995, 'eff_bits': 4.25, 'total_s': 54.98349}
+wiki int4_t64_had {'kl_mean': 1.96656, 'nll_mean': 7.28983, 'stream_s': 54.33995, 'eff_bits': 4.25, 'total_s': 55.62801}
+kl g:int4/64/bf16@q_einsum {'kl_mean': 0.01221, 'nll_mean': 1.54844, 'stream_s': 4.95332, 'eff_bits': 15.05051, 'total_s': 5.59699}
+kl g:int4/64/bf16@kv_einsum {'kl_mean': 0.03754, 'nll_mean': 1.58168, 'stream_s': 4.685, 'eff_bits': 15.32179, 'total_s': 5.33466}
+kl g:int4/64/bf16@k_einsum {'kl_mean': 0.0125, 'nll_mean': 1.55717, 'stream_s': 4.8937, 'eff_bits': 15.98304, 'total_s': 5.54164}
+kl g:int4/64/bf16@attn_vec_einsum {'kl_mean': 0.03072, 'nll_mean': 1.53312, 'stream_s': 4.74701, 'eff_bits': 15.05051, 'total_s': 5.39487}
+kl g:int4/64/bf16@gate_proj {'kl_mean': 0.02182, 'nll_mean': 1.5377, 'stream_s': 4.78378, 'eff_bits': 12.94805, 'total_s': 5.43288}
+kl g:int4/64/bf16@up_proj {'kl_mean': 0.02168, 'nll_mean': 1.55052, 'stream_s': 4.98549, 'eff_bits': 12.94805, 'total_s': 5.63037}
+kl g:int4/64/bf16@down_proj {'kl_mean': 0.04586, 'nll_mean': 1.63331, 'stream_s': 4.79148, 'eff_bits': 12.94805, 'total_s': 5.43758}

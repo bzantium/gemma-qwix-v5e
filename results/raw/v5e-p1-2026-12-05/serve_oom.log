@@ -1,0 +1,127 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1778.13it/s]
+mmlu 2500 items in 22 groups, padded tokens 694528
+WARNING:absl:Skipped loading 11 keys because they could not be mapped to model weights. This may be expected, for example when loading only text weights from a multimodal checkpoint. Missing keys: [model.embed_audio.embedding_projection.weight, model.embed_vision.embedding_projection.weight, model.vision_embedder.patch_dense.bias, model.vision_embedder.patch_dense.weight, model.vision_embedder.patch_ln1.bias, model.vision_embedder.patch_ln1.weight, model.vision_embedder.patch_ln2.bias, model.vision_embedder.patch_ln2.weight, model.vision_embedder.pos_embedding, model.vision_embedder.pos_norm.bias, model.vision_embedder.pos_norm.weight]
+loaded on host in 521 s
+linear params by type {'attn_vec_einsum': 880803840, 'kv_einsum': 629145600, 'q_einsum': 880803840, 'down_proj': 2831155200, 'gate_proj': 2831155200, 'up_proj': 2831155200, 'k_einsum': 15728640}
+Traceback (most recent call last):
+  File "/content/q/q/serve.py", line 287, in <module>
+    xs, gs = stream(spec, clip, todo)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/q/serve.py", line 196, in stream
+    xs = [fn(st_dev, x, g[3], g[4]) for x, g in zip(xs, gs)]
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: RESOURCE_EXHAUSTED: E0100: RuntimeBufferAllocationFailure:
+Error allocating device buffer: Attempting to allocate 135.00M. That was not possible. There are 81.10M free.; (0x0x0_HBM0)
+See https://openxla.org/xla/errors/error_0100 for more details. [type.googleapis.com/pjrt.OOM='']
+Traceback (most recent call last):
+  File "/content/q/q/serve.py", line 292, in <module>
+    r = finish_mmlu(name, sel, rc) if t == "mmlu" else finish_windows(t, name, sel[0], rc)
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/q/serve.py", line 214, in finish_windows
+    ref = np.load(reff) if name != "ref" else None
+          ^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/numpy/lib/_npyio_impl.py", line 454, in load
+    fid = stack.enter_context(open(os.fspath(file), "rb"))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'runs/p1/kl/ref.npz'
+Traceback (most recent call last):
+  File "/content/q/q/serve.py", line 287, in <module>
+    xs, gs = stream(spec, clip, todo)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/q/serve.py", line 196, in stream
+    xs = [fn(st_dev, x, g[3], g[4]) for x, g in zip(xs, gs)]
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: RESOURCE_EXHAUSTED: E0100: RuntimeBufferAllocationFailure:
+Error allocating device buffer: Attempting to allocate 236.25M. That was not possible. There are 199.55M free.; (0x0x0_HBM0)
+See https://openxla.org/xla/errors/error_0100 for more details. [type.googleapis.com/pjrt.OOM='']
+Traceback (most recent call last):
+  File "/content/q/q/serve.py", line 287, in <module>
+    xs, gs = stream(spec, clip, todo)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/q/serve.py", line 196, in stream
+    xs = [fn(st_dev, x, g[3], g[4]) for x, g in zip(xs, gs)]
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: RESOURCE_EXHAUSTED: E0100: RuntimeBufferAllocationFailure:
+Error allocating device buffer: Attempting to allocate 236.25M. That was not possible. There are 199.55M free.; (0x0x0_HBM0)
+See https://openxla.org/xla/errors/error_0100 for more details. [type.googleapis.com/pjrt.OOM='']
+Traceback (most recent call last):
+  File "/content/q/q/serve.py", line 287, in <module>
+    xs, gs = stream(spec, clip, todo)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/q/serve.py", line 196, in stream
+    xs = [fn(st_dev, x, g[3], g[4]) for x, g in zip(xs, gs)]
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: RESOURCE_EXHAUSTED: E0100: RuntimeBufferAllocationFailure:
+Error allocating device buffer: Attempting to allocate 236.25M. That was not possible. There are 77.49M free.; (0x0x0_HBM0)
+See https://openxla.org/xla/errors/error_0100 for more details. [type.googleapis.com/pjrt.OOM='']
+Traceback (most recent call last):
+  File "/content/q/q/serve.py", line 287, in <module>
+    xs, gs = stream(spec, clip, todo)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/q/serve.py", line 196, in stream
+    xs = [fn(st_dev, x, g[3], g[4]) for x, g in zip(xs, gs)]
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: RESOURCE_EXHAUSTED: E0100: RuntimeBufferAllocationFailure:
+Error allocating device buffer: Attempting to allocate 236.25M. That was not possible. There are 77.49M free.; (0x0x0_HBM0)
+See https://openxla.org/xla/errors/error_0100 for more details. [type.googleapis.com/pjrt.OOM='']
+Traceback (most recent call last):
+  File "/content/q/q/serve.py", line 292, in <module>
+    r = finish_mmlu(name, sel, rc) if t == "mmlu" else finish_windows(t, name, sel[0], rc)
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/q/serve.py", line 214, in finish_windows
+    ref = np.load(reff) if name != "ref" else None
+          ^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/numpy/lib/_npyio_impl.py", line 454, in load
+    fid = stack.enter_context(open(os.fspath(file), "rb"))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'runs/p1/kl/ref.npz'
+https://symbolize.stripped_domain/r/?trace=7c4e7a7a5484,7c4ed261632f,7c4e7a6ffce4,7c4e7a7a6010,7c4e7a7a63a0,7c4e6b77fb78,7c4e6a8b6056,7c4e6a8cd067,7c4e6a8c187f,7c4e6a8d039e,7c4e6a9d1acd,7c4e6a9d435c,7c4e6a9d44aa,7c4e6a9d60fd,7c4e6a8ce09e,7c4e6a9310d9,7c4e8894de7c,7c4e8891a5ae,7c4e8c941ccf,7c4e8c93e38e,549d64,5d6fe8,5555d5,53bc04,7c4e8c96aa6b,7c4e8c96a738,7c4e8c97ce50,7c4e887c6866,549d64,5d6fe8,5d550a,5d330b,58212c&map= 
+*** SIGTERM received by PID 22947 (TID 22947) on cpu 0, si_code=0, from PID 668; stack trace: ***
+PC: @     0x7c4e7a7a5484  (unknown)  absl::synchronization_internal::FutexWaiter::Wait()
+    @     0x7c4e7a6fa857       1888  FailureSignalHandler()
+    @     0x7c4ed2616330  (unknown)  (unknown)
+    @     0x7c4e7a6ffce5         64  AbslInternalPerThreadSemWait
+    @     0x7c4e7a7a6011         64  absl::Mutex::Block()
+    @     0x7c4e7a7a63a1        128  absl::Mutex::LockSlowWithDeadline()
+    @     0x7c4e6b77fb79         80  xla::Semaphore::Acquire()
+    @     0x7c4e6a8b6057        128  xla::TpuDevice::ExecutablesStart()
+    @     0x7c4e6a8cd068        160  xla::TpuExecutableLoadState::ScopedReservationWithMetric::ScopedReservationWithMetric()
+    @     0x7c4e6a8c1880        144  xla::TpuExecutableLoadState::LoadRawExecutable()
+    @     0x7c4e6a8d039f        128  xla::CommonPjRtLoadedExecutable::LoadRawExecutable()
+    @     0x7c4e6a9d1ace       1264  xla::CommonPjRtLoadedExecutable::ExecutePrepare()
+    @     0x7c4e6a9d435d        144  xla::CommonPjRtLoadedExecutable::ExecutePrepareWithOomRetries()
+    @     0x7c4e6a9d44ab        800  xla::CommonPjRtLoadedExecutable::ExecuteHelperOnSingleDevice()
+    @     0x7c4e6a9d60fe       1152  xla::CommonPjRtLoadedExecutable::Execute()
+    @     0x7c4e6a8ce09f         80  xla::TpuLoadedExecutable::Execute()
+    @     0x7c4e6a9310da       7632  pjrt::PJRT_LoadedExecutable_Execute()
+    @     0x7c4e8894de7d        992  xla::PjRtCApiLoadedExecutable::Execute()
+    @     0x7c4e8891a5af       1328  xla::ifrt::PjRtLoadedExecutable::Execute()
+    @     0x7c4e8c941cd0       2160  jax::(anonymous namespace)::PjitFunction::Call()
+    @     0x7c4e8c93e38f        160  PjitFunction_tp_vectorcall
+    @           0x549d65         32  PyObject_Vectorcall
+    @           0x5d6fe9        384  _PyEval_EvalFrameDefault
+    @           0x5555d6         32  (unknown)
+    @           0x53bc05         32  PyIter_Next
+    @     0x7c4e8c96aa6c        208  jax::PyTreeDef::UnflattenImpl<>()
+    @     0x7c4e8c96a739         32  jax::PyTreeDef::Unflatten()
+    @     0x7c4e8c97ce51         80  nanobind::detail::func_create<>()::{lambda()#1}::__invoke()
+    @     0x7c4e887c6867        128  nanobind::detail::nb_func_vectorcall_simple_2()
+    @           0x549d65         32  PyObject_Vectorcall
+    @           0x5d6fe9        384  _PyEval_EvalFrameDefault
+    @           0x5d550b        128  PyEval_EvalCode
+    @           0x5d330c        112  (unknown)
+    @           0x58212d         64  (unknown)
+    @           0x549d65         32  PyObject_Vectorcall
+    @           0x5d6fe9        384  _PyEval_EvalFrameDefault
+    @           0x6bd3a2         80  (unknown)
+    @           0x6bcfd2        288  Py_RunMain
+    @           0x6bcc3d         48  Py_BytesMain
+    @     0x7c4ed25fb1ca        160  (unknown)
+    @     0x7c4ed25fb28b         96  __libc_start_main
+    @           0x657c75  (unknown)  _start
+https://symbolize.stripped_domain/r/?trace=7c4e7a7a5484,7c4e7a6fa856,7c4ed261632f,7c4e7a6ffce4,7c4e7a7a6010,7c4e7a7a63a0,7c4e6b77fb78,7c4e6a8b6056,7c4e6a8cd067,7c4e6a8c187f,7c4e6a8d039e,7c4e6a9d1acd,7c4e6a9d435c,7c4e6a9d44aa,7c4e6a9d60fd,7c4e6a8ce09e,7c4e6a9310d9,7c4e8894de7c,7c4e8891a5ae,7c4e8c941ccf,7c4e8c93e38e,549d64,5d6fe8,5555d5,53bc04,7c4e8c96aa6b,7c4e8c96a738,7c4e8c97ce50,7c4e887c6866,549d64,5d6fe8,5d550a,5d330b,58212c,549d64,5d6fe8,6bd3a1,6bcfd1,6bcc3c,7c4ed25fb1c9,7c4ed25fb28a,657c74&map= 
+E1205 14:33:45.183424   22947 coredump_hook.cc:250] RAW: Remote crash gathering disabled for SIGTERM.
+E1205 14:33:45.873382   22947 process_state.cc:794] RAW: Raising signal 15 with default behavior

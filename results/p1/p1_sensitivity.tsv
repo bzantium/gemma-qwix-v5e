@@ -1,0 +1,5 @@
+type	kl_score	lo	hi
+g:int4/64/bf16@attn_vec_einsum	0.031239	0.027891	0.035043
+g:int4/64/bf16@k_einsum	0.012859	0.011683	0.014304
+g:int4/64/bf16@kv_einsum	0.038015	0.034823	0.041391
+g:int4/64/bf16@q_einsum	0.012376	0.011189	0.013692

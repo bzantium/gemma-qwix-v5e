@@ -1,0 +1,26 @@
+{
+ "acc": 0.5284,
+ "n": 2500,
+ "config": "g:e2m1/32/e8m0ocp",
+ "spec": {
+  "q_einsum": "g:e2m1/32/e8m0ocp",
+  "kv_einsum": "g:e2m1/32/e8m0ocp",
+  "k_einsum": "g:e2m1/32/e8m0ocp",
+  "attn_vec_einsum": "g:e2m1/32/e8m0ocp",
+  "gate_proj": "g:e2m1/32/e8m0ocp",
+  "up_proj": "g:e2m1/32/e8m0ocp",
+  "down_proj": "g:e2m1/32/e8m0ocp"
+ },
+ "clip": true,
+ "stream_s": 112.05441737174988,
+ "eff_bits": 4.25,
+ "repo": "google/gemma-4-12B-it",
+ "jax": "0.11.2",
+ "qwix": "0.1.10",
+ "host_load_s": 650.3122510910034,
+ "letter_kl_mean": 0.6701801419258118,
+ "agree_with_ref": 0.6924,
+ "b_ref_only": 267,
+ "c_q_only": 141,
+ "total_s": 113.36567759513855
+}

@@ -1,0 +1,73 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 234.71it/s]
+mmlu 2500 items in 22 groups, padded tokens 694528
+WARNING:absl:Skipped loading 11 keys because they could not be mapped to model weights. This may be expected, for example when loading only text weights from a multimodal checkpoint. Missing keys: [model.embed_audio.embedding_projection.weight, model.embed_vision.embedding_projection.weight, model.vision_embedder.patch_dense.bias, model.vision_embedder.patch_dense.weight, model.vision_embedder.patch_ln1.bias, model.vision_embedder.patch_ln1.weight, model.vision_embedder.patch_ln2.bias, model.vision_embedder.patch_ln2.weight, model.vision_embedder.pos_embedding, model.vision_embedder.pos_norm.bias, model.vision_embedder.pos_norm.weight]
+loaded on host in 650 s
+linear params by type {'attn_vec_einsum': 880803840, 'kv_einsum': 629145600, 'q_einsum': 880803840, 'down_proj': 2831155200, 'gate_proj': 2831155200, 'up_proj': 2831155200, 'k_einsum': 15728640}
+kl ref {'nll_mean': 1.54961, 'top128_mass_mean': 0.99915, 'stream_s': 180.04809, 'eff_bits': 16.0, 'total_s': 206.49782}
+wiki ref {'nll_mean': 6.72815, 'top128_mass_mean': 0.95954, 'stream_s': 180.04809, 'eff_bits': 16.0, 'total_s': 225.46983}
+mmlu ref {'acc': 0.5788, 'stream_s': 180.04809, 'eff_bits': 16.0, 'total_s': 225.48704}
+kl rule:{} {'kl_mean': -0.0, 'nll_mean': 1.54961, 'stream_s': 4.84564, 'eff_bits': 16.0, 'total_s': 6.30083}
+kl int8_pc {'kl_mean': 0.00309, 'nll_mean': 1.55563, 'stream_s': 105.12667, 'eff_bits': 8.0, 'total_s': 105.77745}
+wiki int8_pc {'kl_mean': 0.31732, 'nll_mean': 6.67047, 'stream_s': 105.12667, 'eff_bits': 8.0, 'total_s': 106.42864}
+mmlu int8_pc {'acc': 0.5764, 'stream_s': 105.12667, 'eff_bits': 8.0, 'letter_kl_mean': 0.02909, 'agree_with_ref': 0.9544, 'total_s': 106.43277}
+kl g:e2m1/32/e8m0ocp {'kl_mean': 0.15887, 'nll_mean': 1.60941, 'stream_s': 112.05442, 'eff_bits': 4.25, 'total_s': 112.70697}
+wiki g:e2m1/32/e8m0ocp {'kl_mean': 2.08326, 'nll_mean': 6.73171, 'stream_s': 112.05442, 'eff_bits': 4.25, 'total_s': 113.36154}
+mmlu g:e2m1/32/e8m0ocp {'acc': 0.5284, 'stream_s': 112.05442, 'eff_bits': 4.25, 'letter_kl_mean': 0.67018, 'agree_with_ref': 0.6924, 'total_s': 113.36568}
+kl g:e2m1/16/e4m3 {'kl_mean': 0.08385, 'nll_mean': 1.5516, 'stream_s': 145.94764, 'eff_bits': 4.5, 'total_s': 146.59928}
+wiki g:e2m1/16/e4m3 {'kl_mean': 1.56691, 'nll_mean': 7.27125, 'stream_s': 145.94764, 'eff_bits': 4.5, 'total_s': 147.25072}
+mmlu g:e2m1/16/e4m3 {'acc': 0.5668, 'stream_s': 145.94764, 'eff_bits': 4.5, 'letter_kl_mean': 0.38873, 'agree_with_ref': 0.8064, 'total_s': 147.25475}
+kl g:int4a/128/bf16 {'kl_mean': 0.17352, 'nll_mean': 1.65693, 'stream_s': 117.12114, 'eff_bits': 4.15625, 'total_s': 117.77167}
+wiki g:int4a/128/bf16 {'kl_mean': 2.75812, 'nll_mean': 7.89792, 'stream_s': 117.12114, 'eff_bits': 4.15625, 'total_s': 118.42295}
+mmlu g:int4a/128/bf16 {'acc': 0.5192, 'stream_s': 117.12114, 'eff_bits': 4.15625, 'letter_kl_mean': 0.61572, 'agree_with_ref': 0.7224, 'total_s': 118.42701}
+kl g:int4/32/bf16 {'kl_mean': 0.15183, 'nll_mean': 1.66904, 'stream_s': 17.28347, 'eff_bits': 4.5, 'total_s': 17.93562}
+wiki g:int4/32/bf16 {'kl_mean': 2.27528, 'nll_mean': 7.05814, 'stream_s': 17.28347, 'eff_bits': 4.5, 'total_s': 18.58781}
+https://symbolize.stripped_domain/r/?trace=7eb6a67a5484,7eb6ffada32f,7eb6a66ffce4,7eb6a67a6010,7eb6a67a63a0,7eb69777fb78,7eb6968b6056,7eb6968cd067,7eb6968c187f,7eb6968d039e,7eb6969d1acd,7eb6969d435c,7eb6969d44aa,7eb6969d60fd,7eb6968ce09e,7eb6969310d9,7eb6b5de5e7c,7eb6b5db25ae,7eb6b9dd9ccf,7eb6b9dd638e,549d64,5d6fe8,5555d5,53bc04,7eb6b9e02a6b,7eb6b9e02738,7eb6b9e14e50,7eb6b5c5e866,549d64,5d6fe8,5d550a,5d330b,58212c&map= 
+*** SIGTERM received by PID 27987 (TID 27987) on cpu 2, si_code=0, from PID 668; stack trace: ***
+PC: @     0x7eb6a67a5484  (unknown)  absl::synchronization_internal::FutexWaiter::Wait()
+    @     0x7eb6a66fa857       1888  FailureSignalHandler()
+    @     0x7eb6ffada330  686756112  (unknown)
+    @     0x7eb6a66ffce5         64  AbslInternalPerThreadSemWait
+    @     0x7eb6a67a6011         64  absl::Mutex::Block()
+    @     0x7eb6a67a63a1        128  absl::Mutex::LockSlowWithDeadline()
+    @     0x7eb69777fb79         80  xla::Semaphore::Acquire()
+    @     0x7eb6968b6057        128  xla::TpuDevice::ExecutablesStart()
+    @     0x7eb6968cd068        160  xla::TpuExecutableLoadState::ScopedReservationWithMetric::ScopedReservationWithMetric()
+    @     0x7eb6968c1880        144  xla::TpuExecutableLoadState::LoadRawExecutable()
+    @     0x7eb6968d039f        128  xla::CommonPjRtLoadedExecutable::LoadRawExecutable()
+    @     0x7eb6969d1ace       1264  xla::CommonPjRtLoadedExecutable::ExecutePrepare()
+    @     0x7eb6969d435d        144  xla::CommonPjRtLoadedExecutable::ExecutePrepareWithOomRetries()
+    @     0x7eb6969d44ab        800  xla::CommonPjRtLoadedExecutable::ExecuteHelperOnSingleDevice()
+    @     0x7eb6969d60fe       1152  xla::CommonPjRtLoadedExecutable::Execute()
+    @     0x7eb6968ce09f         80  xla::TpuLoadedExecutable::Execute()
+    @     0x7eb6969310da       7632  pjrt::PJRT_LoadedExecutable_Execute()
+    @     0x7eb6b5de5e7d        992  xla::PjRtCApiLoadedExecutable::Execute()
+    @     0x7eb6b5db25af       1328  xla::ifrt::PjRtLoadedExecutable::Execute()
+    @     0x7eb6b9dd9cd0       2160  jax::(anonymous namespace)::PjitFunction::Call()
+    @     0x7eb6b9dd638f        160  PjitFunction_tp_vectorcall
+    @           0x549d65         32  PyObject_Vectorcall
+    @           0x5d6fe9        384  _PyEval_EvalFrameDefault
+    @           0x5555d6         32  (unknown)
+    @           0x53bc05         32  PyIter_Next
+    @     0x7eb6b9e02a6c        208  jax::PyTreeDef::UnflattenImpl<>()
+    @     0x7eb6b9e02739         32  jax::PyTreeDef::Unflatten()
+    @     0x7eb6b9e14e51         80  nanobind::detail::func_create<>()::{lambda()#1}::__invoke()
+    @     0x7eb6b5c5e867        128  nanobind::detail::nb_func_vectorcall_simple_2()
+    @           0x549d65         32  PyObject_Vectorcall
+    @           0x5d6fe9        384  _PyEval_EvalFrameDefault
+    @           0x5d550b        128  PyEval_EvalCode
+    @           0x5d330c        112  (unknown)
+    @           0x58212d         64  (unknown)
+    @           0x549d65         32  PyObject_Vectorcall
+    @           0x5d6fe9        384  _PyEval_EvalFrameDefault
+    @           0x6bd3a2         80  (unknown)
+    @           0x6bcfd2        288  Py_RunMain
+    @           0x6bcc3d         48  Py_BytesMain
+    @     0x7eb6ffabf1ca        160  (unknown)
+    @     0x7eb6ffabf28b         96  __libc_start_main
+    @           0x657c75  (unknown)  _start
+https://symbolize.stripped_domain/r/?trace=7eb6a67a5484,7eb6a66fa856,7eb6ffada32f,7eb6a66ffce4,7eb6a67a6010,7eb6a67a63a0,7eb69777fb78,7eb6968b6056,7eb6968cd067,7eb6968c187f,7eb6968d039e,7eb6969d1acd,7eb6969d435c,7eb6969d44aa,7eb6969d60fd,7eb6968ce09e,7eb6969310d9,7eb6b5de5e7c,7eb6b5db25ae,7eb6b9dd9ccf,7eb6b9dd638e,549d64,5d6fe8,5555d5,53bc04,7eb6b9e02a6b,7eb6b9e02738,7eb6b9e14e50,7eb6b5c5e866,549d64,5d6fe8,5d550a,5d330b,58212c,549d64,5d6fe8,6bd3a1,6bcfd1,6bcc3c,7eb6ffabf1c9,7eb6ffabf28a,657c74&map= 
+E1205 15:10:21.418807   27987 coredump_hook.cc:250] RAW: Remote crash gathering disabled for SIGTERM.
+E1205 15:10:22.238089   27987 process_state.cc:794] RAW: Raising signal 15 with default behavior

@@ -19,15 +19,19 @@ def parse(n):
 def frontier(size="blog"):
     t = pk.current()
     col = {"int4": t.blue, "e2m1": t.orange, "nf4": t.aqua, "int4a": t.gray}
-    fig, ax = pk.figure(size, height=6.0, title="Small blocks with 8-bit scales hold the front",
+    fig, ax = pk.figure(size, height=6.0, title="FP8 block scales make the front; power-of-two scales lag",
                         subtitle="KL to bf16 (log scale, chat text, 48 windows) vs effective bits per weight, Gemma 4 12B-it, weights only",
                         note="Source: results/p1/p1_configs.tsv. Marker: circle bf16 scale, square FP8 E4M3, triangle E8M0. Line: frontier picked on 16 other windows.")
     pk.style_axes(ax, "KL to bf16", "effective bits per weight", grid="y", yfmt=None, xfmt="{:.2f}")
     ax.set_yscale("log")
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+    ax.yaxis.set_major_locator(FixedLocator([0.07, 0.1, 0.15, 0.2, 0.3]))
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.2f}"))
     pts, front = [], []
     for r in rows:
         p = parse(r["config"])
-        if p is None:
+        if p is None or p[2].startswith("m"):
             continue
         e, b, s = p
         x, y = float(r["eff_bits"]), float(r["kl_score"])
@@ -49,5 +53,5 @@ def frontier(size="blog"):
 
 if __name__ == "__main__":
     r = pk.render_both(frontier, "p1_frontier", OUT,
-                       alt="KL to bf16 against effective bits for 40 block, scale and element combinations on Gemma 4 12B-it; the frontier is made of small-block points with 8-bit scales.")
+                       alt="KL to bf16 against effective bits for the block, scale and element sweep on Gemma 4 12B-it: the frontier is NF4 with FP8 E4M3 block scales (KL 0.124 at 4.06 bits to 0.071 at 4.5); E8M0 power-of-two scales sit well above E4M3 at every block size; MXFP4 0.165 and NVFP4-like 0.085.")
     print(r.picture(OUT + "/"))

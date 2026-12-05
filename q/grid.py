@@ -19,7 +19,10 @@ NF4 = jnp.array([-1.0, -0.6961928009986877, -0.5250730514526367, -0.394917488098
                  0.24611230194568634, 0.33791524171829224, 0.44070982933044434, 0.5626170039176941,
                  0.7229568362236023, 1.0])
 QMAX = {"int4": 7.0, "e2m1": 6.0, "nf4": 1.0, "int4a": 15.0}
-SCALE_BITS = {"bf16": 16, "e4m3": 8, "e8m0": 8, "e8m0ocp": 8}
+SCALE_BITS = {"bf16": 16, "e4m3": 8, "e8m0": 8, "e8m0ocp": 8,
+              # scale-mantissa sweep: m<k> = a scale with k mantissa bits and an exponent wide enough
+              # for one tensor (counted as 8 bits; E8M0 is m0, E4M3 is m3 with a bounded exponent)
+              "m0": 8, "m1": 8, "m2": 8, "m3": 8}
 ZERO_BITS = {"int4a": 4}  # asymmetric int4 stores a 4-bit zero point per block (GPTQ-style packing)
 EMAX = {"e2m1": 2, "int4": 2, "nf4": 0}  # largest element exponent, for OCP MX scale rounding
 
@@ -51,6 +54,11 @@ def _round_elem(x, elem):
     return _nearest(jnp.clip(x, -1, 1), NF4)
 
 def _round_scale(s, scale, gmax):
+    if scale in ("m0", "m1", "m2", "m3"):
+        k = int(scale[1])
+        e = jnp.floor(jnp.log2(jnp.maximum(s, 1e-30)))
+        m = s / jnp.exp2(e)                      # in [1, 2)
+        return jnp.round(m * 2 ** k) / 2 ** k * jnp.exp2(e)
     if scale == "bf16":
         return s.astype(jnp.bfloat16).astype(jnp.float32)
     if scale == "e8m0":

@@ -1,0 +1,1 @@
+{"config": "g:e2m1/32/e8m0ocp", "error": "ValueError: RESOURCE_EXHAUSTED: E0100: RuntimeBufferAllocationFailure:\nError allocating device buffer: Attempting to allocate 236.25M. That was not possible. There are 199.55M free.; (0x0x0_HBM0)\nSee https://openxla.org/xla/errors/error_0100 for more details. [type.googleapis.com/pjrt.OOM='']"}
