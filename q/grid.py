@@ -18,7 +18,9 @@ NF4 = jnp.array([-1.0, -0.6961928009986877, -0.5250730514526367, -0.394917488098
                  -0.18477343022823334, -0.09105003625154495, 0.0, 0.07958029955625534, 0.16093020141124725,
                  0.24611230194568634, 0.33791524171829224, 0.44070982933044434, 0.5626170039176941,
                  0.7229568362236023, 1.0])
-QMAX = {"int4": 7.0, "e2m1": 6.0, "nf4": 1.0, "int4a": 15.0}
+QMAX = {"int4": 7.0, "e2m1": 6.0, "nf4": 1.0, "int4a": 15.0, "int4f": 8.0}
+# int4f: uniform 16 levels -7..8 (scale = amax / 8), the same level layout as NF4 (7 negative, 0, 8 positive),
+# a control for the 16th level NF4 gets over symmetric int4 and E2M1
 SCALE_BITS = {"bf16": 16, "e4m3": 8, "e8m0": 8, "e8m0ocp": 8,
               # scale-mantissa sweep: m<k> = a scale with k mantissa bits and an exponent wide enough
               # for one tensor (counted as 8 bits; E8M0 is m0, E4M3 is m3 with a bounded exponent)
@@ -49,6 +51,8 @@ def _round_elem(x, elem):
         return jnp.clip(jnp.round(x), -7, 7)
     if elem == "int4a":
         return jnp.clip(jnp.round(x), 0, 15)
+    if elem == "int4f":
+        return jnp.clip(jnp.round(x), -7, 8)
     if elem == "e2m1":
         return jnp.sign(x) * _nearest(jnp.minimum(jnp.abs(x), 6.0), E2M1)
     return _nearest(jnp.clip(x, -1, 1), NF4)

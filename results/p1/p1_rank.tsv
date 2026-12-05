@@ -1,0 +1,9 @@
+a	b	n	spearman
+chat_kl	wiki_kl	70	0.918
+chat_kl (4-bit)	wiki_kl	68	0.915
+chat_kl	mmlu_letter_kl	12	0.965
+chat_kl (4-bit)	mmlu_letter_kl	11	0.955
+chat_kl	mmlu_err	12	0.937
+chat_kl (4-bit)	mmlu_err	11	0.918
+mmlu_letter_kl	mmlu_err	12	0.923
+mmlu_letter_kl (4-bit)	mmlu_err	11	0.900

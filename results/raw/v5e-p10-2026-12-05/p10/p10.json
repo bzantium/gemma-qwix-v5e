@@ -4,67 +4,139 @@
  "kind": "TPU v5 lite",
  "rows": {
   "bf16": {
-   "ms_per_weight": 0.21373493757437245,
-   "weight_plus_scale_gbps": 627.9634463284544,
+   "ms_per_weight": 0.2109756250092687,
+   "ms_runs": [
+    0.21188306254771305,
+    0.2109756250092687,
+    0.20987312495890365
+   ],
+   "ms_min_call": 0.20791862516489346,
+   "weight_plus_scale_gbps": 636.1764682251965,
    "n_fusion": 3
   },
   "int4_perchannel": {
-   "ms_per_weight": 0.08397062504172936,
-   "weight_plus_scale_gbps": 399.79237957698797,
+   "ms_per_weight": 0.08262068752173946,
+   "ms_runs": [
+    0.08280937504423491,
+    0.08248562505741575,
+    0.08262068752173946
+   ],
+   "ms_min_call": 0.08096624992504076,
+   "weight_plus_scale_gbps": 406.3245781048085,
    "n_fusion": 5
   },
   "int4_b32_bf16scale": {
-   "ms_per_weight": 0.4924324374542266,
-   "weight_plus_scale_gbps": 76.65769581539575,
+   "ms_per_weight": 0.4944693750985607,
+   "ms_runs": [
+    0.49383993757601274,
+    0.4976943750989449,
+    0.4944693750985607
+   ],
+   "ms_min_call": 0.4874462501902599,
+   "weight_plus_scale_gbps": 76.34190892504857,
    "n_fusion": 6
   },
   "int4_b32_pow2mul": {
-   "ms_per_weight": 0.4887380624722937,
-   "weight_plus_scale_gbps": 72.94619907370335,
+   "ms_per_weight": 0.4906875000187938,
+   "ms_runs": [
+    0.49198181250176276,
+    0.48952812494462705,
+    0.4906875000187938
+   ],
+   "ms_min_call": 0.48797249996823666,
+   "weight_plus_scale_gbps": 72.65639332290819,
    "n_fusion": 7
   },
   "int4_b32_pow2bits": {
-   "ms_per_weight": 0.5367487500507195,
-   "weight_plus_scale_gbps": 66.42136380686706,
+   "ms_per_weight": 0.5368505625256148,
+   "ms_runs": [
+    0.5360161250109741,
+    0.5368505625256148,
+    0.5370780625071347
+   ],
+   "ms_min_call": 0.5310862500209623,
+   "weight_plus_scale_gbps": 66.40876714793225,
    "n_fusion": 8,
    "max_abs_diff_vs_mul": 0.0
   },
   "int4_b32_blockdot_bf16scale": {
-   "ms_per_weight": 0.1268874375455198,
-   "weight_plus_scale_gbps": 297.4978195651399,
+   "ms_per_weight": 0.1251749374659994,
+   "ms_runs": [
+    0.1253431249779169,
+    0.1251749374659994,
+    0.12293500003579538
+   ],
+   "ms_min_call": 0.12183875014670775,
+   "weight_plus_scale_gbps": 301.56784388451155,
    "n_fusion": 7,
    "rel_err_vs_dequant": 0.0023709016386419535
   },
   "int4_b32_blockdot_pow2": {
-   "ms_per_weight": 0.12067749992183963,
-   "weight_plus_scale_gbps": 295.42859292818304,
+   "ms_per_weight": 0.1203856249958335,
+   "ms_runs": [
+    0.11948937492434197,
+    0.1203856249958335,
+    0.12045812491123797
+   ],
+   "ms_min_call": 0.11813125001935987,
+   "weight_plus_scale_gbps": 296.144859498249,
    "n_fusion": 8
   },
   "int4_b128_bf16scale": {
-   "ms_per_weight": 0.49142993748318986,
-   "weight_plus_scale_gbps": 70.41290194328799,
+   "ms_per_weight": 0.49101806246198976,
+   "ms_runs": [
+    0.4916505625942591,
+    0.48859687490221404,
+    0.49101806246198976
+   ],
+   "ms_min_call": 0.486687499915206,
+   "weight_plus_scale_gbps": 70.47196558615124,
    "n_fusion": 6
   },
   "int4_b128_pow2mul": {
-   "ms_per_weight": 0.497072500138529,
-   "weight_plus_scale_gbps": 68.55885205981544,
+   "ms_per_weight": 0.49195062501894427,
+   "ms_runs": [
+    0.49195062501894427,
+    0.49655243753932155,
+    0.49128243745144573
+   ],
+   "ms_min_call": 0.4863373749230959,
+   "weight_plus_scale_gbps": 69.27264295819867,
    "n_fusion": 7
   },
   "int4_b128_pow2bits": {
-   "ms_per_weight": 0.5396637500325596,
-   "weight_plus_scale_gbps": 63.14806209967581,
+   "ms_per_weight": 0.533613750008044,
+   "ms_runs": [
+    0.533613750008044,
+    0.5332518123850605,
+    0.5363562498814645
+   ],
+   "ms_min_call": 0.5308287500156439,
+   "weight_plus_scale_gbps": 63.86402149398564,
    "n_fusion": 8,
    "max_abs_diff_vs_mul": 0.0
   },
   "int4_b128_blockdot_bf16scale": {
-   "ms_per_weight": 0.16206249995320832,
-   "weight_plus_scale_gbps": 213.5164397068464,
+   "ms_per_weight": 0.16172118751001108,
+   "ms_runs": [
+    0.1643993749667061,
+    0.16151693750998675,
+    0.16172118751001108
+   ],
+   "ms_min_call": 0.15926624996609462,
+   "weight_plus_scale_gbps": 213.96706599039757,
    "n_fusion": 7,
    "rel_err_vs_dequant": 0.0023602903820574284
   },
   "int4_b128_blockdot_pow2": {
-   "ms_per_weight": 0.16141562502980378,
-   "weight_plus_scale_gbps": 211.12404696700028,
+   "ms_per_weight": 0.15804499992100318,
+   "ms_runs": [
+    0.16218874998230604,
+    0.15804499992100318,
+    0.15653243735869182
+   ],
+   "ms_min_call": 0.155575000007957,
+   "weight_plus_scale_gbps": 215.62668870912603,
    "n_fusion": 8
   }
  }

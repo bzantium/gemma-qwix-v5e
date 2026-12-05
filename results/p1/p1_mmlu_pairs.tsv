@@ -1,0 +1,7 @@
+a	b	what	a_only	b_only	diff_pt	lo	hi
+g:e2m1/32/e8m0ocp	g:e2m1/32/e4m3	scale format at 4.25 bits (MXFP4 vs E4M3 scale)	174	220	1.84	0.29	3.39
+g:e2m1/32/e4m3	g:e2m1/16/e4m3	block 32 -> 16 with E4M3 (4.25 -> 4.5 bits)	98	148	2.00	0.77	3.23
+g:e2m1/32/e8m0ocp	g:e2m1/16/e4m3	MXFP4 vs NVFP4-like	163	259	3.84	2.24	5.44
+g:e2m1/128/e4m3	g:nf4/128/e4m3	NF4 vs E2M1, block 128	160	157	-0.12	-1.52	1.28
+g:e2m1/32/e4m3	g:nf4/32/e4m3	NF4 vs E2M1, block 32	127	145	0.72	-0.57	2.01
+g:e2m1/16/e4m3	g:nf4/16/e4m3	NF4 vs E2M1, block 16	157	131	-1.04	-2.37	0.29

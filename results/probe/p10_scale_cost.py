@@ -23,11 +23,14 @@ def bench(name, f, args, wbytes):
     jf = jax.jit(lambda *a: jax.lax.scan(lambda c, w: (c, f(x, *w)), None, a)[1])
     comp = jf.lower(*args).compile()
     for _ in range(3): jax.block_until_ready(jf(*args))
-    ts = []
-    for _ in range(20):
-        t0 = time.perf_counter(); jax.block_until_ready(jf(*args)); ts.append(time.perf_counter() - t0)
-    ms = float(np.median(ts)) * 1e3 / L
-    r = dict(ms_per_weight=ms, weight_plus_scale_gbps=wbytes / ms / 1e6, n_fusion=comp.as_text().count("fusion("))
+    runs = []  # 3 runs of 20 calls; each run's median, then the median of the runs
+    for _ in range(3):
+        ts = []
+        for _ in range(20):
+            t0 = time.perf_counter(); jax.block_until_ready(jf(*args)); ts.append(time.perf_counter() - t0)
+        runs.append(float(np.median(ts)) * 1e3 / L)
+    ms = float(np.median(runs))
+    r = dict(ms_per_weight=ms, ms_runs=runs, ms_min_call=float(np.min(ts)) * 1e3 / L, weight_plus_scale_gbps=wbytes / ms / 1e6, n_fusion=comp.as_text().count("fusion("))
     res["rows"][name] = r; print(name, r, flush=True)
 
 bench("bf16", lambda x, w: x @ w, (bf_w,), K * N * 2)

@@ -174,3 +174,40 @@
 - Incidents: NF4 quantizer gather slowness (Round 7) cost one restart (about 11 min); server RSS
   grew to 40 GB over about 50 configs (watch for the next run).
 - Compute: runtime up since 13:15 UTC; at 16:10 about 2.9 h (about 14.5 units of the ~90 cap).
+
+## Round 9: Phase 2 review round 1 and follow-up runs (2026-12-05)
+
+Independent results review (12 findings). Follow-ups run on gqv5e-c3 (server restart 16:08, queue
+`runs/p1/queue.txt`, 16 lines, about 9 min of TPU after the 11 min load), then P1-E5 rerun:
+
+- F1 (mantissa fractions misstated): ran m0 at blocks 16/32/64. m0 is worse than E8M0 everywhere
+  because round-to-nearest with clip factors <= 1 never gets the round-up candidate, so E8M0 (fair
+  search) is the 0-bit baseline. Share of the E8M0 -> E4M3 KL gap closed (`results/p1/p1_mantissa.tsv`):
+  1 mantissa bit int4 0.69-0.77, E2M1 0.24-0.44, NF4 0.28-0.63; 2 bits int4 0.93-1.02, E2M1
+  0.77-0.86, NF4 0.62-0.69. m3 within 0.006 of E4M3, so the uncounted per-tensor fp32 factor does
+  not drive the E4M3 result (F10). The Round 8 "30-60% / 70-85%" line is wrong; superseded.
+- F2/F3 (scale cost): P1-E5 v3 with 3 runs x 20 calls (`results/raw/v5e-p10-2026-12-05/p10/`):
+  bf16 0.211, int4 per-channel 0.083, block 32 scaled after the batched dot 0.125 (bf16 scale) /
+  0.120 (power of two), block 128 0.162 / 0.158 ms per 8192x8192 weight; run spread <= 0.004 ms.
+  Block-32 scales give back about a third of int4's saving over bf16 (0.042 of 0.128 ms), and block
+  128 more than block 32, so the cost is how XLA compiles the per-block reduction, not scale bytes.
+  Power-of-two scales are 3-4% faster here, though the pow2 path still multiplies in f32: XLA does
+  not exploit the shift. int4 per-channel runs at about 406 GB/s, half of the 819 GB/s HBM peak.
+- F4: OCP vs searched E8M0 exponent: small on E2M1 (+0.005, CI excludes 0), large on int4 (+0.080).
+- F5/F8 (MMLU): two more rows (e2m1/32/e4m3 54.7%, e2m1/128/e4m3 54.0%); 13 MMLU rows in all.
+  Paired (`results/p1/p1_mmlu_pairs.tsv`): MXFP4 -> NVFP4-like +3.84 pt (2.24 to 5.44) splits into
+  scale format at 4.25 bits +1.84 (0.29 to 3.39) and block 32 -> 16 +2.00 (0.77 to 3.23). NF4 vs E2M1
+  is not resolved on MMLU at any block (-1.04 to +0.72): the NF4 lead is a KL result.
+- F6: wording, the extra bits pay off with E4M3 scales (E8M0 still improves with smaller blocks).
+- F7 (16th level control): int4f (uniform levels -7..8, NF4's layout) with E4M3: 0.227 / 0.182 /
+  0.153 / 0.129 at blocks 128/64/32/16 vs symmetric int4 0.259 / 0.199 / 0.165 / 0.122; NF4
+  0.124 / 0.105 / 0.084 / 0.071. The 16th level helps int4 at large blocks but explains little of
+  NF4's lead: the level shape matters.
+- F9: the front is now drawn over real formats only (m<k> and int4f excluded).
+- F11: WikiText windows do start with BOS (`q/wiki_windows.py`), and the HF parity run matched
+  (6.594 vs 6.570, Round 4): off-distribution text for the -it model, not a bug. Column kept in the
+  repo only.
+- F12: k vs q sensitivity statistically equal; parameter share 0.144%.
+- P1-E6 (`results/p1/p1_rank.tsv`): Spearman chat KL vs WikiText KL 0.915 (68 4-bit configs), vs
+  MMLU letter-KL 0.955 and vs MMLU error 0.918 (11 4-bit rows). Chat KL is a sound ranking metric.
+- Compute: runtime up since 13:15 UTC; at 16:40 about 3.4 h (about 17 units). TPU idle, runtime kept.
