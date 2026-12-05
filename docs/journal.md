@@ -296,3 +296,6 @@ Dial and tile positions were measured by hand on each plate.
   to the repo. Estimate about 11.3 h (57 units), cap 70.
 - Next: Gate A refresh message to the coordinator; then L1 (qwix GPTQ bf16 and AWQ NNX fixes,
   local) and P2-0 on a runtime once confirmed.
+- Owner (2026-12-06, "제안대로 전부 진행해줘"): Part 2 adds P2-6 (a) decode-time cost of the fixes
+  on v5e and (b) one HBM-resident run of the final model (HBM, tokens/s, profiler trace), within
+  the 70-unit cap (estimate now about 12.3 h, 62 units). No upstream PR: fork PR and review only.

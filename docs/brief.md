@@ -229,7 +229,7 @@ above (Parts table, eval suite, P2-* plan row), this section wins.
   | Why there | the cause: weight or activation outliers, scale rounding, which layers and why (Gemma 4 architecture) |
   | A fix aimed at the cause, against two that aren't | targeted fix vs AWQ, Hadamard and keep-k at equal bytes, with RTN, GPTQ and Google's QAT checkpoint as baseline columns; predicted winner written down first |
   | A little training | int4 g128 only: one method (Block-AP or LoRA, chosen by the memory dry run and the cause), KL to the bf16 teacher, against QAT re-quantized to g128 |
-  | What the fix costs on the chip | one paragraph: each fix's decode cost on the Part 1 matmul harness (table in the repo) |
+  | What the fix costs on the chip | one paragraph: each fix's decode-time cost on v5e (table in the repo), and the final model resident on the chip: HBM, tokens/s, a profiler trace |
   | (ending) | measured vs inferred; what a format designer and a model owner should each take away |
 - **Hypotheses (predictions written before the runs; restated after plan review P4):**
   - H5 (localization, in bytes): ranking tensors by local output error per parameter (with only

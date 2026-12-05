@@ -34,7 +34,7 @@ GSM8K dropped. Shared machinery (T0) is built once.
 | P2-3 | merged into P2-2 (plan review P4, scope) | - | - | - | 0 | merged |
 | P2-4 | H7 at equal bytes, both formats: targeted fix (differs from AWQ as journaled before the run), AWQ, Hadamard (flagged vs all), keep-k curve k in {1, 3, 10} at true bits; same knob budget per arm picked on windows 0-15; int4 track also targeted + GPTQ and Hadamard + GPTQ (Hessians rotated); predicted winner journaled first; KL 16-63 on all, MMLU-Pro on the winners and RTN | Fix section | body | T2 | 1.6 | open |
 | P2-5 | H8, int4 g128 only: one method from P2-0 on the best PTQ row (picked on 0-15), KL to the cached bf16 teacher (teacher cache included), C4 text disjoint from eval; stop rule journaled first (halt when KL on 0-15 is flat for N steps); MXFP4 training only if margin remains, else named as not run | Training section | body | T2 | 3.0 | open |
-| P2-6 | each fix's decode cost on the Part 1 matmul harness (keep-k mixed path, Hadamard online transform, channel scaling), XLA-level; repo table, one body sentence. The final model resident on the chip (HBM, tokens/s) runs only if margin remains (0.5 h) | What the fix costs on the chip | repo | T2 | 0.3 | open |
+| P2-6 | (a) each fix's decode-time cost on v5e on the Part 1 matmul harness: keep-k mixed path (int8 tensors next to int4), Hadamard online rotation of the activation, channel scaling (folded, expected free), XLA-level; repo rows plus one body line. (b) the final Part 2 model HBM-resident once: HBM used, decode tokens/s at batch 1, one profiler trace (owner-approved, about 5 units) | What the fix costs on the chip | body (one line each) / repo | T2 | 1.3 | open |
 | P2-7 | GPTQ/AWQ check vs a PyTorch reference on Gemma 3 270M (L2), on a Colab CPU runtime or the TPU host CPU while the TPU is busy | how it was measured | repo | T2 | 0 TPU | open |
 | P2-8 | MMLU-Pro power: discordant share d from Part 1 pairs; resolves about 2 to 2.5 points at 2,500 items; text states which gaps are resolved | how it was measured | repo | T2 | 0 | open |
 | P3-* | agent vs greedy vs ILP vs random, 3 seeds, equal proxy evals, counted agent tokens, held-out rescoring | Part 3 | body | T3 | about 12 | later (Part 3 refresh) |
@@ -54,7 +54,7 @@ Part 1 estimate about 7 h of TPU, well under the 18 h cap.
 | scope | estimate h | cap with ~30% | units at assumed 5/h |
 |---|---:|---:|---:|
 | Part 1 (T0a, T0b, P1-E1..E6) | about 7 | 18 | about 90 (cap) |
-| Part 2 (after plan review P4: P2-0..P2-6 about 8.8 h + loads 1.5 h + bootstrap and restarts 1.0 h; P2-2b 0.6 h if margin) | about 11.3 | 14 | 70 (cap, owner) |
+| Part 2 (after plan review P4 and the owner's two additions: P2-0..P2-6 about 9.8 h + loads 1.5 h + bootstrap and restarts 1.0 h; P2-2b 0.6 h if margin) | about 12.3 | 14 | 70 (cap, owner) |
 | Part 3 | 12 | 16 | about 80 |
 | series | 43 | 56 | about 280 |
 
@@ -77,3 +77,8 @@ knob budget, a keep-k curve at true bits and stacked GPTQ rows; H8 on int4 g128 
 re-quantized to g128; P2-3 merged into P2-2; training on one format; cost section to the repo.
 New estimate about 11.3 h (57 units) against the 14 h (70 units) cap, margin about 20%; P2-2b,
 MXFP4 training and the resident run use the margin only if it remains.
+
+Owner additions (2026-12-06, "제안대로 전부 진행해줘"): P2-6 (a) the decode-time cost of the fixes
+on v5e as repo rows plus one body line, (b) the final model resident on the chip once (HBM,
+tokens/s, a profiler trace). Estimate about 12.3 h (62 units) of the 70-unit cap, margin about 12%;
+P2-2b and MXFP4 training are the first things cut if the margin shrinks.
