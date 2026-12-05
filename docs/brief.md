@@ -150,7 +150,9 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
 - **Out of scope:** Edge TPU or any hardware not accessible; kernels for non-native formats;
   KV cache quantization; 26B-A4B MoE and 31B; multi-chip; serving stacks.
 - **Companion repo:** `gemma-qwix-v5e` (approved), github.com/bzantium/gemma-qwix-v5e, private.
-- **Published:** not yet; **Announced:** not yet
+- **Part 1 compute used:** about 20 to 25 units (runtime gqv5e-c3, 13:15 to about 18:15 UTC on
+  2026-12-05, 4.0 to 5.0 h at 5 units/h); runtime released.
+- **Published:** not yet (PR open); **Announced:** not yet
 
 ## Probe results
 

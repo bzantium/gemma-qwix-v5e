@@ -252,3 +252,14 @@ Second independent review (7 findings; no missing experiment that changes a head
 - Repo: README and docs/results.md written for Part 1.
 - Compute: runtime up since 13:15 UTC; at 17:15 about 4.0 h (about 20 units of the ~90 cap). TPU
   idle since 17:00; runtime kept alive.
+
+## Round 12: runtime released (2026-12-05)
+
+- Owner approved stopping the runtime. Before release, results were checked against the local mirror:
+  kl 123, mmlu 25, wiki 71 files, identical to `results/raw/v5e-p1-2026-12-05/`; p10 v1-v4 in
+  `results/raw/v5e-p10-2026-12-05/`. When I went to delete gqv5e-c3, `list_runtimes` was already
+  empty: Colab had reclaimed it after keep-alive stopped (last token expired 18:13 UTC). Nothing
+  else to delete.
+- Units, Part 1: runtime life 13:15 to at most about 18:15 UTC, so 4.0 to 5.0 h, about 20 to 25
+  units of the ~90 cap (estimated at 5 units/h; the API shows no balance). Active TPU work ended
+  17:00.
