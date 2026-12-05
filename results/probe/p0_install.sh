@@ -9,7 +9,7 @@ export UV_SYSTEM_PYTHON=false UV_CACHE_DIR=/content/q/.uvcache
 [ -x venv/bin/python ] || uv venv -p 3.12 venv
 P=/content/q/venv/bin/python
 uv pip install --python $P "jax[tpu]" "qwix==0.1.10" \
-  "git+https://github.com/google/tunix@29989b59f9cfa77b4108dbd7cf6af189b56e07fe" transformers huggingface_hub
+  "git+https://github.com/google/tunix@29989b59f9cfa77b4108dbd7cf6af189b56e07fe" transformers huggingface_hub pyarrow psutil
 $P -c "import importlib.metadata as m; [print(k, m.version(k)) for k in ['jax','jaxlib','libtpu','flax','qwix','google-tunix','transformers']]"
 $P -c "import jax; print(jax.devices())"
 uv pip freeze --python $P > /content/q/runs/p0_freeze.txt

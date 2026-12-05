@@ -36,6 +36,27 @@ for name in DTYPES:
         res["alloc"][name] = dict(error=f"{type(e).__name__}: {e}"[:300])
     print("alloc", name, res["alloc"][name], flush=True)
 
+import re
+def dot_ops(txt):
+    """For every dot/convolution instruction in the optimized HLO: its result and operand types."""
+    out = []
+    shapes = {}
+    for line in txt.splitlines():
+        m = re.match(r"\s*(?:ROOT )?%?([\w.\-]+) = (\w+)\[", line)
+        if m:
+            shapes[m.group(1)] = m.group(2)
+    for line in txt.splitlines():
+        if re.search(r"= \w+\[[^\]]*\][^ ]* (dot|convolution)\(", line):
+            res_t = re.search(r"= (\w+)\[", line).group(1)
+            args = re.search(r"(?:dot|convolution)\(([^)]*)\)", line).group(1)
+            ops = []
+            for a in args.split(","):
+                a = a.strip()
+                t = re.match(r"(\w+)\[", a)
+                ops.append(t.group(1) if t else shapes.get(a.lstrip("%"), "?"))
+            out.append(f"{res_t}<-{'x'.join(ops)}")
+    return sorted(set(out))
+
 def bench(name, fn, args, flops, wbytes):
     try:
         jf = jax.jit(fn)
@@ -52,19 +73,18 @@ def bench(name, fn, args, flops, wbytes):
             t0 = time.perf_counter(); jax.block_until_ready(jf(*args)); ts.append(time.perf_counter() - t0)
         ms = float(np.median(ts)) * 1e3
         r = dict(arg_bytes=arg_bytes, temp_bytes=tmp_bytes, ms=ms, ms_min=float(np.min(ts)) * 1e3, tflops=flops / ms / 1e9, weight_gbps=wbytes / ms / 1e6,
-                 hlo_has_convert_before_dot=("convert" in txt), dot_operand_types=sorted(set(
-                     t for t in ["s8[", "s4[", "u4[", "f8e4m3fn[", "f8e5m2[", "f8e4m3b11fnuz[", "bf16["] if t in txt)))
+                 dots=dot_ops(txt), n_convert=txt.count(" convert("))
     except Exception as e:
         r = dict(error=f"{type(e).__name__}: {e}"[:500])
     res["matmul"][name] = r
     print("mm", name, r, flush=True)
 
-key = jax.random.key(0)
+ka, kw_ = jax.random.split(jax.random.key(0))
 for M in [N, 8]:
     K = Nn = N
     flops = 2 * M * K * Nn
-    a = jax.random.normal(key, (M, K), jnp.bfloat16)
-    w = jax.random.normal(key, (K, Nn), jnp.bfloat16)
+    a = jax.random.normal(ka, (M, K), jnp.bfloat16)
+    w = jax.random.normal(kw_, (K, Nn), jnp.bfloat16)
     a8 = jnp.clip(a * 30, -127, 127).astype(jnp.int8); w8 = jnp.clip(w * 30, -127, 127).astype(jnp.int8)
     w4 = jnp.clip(w * 3, -8, 7).astype(jnp.int4)
     sfx = f"_M{M}"
@@ -84,6 +104,30 @@ for M in [N, 8]:
         bench(f"qwix_w_{qt}" + sfx, lambda x, q: qwix.dot_general(x, q, (((1,), (0,)), ((), ()))), (a, qw), flops, K * Nn * (1 if qt == "int8" else 0.5))
     qa = qwix.quantize(a, "int8", channelwise_axes=[0]); qw8 = qwix.quantize(w, "int8", channelwise_axes=[1])
     bench("qwix_w8a8" + sfx, lambda x, q: qwix.dot_general(x, q, (((1,), (0,)), ((), ()))), (qa, qw8), flops, K * Nn)
-    json.dump(res, open(f"{OUT}/p7.json", "w"), indent=1)
+    # Decode shape without dispatch overhead: one jit scans M=8 activations over L distinct weights,
+# so per-weight time ~ total / L (weights differ, so nothing stays in cache).
+L = int(os.environ.get("P7_L", 8))
+M = 8; K = Nn = N
+flops = 2 * M * K * Nn
+a = jax.random.normal(ka, (M, K), jnp.bfloat16)
+ws = jax.random.normal(kw_, (L, K, Nn), jnp.bfloat16)
+def scanned(f):
+    return lambda x, wst: jax.lax.scan(lambda c, w: (c, f(x, w)), None, wst)[1]
+cases = {
+    "bf16xbf16": (lambda x, y: x @ y, ws, K * Nn * 2),
+    "bf16xs8w": (lambda x, y: x @ y.astype(jnp.bfloat16), jnp.clip(ws * 30, -127, 127).astype(jnp.int8), K * Nn),
+    "bf16xs4w": (lambda x, y: x @ y.astype(jnp.bfloat16), jnp.clip(ws * 3, -8, 7).astype(jnp.int4), K * Nn / 2),
+    "bf16xf8e4m3fnw": (lambda x, y: x @ y.astype(jnp.bfloat16), ws.astype(jnp.float8_e4m3fn), K * Nn),
+}
+for qt in ["int8", "int4"]:
+    try:
+        cases[f"qwix_w_{qt}"] = (lambda x, q: qwix.dot_general(x, q, (((1,), (0,)), ((), ()))),
+                                 qwix.quantize(ws, qt, channelwise_axes=[0, 2]), K * Nn * (1 if qt == "int8" else 0.5))
+    except Exception as e:
+        res["matmul"][f"scan_qwix_w_{qt}_M8"] = dict(error=f"{type(e).__name__}: {e}"[:300])
+for nm, (f, wst, wb) in cases.items():
+    bench(f"scan{L}_{nm}_M8", scanned(f), (a, wst), flops * L, wb * L)
+del ws, cases
+json.dump(res, open(f"{OUT}/p7.json", "w"), indent=1)
 json.dump(res, open(f"{OUT}/p7.json", "w"), indent=1)
 print("done")
