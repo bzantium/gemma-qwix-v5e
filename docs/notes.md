@@ -1,0 +1,25 @@
+# Notes
+
+Working notes and plans. Not for readers; move to archive/ before the repo goes public if they
+are noise.
+
+## Parked threads
+
+Interesting questions that don't serve this post's promise. One entry each:
+
+### QUESTION
+
+- **Seen so far:** WHAT THE RUNS SHOWED, WITH RESULT IDS
+- **Next experiment:** WHAT WOULD ANSWER IT
+- **Why parked:** HOW IT FALLS OUTSIDE THIS POST'S PROMISE
+- **Own post?** COULD IT CARRY A POST OF ITS OWN, AND FOR WHICH READER
+
+## Parked threads
+
+### Agent loop for per-layer mixed precision under a quality budget
+
+- **Seen so far:** nothing yet.
+- **Next experiment:** an agent proposes per-layer int4/int8 maps, scored by KL on 16 windows,
+  minimizing bytes under KL <= budget; compare with the greedy keep-k from E4.
+- **Why parked:** the greedy keep-list answers the post's question; an agent adds a second topic.
+- **Own post?** maybe, for readers building automated compression pipelines.

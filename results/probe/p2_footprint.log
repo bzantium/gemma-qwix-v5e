@@ -1,0 +1,21 @@
+gemma4_e2b bf16 {'bytes': 8.66, 'bytes_int4_packed': 8.66}
+gemma4_e2b int8_w {'bytes': 6.91, 'bytes_int4_packed': 6.91}
+gemma4_e2b int4_w {'bytes': 6.91, 'bytes_int4_packed': 6.04}
+gemma4_e2b int4_w_g128 {'bytes': 6.93, 'bytes_int4_packed': 6.06}
+gemma4_e4b bf16 {'bytes': 14.0, 'bytes_int4_packed': 14.0}
+gemma4_e4b int8_w {'bytes': 10.31, 'bytes_int4_packed': 10.31}
+gemma4_e4b int4_w {'bytes': 10.31, 'bytes_int4_packed': 8.46}
+gemma4_e4b int4_w_g128 {'bytes': 10.36, 'bytes_int4_packed': 8.51}
+gemma4_12b bf16 {'bytes': 22.18, 'bytes_int4_packed': 22.18}
+gemma4_12b int8_w {'bytes': 12.03, 'bytes_int4_packed': 12.03}
+gemma4_12b int4_w {'bytes': 12.03, 'bytes_int4_packed': 6.96}
+gemma4_12b int4_w_g128 {'bytes': 12.17, 'bytes_int4_packed': 7.1}
+gemma4_26b_a4b bf16 {'bytes': 47.0, 'bytes_int4_packed': 47.0}
+WARNING:jax._src.xla_bridge:An NVIDIA GPU may be present on this machine, but a CUDA-enabled jaxlib is not installed. Falling back to cpu.
+gemma4_26b_a4b int8_w {'bytes': 45.47, 'bytes_int4_packed': 45.47}
+gemma4_26b_a4b int4_w {'bytes': 45.47, 'bytes_int4_packed': 44.7}
+gemma4_26b_a4b int4_w_g128 {'error': 'ValueError: (2112, 2816) cannot be tiled as {0: 128}.'}
+gemma4_31b bf16 {'bytes': 57.18, 'bytes_int4_packed': 57.18}
+gemma4_31b int8_w {'bytes': 29.91, 'bytes_int4_packed': 29.91}
+gemma4_31b int4_w {'bytes': 29.91, 'bytes_int4_packed': 16.27}
+gemma4_31b int4_w_g128 {'bytes': 30.29, 'bytes_int4_packed': 16.65}

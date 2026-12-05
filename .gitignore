@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+# Large or private run output stays out of git; link it from docs/results.md instead.
+results/raw/**/*.trace*
+results/raw/**/*.pb
+results/raw/**/*.xplane*
+results/raw/**/hlo/
+*.log.tmp
+.env
+*.env
+
+.cache/

@@ -1,0 +1,25 @@
+[project]
+name = "gemma-qwix-v5e"
+version = "0.1.0"
+description = "ONE LINE: what was measured, on what"
+requires-python = ">=3.11"
+# What analysis/ needs on a laptop. The workloads in bench/ may need more (a framework, an
+# accelerator image); say where they run in the README's Reproduce (or docs/guide.md), not here.
+dependencies = [
+    "numpy>=2.0",
+    "matplotlib>=3.9",
+    "plotkit",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+plotkit = { git = "https://github.com/bzantium/plotkit", rev = "v0.4.0" }
+
+[tool.pytest.ini_options]
+# Keep test scratch files inside the repo (gitignored), not in /tmp.
+addopts = "--basetemp=.cache/pytest"

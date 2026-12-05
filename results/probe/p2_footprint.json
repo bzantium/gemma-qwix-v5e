@@ -1,0 +1,158 @@
+{
+ "versions": {
+  "jax": "0.11.2",
+  "qwix": "0.1.10"
+ },
+ "results": {
+  "gemma4_e2b/bf16": {
+   "bytes": 9294899782,
+   "bytes_int4_packed": 9294899782,
+   "by_dtype": {
+    "bfloat16": 9294899782
+   }
+  },
+  "gemma4_e2b/int8_w": {
+   "bytes": 7419980358,
+   "bytes_int4_packed": 7419980358,
+   "by_dtype": {
+    "bfloat16": 5543160390,
+    "int8": 1876819968
+   }
+  },
+  "gemma4_e2b/int4_w": {
+   "bytes": 7419980358,
+   "bytes_int4_packed": 6481570374,
+   "by_dtype": {
+    "bfloat16": 5543160390,
+    "int4": 1876819968
+   }
+  },
+  "gemma4_e2b/int4_w_g128": {
+   "bytes": 7445598790,
+   "bytes_int4_packed": 6507188806,
+   "by_dtype": {
+    "bfloat16": 5568778822,
+    "int4": 1876819968
+   }
+  },
+  "gemma4_e4b/bf16": {
+   "bytes": 15036138068,
+   "bytes_int4_packed": 15036138068,
+   "by_dtype": {
+    "bfloat16": 15036138068
+   }
+  },
+  "gemma4_e4b/int8_w": {
+   "bytes": 11066012244,
+   "bytes_int4_packed": 11066012244,
+   "by_dtype": {
+    "bfloat16": 7093219924,
+    "int8": 3972792320
+   }
+  },
+  "gemma4_e4b/int4_w": {
+   "bytes": 11066012244,
+   "bytes_int4_packed": 9079616084,
+   "by_dtype": {
+    "bfloat16": 7093219924,
+    "int4": 3972792320
+   }
+  },
+  "gemma4_e4b/int4_w_g128": {
+   "bytes": 11121908308,
+   "bytes_int4_packed": 9135512148,
+   "by_dtype": {
+    "bfloat16": 7149115988,
+    "int4": 3972792320
+   }
+  },
+  "gemma4_12b/bf16": {
+   "bytes": 23814700640,
+   "bytes_int4_packed": 23814700640,
+   "by_dtype": {
+    "bfloat16": 23814700640
+   }
+  },
+  "gemma4_12b/int8_w": {
+   "bytes": 12919234144,
+   "bytes_int4_packed": 12919234144,
+   "by_dtype": {
+    "bfloat16": 2019286624,
+    "int8": 10899947520
+   }
+  },
+  "gemma4_12b/int4_w": {
+   "bytes": 12919234144,
+   "bytes_int4_packed": 7469260384,
+   "by_dtype": {
+    "bfloat16": 2019286624,
+    "int4": 10899947520
+   }
+  },
+  "gemma4_12b/int4_w_g128": {
+   "bytes": 13072162400,
+   "bytes_int4_packed": 7622188640,
+   "by_dtype": {
+    "bfloat16": 2172214880,
+    "int4": 10899947520
+   }
+  },
+  "gemma4_26b_a4b/bf16": {
+   "bytes": 50466283580,
+   "bytes_int4_packed": 50466283580,
+   "by_dtype": {
+    "bfloat16": 50466283580
+   }
+  },
+  "gemma4_26b_a4b/int8_w": {
+   "bytes": 48821931580,
+   "bytes_int4_packed": 48821931580,
+   "by_dtype": {
+    "bfloat16": 47176486460,
+    "int8": 1645445120
+   }
+  },
+  "gemma4_26b_a4b/int4_w": {
+   "bytes": 48821931580,
+   "bytes_int4_packed": 47999209020,
+   "by_dtype": {
+    "bfloat16": 47176486460,
+    "int4": 1645445120
+   }
+  },
+  "gemma4_26b_a4b/int4_w_g128": {
+   "error": "ValueError: (2112, 2816) cannot be tiled as {0: 128}."
+  },
+  "gemma4_31b/bf16": {
+   "bytes": 61394690680,
+   "bytes_int4_packed": 61394690680,
+   "by_dtype": {
+    "bfloat16": 61394690680
+   }
+  },
+  "gemma4_31b/int8_w": {
+   "bytes": 32116421240,
+   "bytes_int4_packed": 32116421240,
+   "by_dtype": {
+    "bfloat16": 2829693560,
+    "int8": 29286727680
+   }
+  },
+  "gemma4_31b/int4_w": {
+   "bytes": 32116421240,
+   "bytes_int4_packed": 17473057400,
+   "by_dtype": {
+    "bfloat16": 2829693560,
+    "int4": 29286727680
+   }
+  },
+  "gemma4_31b/int4_w_g128": {
+   "bytes": 32518904440,
+   "bytes_int4_packed": 17875540600,
+   "by_dtype": {
+    "bfloat16": 3232176760,
+    "int4": 29286727680
+   }
+  }
+ }
+}
