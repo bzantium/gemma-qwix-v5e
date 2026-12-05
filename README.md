@@ -5,7 +5,8 @@ measures what the chip runs natively, then sweeps the three choices inside every
 format (element: int4, FP4 E2M1, NF4; block: 16 to 128; scale: bf16, FP8 E4M3, E8M0 power of
 two) on the full 12B model, with scale overhead counted as effective bits. Headline: at the same
 bits, FP8 E4M3 block scales match bf16 scales and beat power-of-two scales everywhere, and two
-mantissa bits on the scale do most of the work. The story is in
+mantissa bits on the scale do most of the work; the MXFP4 vs NVFP4 gap on MMLU-Pro splits about
+evenly between the scale format and the block size. The story is in
 [the blog post](https://bzantium.github.io/posts/gemma4-4bit-formats/). This is Part 1 of a
 series; it is research code, not a quantization library.
 
@@ -49,6 +50,17 @@ python analysis/plots.py results/p1 docs/figures
 `q.serve` loads the model once (10 to 13 min) and runs queue lines `config | tasks` in order,
 skipping configs already done, so it can be restarted. Config names are `g:<element>/<block>/<scale>`
 (`q/grid.py`).
+
+## What's here
+
+| post section | script | raw results |
+|---|---|---|
+| What a TPU v5e runs (dtype table, scale cost) | `results/probe/p7_v5e_dtype_matrix.py`, `results/probe/p10_scale_cost.py` | `results/raw/v5e-t0a-2026-12-05/`, `results/raw/v5e-p10-2026-12-05/` |
+| The sweep, frontier, MXFP4 vs NVFP4 | `q/serve.py` (with `q/grid.py`, `q/stream.py`), `scripts/analyze_p1.py`, `analysis/plots.py` | `results/raw/v5e-p1-2026-12-05/`, `results/p1/*.tsv` |
+| Reference checks (HF parity, thought block) | `results/probe/p8_hf_ref.py`, `results/probe/p9_hf_generate.py` | `results/raw/v5e-t0b-2026-12-05/` |
+| Cover | `analysis/cover_ai.py` (AI-generated still life, Gemini image model; costs in `docs/figures/cover/ai/ledger.jsonl`), `analysis/cover_ai_composite.py` (dials and tiles drawn in code); earlier drawn candidates in `analysis/cover*.py` | `docs/figures/cover/` |
+
+Parts 2 and 3 of the series are in progress in this repo (`docs/brief.md`, `docs/plan.md`).
 
 ## Known issues
 
