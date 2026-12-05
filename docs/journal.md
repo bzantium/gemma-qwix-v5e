@@ -39,3 +39,29 @@
   bigger host.
 - **Next:** Gate A (revised). Locally meanwhile: L6 (P7 fixes), L3 (format grid on small
   tensors), L4 (streamed pipeline on a tiny layout), L1 repros.
+
+## Round 3: Part 1 experiments start, 2026-12-05
+
+- **Gate A approved** (brief.md). Repo pushed private: github.com/bzantium/gemma-qwix-v5e.
+- **Runtime:** gqv5e-c3 (TPU v5e-1, us-west4), granted 13:15 UTC after timeouts / "service
+  unavailable" on c1, c2 (no runtime created for those). Host: 47 GB RAM, 24 vCPU, 226 GB disk,
+  system Python 3.13 with jax 0.11.2 / libtpu 0.0.50.
+- **Safeguards (colab-runtime skill), applied from creation:**
+  1. Keep-alive: `get_runtime` at least every 5 min (also refreshes the proxy token into
+     `.cache/colab.env`), a short `execute_code` (time, `free -g`, log tail) at least every 10 min
+     in our own session with a fresh executionId; a local background timer (sleep 240) re-invokes
+     the session so this continues between turns. Never stop or delete the runtime.
+  2. Long jobs: `nohup setsid ... > /content/q/runs/<name>.log &` on the runtime, progress to that
+     log, polled; no blocking cell over 10 min.
+  3. Results off the runtime: `scripts/colab_pull.sh 90` mirrors `/content/q/runs` into
+     `.cache/runs_mirror/gqv5e-c3/` every 90 s; after each experiment the raw files are copied into
+     `results/raw/<run tag>/` and committed.
+  4. Resumable: each experiment writes one JSON per row (config) under its run tag and skips rows
+     whose file exists.
+  5. Rebuild in one step: `scripts/bootstrap_runtime.sh` (venv, qwix, Tunix pin, host monitor,
+     optional 12B download).
+  6. Lifetime: Colab Pro sessions last at most about 12 h ("depending on availability and usage");
+     earlier v5e-1 runtimes were lost unexplained at about 5.5 h. Long jobs are cut into rows of
+     at most about 30 min, and no long warm-up starts within 1 h of 12 h runtime age.
+- **Units:** the API shows no balance (`get_subscription` gives only the tier); estimated at 5
+  units/h of runtime life from 13:15 UTC.
