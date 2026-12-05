@@ -263,3 +263,21 @@ Second independent review (7 findings; no missing experiment that changes a head
 - Units, Part 1: runtime life 13:15 to at most about 18:15 UTC, so 4.0 to 5.0 h, about 20 to 25
   units of the ~90 cap (estimated at 5 units/h; the API shows no balance). Active TPU work ended
   17:00.
+
+## Round 13: AI cover plates (2026-12-06)
+
+Owner asked for an AI-image version of cover C (two kitchen scales). Model gemini-nano-banana-2.1
+(the newsdesk image model), key from GEMINI_API_KEY in the environment, 2K 16:9, budget USD 0.50.
+Prices as read for newsdesk on 2026-12-05 (input 1.50, text/thinking 7.50, image 30 USD per 1M tokens).
+
+| call | variant | image tok | text+thinking tok | USD |
+|---|---|---:|---:|---:|
+| 1 | kraft paper | 1680 | 1550 | 0.0623 |
+| 2 | walnut bench | 1680 | 660 | 0.0556 |
+| 3 | terracotta linen | 1680 | 1202 | 0.0597 |
+| total | | | | **0.1776** |
+
+Per-call records: docs/figures/cover/ai/ledger.jsonl. The plates have blank dials and a generic
+tile; analysis/cover_ai_composite.py draws the meaning on top (dials: doublings only vs eight per
+doubling, same needle value 2.8; both tiles the same 8 x 4 pattern) as a multiplicative ink layer.
+Dial and tile positions were measured by hand on each plate.
