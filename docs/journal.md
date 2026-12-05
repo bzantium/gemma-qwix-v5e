@@ -318,3 +318,10 @@ Dial and tile positions were measured by hand on each plate.
 - qwix bf16 GPTQ bug reproduced on upstream main (904b4e9): `Invalid dtype for swap` (bf16 ref,
   float32 value). Fork bzantium/qwix branch fix-gptq-bf16: run in float32, cast the scale back, a
   test. Fork PR and review next; no upstream PR without the owner.
+- Local memory rule tightened: an unbounded run of qwix's full gptq_core test file reached about
+  5 GB RSS on the WSL host (killed by hand). From here every local Python run goes through
+  `scripts/capped.sh` (systemd user scope, MemoryMax 2G, no swap; refuses to start under 2500 MB
+  MemAvailable; checked: a 3 GB allocation is killed with 137). Broad test suites run on the Colab
+  host. Fork PR review (bzantium/qwix#1) addressed: scale rounded to the weight dtype before the
+  error compensation, upcast only, the bf16 test checks output loss (bf16 269.5, f32 271.6, RTN
+  363.0); QEP's float32 scale noted as pre-existing.
