@@ -1,0 +1,88 @@
+bf16 {'nll': 4.7031044363975525}
+rtn_int4_pc {'nll': 6.116023778915405}
+Traceback (most recent call last):
+  File "~/project/gemma-qwix-v5e/results/probe/p6_cpu_gptq_awq.py", line 79, in <module>
+    nnx.update(q, gptq.quantize_params(fp, q, stats))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq.py", line 101, in quantize_params
+    return calibration.quantize_params_with_calibration(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/calibration.py", line 351, in quantize_params_with_calibration
+    quantized_params[path] = quantize_fn(ctx)
+                             ^^^^^^^^^^^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq.py", line 91, in _quantize
+    w = gptq_core.quantize_weight(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq_core.py", line 164, in quantize_weight
+    Losses1[:, i] = (w - dq) ** 2 / d**2
+    ~~~~~~~^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/jax/_src/core.py", line 2883, in __setitem__
+    def __setitem__(self, idx, x): return self._aval._setitem(self, idx, x)  # pyrefly: ignore[missing-attribute]
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/jax/_src/state/types.py", line 618, in _setitem
+    return ref_set(tracer, idx, value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Invalid dtype for `swap`. Ref dtype: bfloat16. Value dtype: float32. 
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+gptq_int4_pc {'error': 'ValueError: Invalid dtype for `swap`. Ref dtype: bfloat16. Value dtype: float32. '}
+Traceback (most recent call last):
+  File "~/project/gemma-qwix-v5e/results/probe/p6_cpu_gptq_awq.py", line 91, in <module>
+    nnx.update(qi, params)
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/flax/nnx/graphlib.py", line 2511, in update
+    _graph_update_dynamic(node, state)
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/flax/nnx/graphlib.py", line 1499, in _graph_update_dynamic
+    _graph_update_dynamic(current_value, value)
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/flax/nnx/graphlib.py", line 1499, in _graph_update_dynamic
+    _graph_update_dynamic(current_value, value)
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/flax/nnx/graphlib.py", line 1499, in _graph_update_dynamic
+    _graph_update_dynamic(current_value, value)
+  [Previous line repeated 2 more times]
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/flax/nnx/graphlib.py", line 1479, in _graph_update_dynamic
+    raise ValueError(
+ValueError: Cannot set key 'awq_scale' on immutable node of type WithAux
+awq_int4_pc {'error': "ValueError: Cannot set key 'awq_scale' on immutable node of type WithAux"}
+rtn_int4_g128 {'nll': 5.526995658874512}
+Traceback (most recent call last):
+  File "~/project/gemma-qwix-v5e/results/probe/p6_cpu_gptq_awq.py", line 79, in <module>
+    nnx.update(q, gptq.quantize_params(fp, q, stats))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq.py", line 101, in quantize_params
+    return calibration.quantize_params_with_calibration(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/calibration.py", line 351, in quantize_params_with_calibration
+    quantized_params[path] = quantize_fn(ctx)
+                             ^^^^^^^^^^^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq.py", line 91, in _quantize
+    w = gptq_core.quantize_weight(
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/qwix/contrib/gptq_core.py", line 164, in quantize_weight
+    Losses1[:, i] = (w - dq) ** 2 / d**2
+    ~~~~~~~^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/jax/_src/core.py", line 2883, in __setitem__
+    def __setitem__(self, idx, x): return self._aval._setitem(self, idx, x)  # pyrefly: ignore[missing-attribute]
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/jax/_src/state/types.py", line 618, in _setitem
+    return ref_set(tracer, idx, value)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: Invalid dtype for `swap`. Ref dtype: bfloat16. Value dtype: float32. 
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+gptq_int4_g128 {'error': 'ValueError: Invalid dtype for `swap`. Ref dtype: bfloat16. Value dtype: float32. '}
+Traceback (most recent call last):
+  File "~/project/gemma-qwix-v5e/results/probe/p6_cpu_gptq_awq.py", line 91, in <module>
+    nnx.update(qi, params)
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/flax/nnx/graphlib.py", line 2511, in update
+    _graph_update_dynamic(node, state)
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/flax/nnx/graphlib.py", line 1499, in _graph_update_dynamic
+    _graph_update_dynamic(current_value, value)
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/flax/nnx/graphlib.py", line 1499, in _graph_update_dynamic
+    _graph_update_dynamic(current_value, value)
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/flax/nnx/graphlib.py", line 1499, in _graph_update_dynamic
+    _graph_update_dynamic(current_value, value)
+  [Previous line repeated 2 more times]
+  File "~/project/gemma-qwix-v5e/.cache/venv-cpu/lib/python3.12/site-packages/flax/nnx/graphlib.py", line 1479, in _graph_update_dynamic
+    raise ValueError(
+ValueError: Cannot set key 'awq_scale' on immutable node of type WithAux
+awq_int4_g128 {'error': "ValueError: Cannot set key 'awq_scale' on immutable node of type WithAux"}
+done

@@ -22,3 +22,20 @@
   int4 in the int8 container plus an equal-bytes g128 control. w8a8 parked.
 - **Next:** Gate A. After approval (and compute units): bootstrap the runtime, run P0, P1, P3,
   then E0.
+
+## Round 2: owner feedback and plan review 2, 2026-12-05
+
+- **Owner (via coordinator):** no Colab compute now, stop allocating; go beyond trying qwix;
+  GPTQ/AWQ/RTN/QAT are baselines; three angles as a series; v5e support first; light training.
+- **Ran (local CPU):** P4 Gemma 3 270M qwix PTQ; P5 API surface; P6 GPTQ/AWQ (both fail);
+  P6b stopped (5 GB RSS, coordinator); P6c tiny layout (peak about 1.6 GB); P7 CPU smoke.
+  Research: v5e support table (documented vs inferred), novelty check for the three angles.
+- **Compute:** 0 h TPU.
+- **Review:** plan round 2, three lenses, 14 gaps kept (P2-1..P2-14: 7 high, 6 medium, 1 low), 0
+  refuted. Matched-bits grid, P7 per-dot parsing, baselines moved to Part 2, four formats, Part 3
+  ILP baseline and seeds, Part 2 controls and distillation, int8 reference and unpacked-int4 branch.
+- **Decisions:** series of 3 (formats -> Gemma failure + fix with light training -> agent search),
+  Part 1 cap now, Parts 2/3 at refreshes. Local runs keep RSS under 2 GB; 270M checks need a
+  bigger host.
+- **Next:** Gate A (revised). Locally meanwhile: L6 (P7 fixes), L3 (format grid on small
+  tensors), L4 (streamed pipeline on a tiny layout), L1 repros.

@@ -23,3 +23,7 @@ Interesting questions that don't serve this post's promise. One entry each:
   minimizing bytes under KL <= budget; compare with the greedy keep-k from E4.
 - **Why parked:** the greedy keep-list answers the post's question; an agent adds a second topic.
 - **Own post?** maybe, for readers building automated compression pipelines.
+
+### Per-layer 16-entry codebook (SqueezeLLM-style) as a fifth format
+
+- **Why parked:** a method more than a number format; Part 1 keeps four element formats (P2-7).

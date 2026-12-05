@@ -1,120 +1,139 @@
-# Brief
+# Brief (series)
 
-- **Topic:** fitting a Gemma 4 model that does not fit in bf16 onto one 16 GB TPU v5e chip with
-  Google's JAX quantization library (qwix PTQ), and what it costs in quality and speed.
-- **Environment:** Colab Pro, TPU v5e-1 (15.75 GiB HBM, 47 GB host RAM, 819 GB/s, 197 TFLOPs bf16,
-  393 TOPS int8) through the Colab MCP tools; local WSL PC (RTX 3060 Ti 8 GB) only for CPU work
-  (abstract shapes, analysis, figures). Stack: jax 0.11.x, flax 0.12.x, qwix 0.1.10 (PyPI,
-  2026-11-13), Tunix main at 29989b5 (Gemma 4 NNX model + safetensors loader).
-- **Reader:** an ML engineer who runs JAX or PyTorch models and knows what int8/int4 means, has
-  one accelerator (a Colab TPU, a 16 GB GPU) and wants a bigger model on it; has not used qwix.
-- **Promise:** on one 16 GB v5e, qwix weight-only quantization lets you run Gemma 4 12B, whose
-  bf16 weights (22 GiB) can't fit; the post shows what each step (int8, int4, which layers to
-  keep) buys in memory and costs in quality and decode speed, and whether that 12B beats the
-  largest model that fits unquantized.
-- **Main question:** with 16 GB to spend, is a quantized bigger model better than an unquantized
-  smaller one, and how far down (int8, int4) can it go before it stops being worth it?
-- **Prior work:**
-  - qwix README and docs (https://github.com/google/qwix, https://qwix.readthedocs.io): PTQ, QAT,
-    weight-only and w8a8, int8/int4/fp8, regex rules; no Gemma PTQ example, no numbers.
-  - qwix issue #328 (https://github.com/google/qwix/issues/328, open): an int4 QArray reports
-    1.0 byte per element, the same as int8 (measured with `nbytes`, not HBM).
-  - AQT (https://github.com/google/aqt): end-of-life, replaced by qwix. AQT v5e blog: int8 up to
-    2x (https://cloud.google.com/blog/products/compute/accurate-quantized-training-aqt-for-tpu-v5e).
-  - Gemma 3 QAT blog (https://developers.googleblog.com/gemma-3-quantized-aware-trained-state-of-the-art-ai-to-consumer-gpus/):
-    27B from 54 GB to 14.1 GB, GPU; Gemma 4 has `-qat-q4_0-unquantized` bf16 checkpoints for
-    E2B, E4B, 12B, 26B-A4B, 31B.
-  - dev.to, raw JAX Gemma 4 E2B W4A16 on v6e (https://dev.to/gde/one-tpu-chip-eight-agents-serving-small-agent-workloads-with-raw-jax-2cc4):
-    hand-written, no qwix.
-  - MaxText (`use_qwix_quantization`) and vLLM TPU (qwix rules, fp8 benchmarks for Gemma 4
-    31B/26B; int8 W8A8 and int4 W4A16 on v5 marked "Untested").
-- **What this post adds:** the first end-to-end qwix PTQ run of a Gemma model on a TPU with
-  memory, quality and speed measured together, on hardware a reader can rent; what int4 really
-  occupies in HBM; which layers break at int4; quantized 12B vs bf16 E4B at the same budget.
-- **Probe results:** see "Probe results" below (filled from `results/probe/`).
-- **Narrative style:** optimization journey (fitting the model step by step: bf16 OOM -> int8 ->
-  int4 -> keep the sensitive layers) with one investigation section at its core (where int4
-  quality goes, layer by layer). It fits because the material is a baseline that fails and a
-  sequence of changes, each with a cost and a gain; the reader wants the recipe and which step
-  mattered.
-- **Hypotheses:**
-  - H1: Gemma 4 12B in int8 weight-only fits in 15.75 GiB with room for a useful KV cache (false
-    if the model plus a 4k-token batch-1 cache OOMs).
-  - H2: int4 weight-only through qwix occupies about half of int8 in v5e HBM (false if
-    `memory_stats` shows int4 weights at the int8 size, as #328 reports for `nbytes`).
-  - H3: int8 weight-only costs little quality: for 12B, KL to the layer-streamed bf16 reference
-    stays below the int4 rows by a wide margin and NLL rises by less than 1% (false if NLL rises by
-    1% or more); for E4B, GSM8K int8 vs bf16 shows no significant difference (McNemar, 1,319
-    questions). int4 per-channel RTN costs clearly more, and a few layers carry most of that loss
-    (false if the top 10% of groups by KL hold less than half of the total KL), so keeping them in
-    int8 beats uniform int4 g128 at equal bytes (false if it doesn't).
-  - H4: quantized 12B (int8, and int4 keep-k) scores above E4B (bf16 and int8) on GSM8K (false if
-    E4B matches or beats it, McNemar). Google's QAT int4 12B is the bar the keep-k recipe is held
-    to (no hypothesis on who wins).
-  - H5: weight-only int8 decodes faster than bf16 for the same model (E4B) at batch 1, since decode
-    is bandwidth-bound and the weight bytes read halve (false if it is not faster, e.g. because XLA
-    materializes a bf16 copy of each weight first); 12B int8 reaches a stated share of the 819 GB/s
-    roofline.
-- **Structure:**
+Revised 2026-12-05 after owner feedback at Gate A (four messages relayed by the coordinator): go
+beyond "trying JAX quantization"; GPTQ, AWQ, RTN and Google's QAT checkpoint are baselines only;
+pursue three own-contribution angles (number formats, Gemma-specific failure and fix, agent
+search) as a series on one repo; first establish what TPU v5e natively supports; include a light
+training side that fits one 16 GB chip. No Edge TPU claims (no access). The first-round brief
+(single post, 12B vs E4B decision table) is in git history (commit 2663862).
 
-  | part | section | job | words |
-  |---|---|---|---:|
-  | opening | motive + setup | I have one 16 GB chip; the 12B weights alone are 22 GiB; what I tried | 300 |
-  | baseline | bf16 doesn't fit | the OOM, the numbers for each Gemma 4 size vs 16 GB | 300 |
-  | step 1 | int8 in one rule | qwix rules, loading a model bigger than HBM (quantize while loading), memory, quality, speed | 700 |
-  | step 2 | int4 and what HBM really holds | int4 memory (H2), quality drop | 600 |
-  | core | where int4 breaks | per-layer sensitivity, keep the few layers in int8, recovered quality | 900 |
-  | result | 12B vs E4B at 16 GB | the decision table: model x precision -> memory, max context, KL, GSM8K, tokens/s; Google's QAT int4 as the bar | 600 |
-  | ending | lessons + how it was measured | 3 imperatives; link to repo verification | 300 |
+- **Stage:** Gemma 4 12B-it on one Colab TPU v5e-1 (15.75 GiB HBM, 47 GB host RAM). bf16 weights
+  are 22.2 GiB text-only (P2), so nothing runs without compression, and full QAT is impossible.
+- **Stack:** jax 0.11.x, flax 0.12.x, qwix 0.1.10 (PyPI 2026-11-13), Tunix main 29989b5 (Gemma 4
+  NNX model). Local: WSL CPU (7.9 GB RAM, one light process), Gemma 3 270M as the stand-in.
+- **Reader:** an ML engineer who quantizes models for one accelerator, knows int8/int4, GPTQ and
+  AWQ by name, and wants to know what actually works on a TPU in JAX and why.
+- **Series promise:** on one 16 GB v5e, what 4-bit Gemma 4 12B really costs and how far one person
+  can push it past the standard recipes: which formats the chip runs natively and which only help
+  quality (Part 1), where Gemma 4 breaks at 4 bits and a fix aimed at that cause, with and without
+  a little training, measured against Google's QAT checkpoint (Part 2), and whether an agent
+  finds better per-layer recipes than a greedy rule at the same eval budget (Part 3).
 
-- **One post or a series:** one post.
-- **Title candidates:**
-  1. A 22 GB Model on a 16 GB TPU: Quantizing Gemma 4 with Qwix
-  2. Is a Quantized 12B Better Than a bf16 4B on One Chip?
-  3. Where int4 Breaks: Fitting Gemma 4 12B on a TPU v5e
-- **Cover idea:** something too big being folded to fit a small box (a large block folding in
-  halves into a chip outline), with one fold left unfolded (the sensitive layers); message line
-  "it fits once you know what not to squeeze". No numbers on the cover; palette differs from the
-  last two covers.
-- **Out of scope:** QAT training (Google's QAT checkpoint is used, not trained), KV cache
-  quantization, GPTQ/AWQ, w8a8 (parked), MoE 26B-A4B (experts need their own rules; MoE tile 128 fails on 2112),
-  31B (int4 packed ~16.3 GiB > HBM), serving stacks (vLLM TPU, MaxText), multi-chip, an agent
-  loop for mixed precision (parked; the greedy keep-list is enough for the post).
+## What v5e supports (opens Part 1)
+
+| mode | documented | inferred from source | P7 measures |
+|---|---|---|---|
+| bf16 MXU | 197 TFLOPs, fp32 accumulate ([v5e](https://docs.cloud.google.com/tpu/docs/v5e)) | | achievable share of peak |
+| int8 x int8 MXU | 393 TOPS ([v5e](https://docs.cloud.google.com/tpu/docs/v5e)); "int8 ... twice the FLOPs of bf16" (Pallas matmul doc) | `jax/_src/tpu_info.py` lists s8 x s8 native | TOPS, int32 accumulate |
+| int8 weight x bf16 act | none | not in v5e native list; qwix feeds int8 into the dot (convert fused) | bf16 rate, bandwidth gain only? |
+| int4 storage | none | XLA sub-byte packing (`sub_byte_normalization.h`); qwix KV int4 3.9x memory (`kv_cache.md`); qwix issue #328 says 1 byte (`nbytes`) | HBM bytes per element |
+| int4 x int4 compute | none | `tpu_info.py`: 7.88e14 ops/s on v5e (2x int8) | real TOPS |
+| fp8 compute | FP8 named for v5p and TPU7x only ([architecture](https://docs.cloud.google.com/tpu/docs/system-architecture-tpu-vm)) | contradictory: `tpu_info.py` fp8 ops = 0 for v5e yet e5m2/e4m3b11fnuz listed as supported dtypes | native or widened to bf16, per format |
+| MXFP4 / NVFP4 / NF4 / codebook | none | qwix: MX formats "via JAX emulation" on v5e; NF4 emulated (slow path) | treated as quality-only simulation |
+
+Rule for the series: a format gets speed and memory numbers only if P7 shows it native on v5e;
+everything else is a quality-only simulation, said so in the text.
+
+## Parts
+
+| part | angle | main question | own contribution | training |
+|---|---|---|---|---|
+| 1 | number formats (RTN only; int8 as reference) | at equal bits, which 4-bit format keeps Gemma 4 12B closest to bf16, and which of them does v5e actually run? | a per-layer-type format rule from sensitivity data, tested against uniform formats at equal bits | none |
+| 2 | Gemma-specific failure and fix (GPTQ/AWQ/QAT baselines live here) | which Gemma 4 parts break at 4 bits (QK-norm, k=v global layers, sliding vs global, embeddings, down_proj outliers), and does a fix aimed at that cause beat GPTQ/AWQ? | the diagnosis and a targeted fix; then block-wise learned scales/clipping (OmniQuant / EfficientQAT Block-AP style) and LoRA recovery on a frozen int4 base, against Google's QAT int4 | light, block by block / LoRA |
+| 3 | agent search | under a memory and KL budget, does an LLM agent proposing per-layer format/bits/method beat greedy sensitivity and random search at equal eval count? | the search setup and the equal-budget comparison | none |
+
+Order 1 -> 2 -> 3: each part's levers feed the next (formats -> fixes -> the agent's action space).
+
+### Novelty check (literature and code, 2026-12-05)
+
+- Angle 1: INT vs FP at fine granularity is studied (Chen et al. 2025,
+  https://arxiv.org/abs/2510.25602, ICML 2026: FP4 ahead at 4 bit, NVINT4 can beat NVFP4 with
+  Hadamard); per-layer INT/FP choice exists (MoFQ, https://arxiv.org/abs/2305.12356); non-uniform
+  codebooks (SqueezeLLM). New here only: Gemma 4, TPU v5e native vs simulated, qwix. Honest framing:
+  a reproduction plus a per-layer-type rule on a new model family and chip. Null risk low, novelty low.
+- Angle 2: no published 4-bit failure analysis of Gemma 4 found; Gemma 3 has documented massive
+  activations from stacked norms (https://arxiv.org/abs/2503.22329); outlier locations in other
+  models (https://arxiv.org/abs/2506.01967). New: the Gemma 4 diagnosis and a targeted fix. Risk:
+  the cause is generic (down_proj outliers), then the fix is a known one (keep or rotate).
+- Angle 3: AutoML mixed precision exists (AMQ, EMNLP 2025, https://arxiv.org/abs/2509.12019);
+  LLM agents for quantization hyperparameters (HAQA, https://arxiv.org/abs/2601.03484) and
+  compression (ProfilingAgent, https://arxiv.org/abs/2509.05584). An equal-budget agent vs greedy
+  vs random comparison on per-layer format/method is not found. Null risk high (agent ~ greedy);
+  a null result is still reportable.
+
+### Baselines (shared by all parts)
+
+- RTN = plain qwix PTQ (verified: `quantize_params` absmax per channel or per tile, no data).
+- GPTQ and AWQ: already in qwix (`qwix.contrib.gptq` since 2025-11, `awq` since 2026-02;
+  also `smooth_quant`, `hadamard_rot`, `qep`). Not ported. P6 on the Tunix NNX Gemma: GPTQ fails on
+  bf16 weights (`gptq_core.py:164`, bf16 buffer gets fp32 values), AWQ fails to load its scales
+  into an NNX model (`WithAux` immutable; qwix's AWQ tests are Linen only). Fixes are the first
+  struggle; upstream via fork PR + review first, no upstream PR without the owner. qwix GPTQ is
+  single-pass (Hessians from the float model, no act-order); sequential/act-order are candidate
+  improvements. Validated against a PyTorch reference on a small model (repo check).
+- Google `gemma-4-12B-it-qat-q4_0-unquantized` (bf16, QAT for q4_0, block 32) under qwix int4
+  tile 32: the ceiling ("can PTQ or light training close the gap to QAT?").
+
+### Data and quality judged the same way in every part
+
+- Calibration and fine-tune: C4 en (allenai/c4, ODC-BY): 128 x 2048 tokens for calibration
+  (GPTQ/AWQ convention); about 10M tokens for LoRA recovery and block-wise reconstruction.
+- Eval, disjoint from calibration: (a) KL to the 12B bf16 reference and NLL on 64 WikiText-2 test
+  windows of 512 tokens (CC BY-SA; reference from a layer-streamed bf16 forward, cached as
+  top-128 log-probs + logsumexp); (b) GSM8K test, all 1,319, greedy, thinking off, McNemar between
+  rows (MIT). Part 3's search proxy: KL on 16 C4 validation windows, never the final eval.
+
+- **Hypotheses (Part 1, the first post; Parts 2 and 3 get theirs at their own Gate A refresh):**
+  - H1: on v5e, int8 x int8 runs near 2x bf16 TOPS and int4 storage is packed (0.5 B/elem in HBM);
+    fp8 and int4 x int4 matmuls run no faster than bf16 (false if P7 shows any of them native).
+  - H2: at matched bits per weight (4.25: int4 / NF4 / E2M1 at tile 64 with a bf16 scale, and
+    mxint4 vs mxfp4 at block 32 with E8M0; 4.5: int4 tile 16 vs nvfp4), with the same clip search
+    for every format, the FP element formats keep KL to bf16 lower than int4 on 12B (false if int4
+    is equal or better, bootstrap CI over windows including 0).
+  - H3: the best element format differs by layer type (q, kv, o, gate, up, down) enough that a
+    per-type rule, picked on 16 windows and scored on 48 with mean bpw no higher than the uniform
+    format, beats the best uniform format (false if the paired bootstrap CI of the KL difference
+    includes 0).
+  - Branch (P2-14): if int4 is not packed in v5e HBM, 4-bit saves no memory over int8 through
+    qwix, and Part 1 says so.
+- **Narrative style:** Part 1: comparison (formats) with an explainer opening (what the chip does).
+  Part 2: investigation (failure -> cause -> fix) then a short journey (training). Part 3:
+  comparison with a fair-budget protocol.
+- **Title candidates (Part 1):** "Four Bits, Many Formats: What a TPU v5e Really Runs for Gemma 4
+  12B"; "Which 4-bit Format Fits Gemma 4 on a 16 GB TPU?"; "Native or Simulated: 4-bit Gemma 4 on
+  TPU v5e".
+- **Out of scope:** Edge TPU or any hardware not accessible; kernels for non-native formats;
+  KV cache quantization; 26B-A4B MoE and 31B; multi-chip; serving stacks.
 - **Companion repo:** working name `gemma-qwix-v5e` (until Gate A).
 - **Published:** not yet; **Announced:** not yet
 
 ## Probe results
 
-- **P2 abstract footprint** (local CPU, `results/probe/p2_footprint.{py,log,json}`), text-only
-  weights in GiB, linear layers quantized, embeddings bf16: E2B 8.66 bf16 / 6.91 int8; E4B 14.0 /
-  10.31 / int4 8.46 if packed; **12B 22.18 bf16 / 12.03 int8 / int4 12.03 as JAX itemsize, 6.96 if
-  packed**; 31B 57.2 / 29.9 / 16.3 packed (does not fit); 26B-A4B experts not matched by the rule
-  (45.5) and `tile_size=128` fails on its 2112 dim. Changed the plan: 12B is the target; 31B and
-  26B-A4B out.
-- **P1b CPU sanity** (`results/probe/p1b_cpu_sanity.{py,json}`): a tiny random Gemma 4 (12B
-  layout, 6 layers) through `nnx.eval_shape` + `qwix.quantize_model(PtqProvider)` +
-  `quantize_params` runs; leaves come out int8 / int4 with bf16 scales; relative logit error int8
-  0.018, int4 0.25, int4 g128 0.23, w8a8 0.024 (random weights, only a smoke test); an int4 leaf
-  reports 1.0 byte per element (`nbytes`), as qwix issue #328 says. Whether HBM holds it packed is
-  P3 on the TPU.
-- **P0 install, P1 E2B on TPU, P3 int4 HBM check**: written (`results/probe/p0_install.sh`,
-  `p1_quant_e2b.py`, `p3_int4_hbm.py`), not run: no v5e-1 could be created on 2026-12-05 (every
-  `create_runtime` since the start returned FAILED_PRECONDITION; `list_runtimes` empty; the
-  previous project recorded the Colab Pro compute units as used up on the same day).
+- P2 abstract footprint (local CPU, `results/probe/p2_footprint.*`), text-only GiB: 12B 22.18
+  bf16 / 12.03 int8 / int4 12.03 by JAX itemsize, 6.96 if packed; E4B 14.0 / 10.31; 31B 16.3 even
+  packed; 26B-A4B experts unmatched and tile 128 fails on 2112.
+- P1b CPU sanity (`p1b_cpu_sanity.*`): qwix PTQ runs on a tiny random Gemma 4; int4 leaves report
+  1.0 B/elem (`nbytes`).
+- P4 Gemma 3 270M-it on CPU (`p4_cpu_gemma3.py`, `p4_cpu_gemma3_270m_it.{log,json}`), 8 x 256
+  WikiText-2 windows: NLL bf16 4.703; int8_w 4.698 (top-1 agree 94.2%); int4_w per-channel 6.116
+  (39.1%); int4_w g128 5.527 (55.5%); w8a8 4.767 (85.1%). int4 is badly hurt on this small model;
+  group size matters.
+- P5 API surface (`p5_api_surface_{qwix,aqt}.txt`): qwix 0.1.10 public API and contrib; AQT
+  (aqtp 0.9.0) still installs, end-of-life per its README.
+- P6 qwix GPTQ/AWQ on the Tunix NNX Gemma 3 270M (`p6_cpu_gptq_awq.*`): both fail as shipped
+  (see Baselines). P6b (GPTQ with fp32 weights on 270M) was stopped at the coordinator's request
+  (5 GB RSS on this PC; `p6b_cpu_gptq_fp32.log` has only the bf16 row). P6c on a tiny random
+  2-layer Gemma 3 layout (`p6c_tiny_gptq_awq.*`, peak RSS about 1.6 GB): RTN int4 rel. error
+  0.227; GPTQ on bf16 weights fails the same way; GPTQ on fp32 weights did not finish within the
+  600 s limit on CPU (the column loop is slow on CPU), AWQ not reached. GPTQ/AWQ checks move to a
+  bigger host (L2).
+- P7 v5e dtype matrix (`p7_v5e_dtype_matrix.py`): written, CPU smoke run passes (s4 x s4 is
+  rejected by the CPU backend, kept as data). **Pending TPU**: first job, ~0.3 h.
+- **Pending TPU** (scripts ready): P0 install, P1 E2B quant (~0.3 h), P3 int4 HBM (~0.05 h).
+  No v5e-1 could be created on 2026-12-05 (17 attempts, FAILED_PRECONDITION; owner: no Colab
+  compute now; no further attempts).
 
 ## Gate A
 
 - **Approved:** pending
 - **Compute cap:** pending
-
-## Framings offered at Gate A
-
-1. **(recommended) A 22 GB model on a 16 GB chip**: 12B via qwix int8/int4 + keep-k, against E4B
-   and Google's QAT int4. This brief.
-2. **The int4 that doesn't shrink**: investigation of what qwix int4 actually occupies in TPU HBM
-   (issue #328) and what it takes to get real packed int4. Small and sharp, but if P3 shows the TPU
-   packs int4, the story is gone; it survives as one section of framing 1.
-3. **A quality budget, searched by an agent**: per-layer sensitivity, then an agent loop picks a
-   per-layer int4/int8 map under "KL (or score) loss under 1%". Most novel, but two topics (the
-   compression and the agent), heavier compute (about 15-20 h), and the gain over a greedy keep-k
-   is unproven; parked in notes.md, could follow framing 1 as its own post.

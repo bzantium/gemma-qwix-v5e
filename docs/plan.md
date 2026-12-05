@@ -1,37 +1,42 @@
-# Experiment plan
+# Experiment plan (series)
 
-Revised after plan review round 1 (ledger P1-1 to P1-13).
+Revised after owner feedback (see brief). Plan round 1 gaps that still apply are kept in the
+ledger (sliding-window KV cache, top-k reference cache, layer-streamed reference check, McNemar
+on the full GSM8K). Shared machinery (T0) is built once.
 
-Models: Gemma 4 12B-it (target), 12B-it-qat-q4_0-unquantized (Google's int4-trained weights, the
-reader's realistic alternative), E4B-it (largest that fits in bf16). E2B only as a pipeline check.
-Text only. Harness settings for every row: sliding-window KV cache on for local layers
-(`use_sliding_window_kv_cache=True`; Tunix default is off), logits for the last position only in
-generation, analytic KV bytes logged next to `memory_stats`.
+## Local first (no TPU; WSL CPU, one light process, MemAvailable checked, RSS < 2 GB)
 
-Quality eval, fixed for every row:
-- (a) NLL and token-level KL to the bf16 reference of the same model on 64 WikiText-2 test windows of
-  512 tokens. 12B bf16 can't sit in HBM: its reference comes from a layer-streamed forward (all
-  windows through one bf16 layer at a time, loaded from host RAM), cached as top-128 log-probs plus
-  logsumexp per token (full logits would be 17 GB+). Validated on E4B (R4).
-- (b) GSM8K test, all 1,319 questions, greedy, chat template, thinking off, exact match; rows
-  compared pairwise with McNemar on the same questions. No 12B bf16 row (it can't generate on the
-  chip): H3 for 12B is decided on (a) only.
+| id | what | serves | where | status |
+|---|---|---|---|---|
+| L1 | qwix fixes with minimal repros on a fork branch: GPTQ on bf16 weights, AWQ into NNX, GPTQ on synthetic qtypes | Part 2 baselines, struggle | repo + upstream log | open |
+| L2 | qwix GPTQ/AWQ vs a PyTorch reference on Gemma 3 270M (needs a Colab CPU high-mem or the TPU host: 270M on JAX CPU peaks at 3.4 to 5 GB RSS, too much for this PC) | Part 2 how it was measured | repo | open |
+| L3 | Matched format grid on qwix qtypes (int4, nf4, E2M1 via tile 64; mxint4, mxfp4; nvfp4) plus an MSE clip search shared by all; unit tests on small tensors | Part 1 | repo | open |
+| L4 | Layer-streamed pipeline (bf16 reference with top-128 cache, per-layer quantize and propagate) on a tiny random Gemma layout; equals the normal forward | T0 | repo | open |
+| L6 | P7 fixes: per-dot operand dtypes parsed from the fusion, fori_loop over distinct weights for decode shapes, separate keys | T0a | repo | open |
 
-Speed: decode tokens/s at batch 1 (body, 3 run tags) with a 1k prompt and 256 new tokens (Tunix
-sampler); batch 8 and 1k prefill ms with 1 tag (repo).
+## TPU v5e-1 (when a runtime exists)
 
-| id | question (hypothesis) | serves | where | thread | setup | metric | repeats | est. h | status |
-|---|---|---|---|---|---|---|---:|---:|---|
-| E0 | Loading 12B on a 47 GB host and 15.75 GiB chip: bf16 OOM, then quantize while loading | "bf16 doesn't fit", "int8 in one rule" | body | T1 | 12B bf16 to TPU (expect OOM, kept as data); custom loader: per-layer safetensors read -> qwix `quantize_params` on the subtree -> device | peak host RAM, peak HBM, load time | 1 | 1.5 | open |
-| E1 | H1, H2: memory per row (12B int8_w, int4_w, int4_w g128, QAT int4 g32; E4B bf16, int8_w) | "int8", "int4: what HBM holds", decision table | body | T1 | loader above; `memory_stats` after load; max context at batch 1 and max batch at 1k prompt (analytic, one run checks each) | HBM in use, free for KV, max context, max batch | 1 (deterministic) | 0.7 | open |
-| E2 | H3, H4: quality of 12B int8_w / int4_w / keep-k (from E4) / QAT int4 g32 vs E4B bf16 / int8_w | decision table | body | T2 | eval (a) all rows; eval (b) on 12B int8_w, 12B keep-k, 12B QAT int4, E4B bf16, E4B int8_w | NLL, KL, GSM8K EM + Wilson CI, McNemar p | 1 (greedy) | 3.5 | open |
-| E3 | H5: decode speed; int8 faster than bf16 at batch 1 | decision table, "int8" | body | T3 | E4B bf16 vs int8_w (same model); 12B rows vs the 819 GB/s roofline (bytes read per token) | tokens/s; batch 8 and prefill ms in the repo | 3 tags (batch 1), 1 tag (rest) | 1.0 | open |
-| E4 | H3: which layers break at int4: per layer (48) and per kind (q/kv/o/gate/up/down) | core "where int4 breaks" | body | T2 | all linears int8; one group at a time rounded to 16 levels inside the int8 container (no recompile; checked once vs true int4); pick top-k groups to keep in int8 on 16 windows, score on the other 48; control: uniform int4 g128 at equal bytes | KL per group; KL, NLL of keep-k vs g128 at equal bytes | 1 | 3.0 | open |
-| R3 | Pipeline checks: E2B int8 top-1 agreement with bf16; timing noise floor | how it was measured | repo | T1 | E2B, P1 re-run in the pipeline | top-1 agreement, run-to-run spread | 3 | 0.3 | open |
-| R4 | Layer-streamed bf16 reference equals the normal forward | how it was measured | repo | T2 | E4B, both paths on 8 windows | top-1 agreement (expect 100%), max abs logit diff | 1 | 0.3 | open |
+| id | question | serves | where | thread | est. h | status |
+|---|---|---|---|---|---:|---|
+| T0a | P7 dtype matrix: native vs widened per format; int4/fp8 HBM bytes | Part 1 opening table, H1 | body | T0 | 0.3 | pending TPU |
+| T0b | Bootstrap, P0/P1/P3, 12B loader (per-layer read + quantize), bf16 OOM as data, layer-streamed reference cache, time of one streamed pass | all parts | repo | T0 | 2.5 | pending TPU |
+| P1-E1 | H2: matched grid on 12B, RTN + shared clip search: int8 (reference); int4 / NF4 / E2M1 at 4.25 bpw (tile 64); mxint4 vs mxfp4 (4.25); int4 tile 16 vs nvfp4 (4.5); hadamard + int4; KL with bootstrap CI over windows, KL vs bpw | Part 1 core | body | T1 | 4.0 (about 10 streamed passes) | pending TPU |
+| P1-E2 | H3: per-layer-type (q, kv, o, gate, up, down) x 4 element formats at 4.25 bpw; rule picked on 16 windows, scored on 48, mean bpw <= uniform; paired bootstrap | Part 1 core | body | T1 | 4.0 | pending TPU |
+| P1-E3 | Native formats only: HBM and resident GSM8K for int8 and, if packed, int4; tokens/s to the repo | Part 1 results | body (memory, GSM8K) / repo (speed) | T1 | 2.0 | pending TPU |
+| P2-* | baselines (RTN/GPTQ/AWQ int4, QAT g32, all at 4.5 bpw), component sensitivity, targeted fix vs keep-k and Hadamard at equal bytes, Block-AP and/or LoRA recovery with KL-to-teacher, memory dry run | Part 2 | body | T2 | about 16 | later (Part 2 refresh) |
+| P3-* | agent vs greedy vs ILP vs random, 3 seeds, equal proxy evals, counted agent tokens, held-out rescoring | Part 3 | body | T3 | about 12 | later (Part 3 refresh) |
 
-Total estimate: 10.3 h of v5e-1, plus 30% follow-ups = about 13.5 h. At an assumed 5 compute
-units/h (the API shows no price), about 68 units.
+If P7/P3 show int4 is not packed in v5e HBM: 4-bit saves no memory over int8 on v5e through qwix;
+Part 1 says so and reports 4-bit quality as what a packed path would buy (P2-14).
 
-Parked: w8a8 (int8 MXU path, P1-11), batch-8 serving study, 26B-A4B MoE, an agent loop for mixed
-precision (notes.md).
+## Compute
+
+| scope | estimate h | cap with ~30% | units at assumed 5/h |
+|---|---:|---:|---:|
+| Part 1 (T0a, T0b, P1-E1..E3) | 12.8 | 17 | about 85 |
+| Part 2 | 16 | 21 | about 105 |
+| Part 3 | 12 | 16 | about 80 |
+| series | 41 | 54 | about 270 |
+
+The unit price is not shown by the API; 5 units/h for a v5e-1 is an assumption. Gate A asks for
+the Part 1 cap now; Parts 2 and 3 get their own cap at a short Gate A refresh with Part 1's data.

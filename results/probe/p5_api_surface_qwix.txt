@@ -1,0 +1,4 @@
+qwix 0.1.10
+public: ['BoxedParamProvider', 'LoraProvider', 'LoraRule', 'OdmlConversionProvider', 'OdmlQatProvider', 'PtqProvider', 'QArray', 'QtProvider', 'QtRule', 'QuantStat', 'QuantizationProvider', 'QuantizationRule', 'RaggedDotQtConfig', 'apply_lora_to_model', 'contrib', 'conv_general_dilated', 'dequantize', 'dot', 'dot_general', 'einsum', 'process_prequantized_params', 'quantize', 'quantize_model', 'quantize_params', 'ragged_dot', 'ragged_dot_general', 'ragged_dot_qt', 'restore_quantization_rules']
+contrib: ['calibration', 'gptq', 'gptq_core', 'padded_ptq']
+QuantizationRule fields: ['module_path', 'op_names', 'weight_qtype', 'act_qtype', 'tile_size', 'act_static_scale', 'weight_calibration_method', 'act_calibration_method', 'act_batch_axes']

@@ -1,0 +1,2 @@
+aqtp 0.9.0 jax 0.12.1
+aqt.jax.v2.config fns: ['config_v4', 'dot_general_make', 'dot_general_raw_make', 'fully_quantized', 'set_absmax_calib_scale', 'set_accumulator_dtype', 'set_auto_calib_scale', 'set_bits', 'set_constant_calibration', 'set_context', 'set_fwd_calibration', 'set_fwd_calibration_mode', 'set_fwd_dequant_mode', 'set_fwd_rhs_dtype_int2', 'set_int_numerics_preserve_zero', 'set_local_aqt', 'set_numerics', 'set_scale_and_bias_dtype', 'set_stochastic_rounding', 'set_use_fwd_quant']

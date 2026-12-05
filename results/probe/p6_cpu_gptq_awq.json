@@ -1,0 +1,33 @@
+{
+ "meta": {
+  "repo": "google/gemma-3-270m-it",
+  "n_cal": 16,
+  "n_eval": 8,
+  "T": 256,
+  "qwix": "0.1.10",
+  "jax": "0.11.2"
+ },
+ "runs": {
+  "bf16": {
+   "nll": 4.7031044363975525
+  },
+  "rtn_int4_pc": {
+   "nll": 6.116023778915405
+  },
+  "gptq_int4_pc": {
+   "error": "ValueError: Invalid dtype for `swap`. Ref dtype: bfloat16. Value dtype: float32. "
+  },
+  "awq_int4_pc": {
+   "error": "ValueError: Cannot set key 'awq_scale' on immutable node of type WithAux"
+  },
+  "rtn_int4_g128": {
+   "nll": 5.526995658874512
+  },
+  "gptq_int4_g128": {
+   "error": "ValueError: Invalid dtype for `swap`. Ref dtype: bfloat16. Value dtype: float32. "
+  },
+  "awq_int4_g128": {
+   "error": "ValueError: Cannot set key 'awq_scale' on immutable node of type WithAux"
+  }
+ }
+}
