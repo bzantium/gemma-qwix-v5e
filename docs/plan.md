@@ -27,7 +27,16 @@ GSM8K dropped. Shared machinery (T0) is built once.
 | P1-E4 | H4 (framing change): design-variable sweep, block {16, 32, 64, 128} x scale {E8M0, FP8 E4M3, bf16} x element {int4, E2M1, NF4 reference} = 36 configs on the streamed KL harness, effective bits = 4 + scale bits / block; frontier picked on windows 0-15, KL reported on 16-63 with bootstrap CI; named formats (MXFP4, NVFP4, int4 g128, ...) placed on the frontier figure | Part 1 payoff | body | T1 | 2.0 | open |
 | P1-E2 | per-layer-type sensitivity rows (int4 g64 on one linear type at a time, already run on the old text, rerun on the frozen text: 6 configs); the per-type rule moves to Part 2 | Part 1 support | repo (one sentence in body) | T1 | 0.3 | open |
 | P1-E3 | Task anchor: MMLU-Pro 2,500 (log-prob, letter-KL as the continuous measure) on bf16, int8, the named formats and the best and worst frontier points only; MATH-500 and long context move to Part 2 | Part 1 results | body (short) / repo | T1 | 1.0 | open |
-| P2-* | baselines (RTN/GPTQ/AWQ int4, QAT g32, all at 4.5 bpw), component sensitivity, targeted fix vs keep-k and Hadamard at equal bytes, Block-AP and/or LoRA recovery with KL-to-teacher, memory dry run | Part 2 | body | T2 | about 16 | later (Part 2 refresh) |
+| P2-0 | memory dry run on a 2-layer 12B slice: Block-AP (cached block outputs, learned clip/scale) and LoRA r16 on the int4 slice, peak HBM and step time; time one GPTQ layer (down_proj Hessian about 0.9 GB fp32) and re-derive P2-1 before the session | picks the training method; keeps the estimate honest | repo | T2 | 0.5 | open |
+| P2-1 | baseline columns, int4 g128 asym track: RTN (Part 1 row), GPTQ (qwix after L1), AWQ (after L1; dropped and said so if L1 is not done), Google QAT re-quantized to int4 g128; repo only: QAT at g32 (4.5 bits, off-bytes), AWQ scaling + MXFP4 rounding. MXFP4 track: RTN (Part 1 row) | Fix table columns | body / repo | T2 | 1.5 | open |
+| P2-2 | H5 + H6 in one streamed pass per format: local output error per (layer, type) with only that tensor quantized, per parameter; cause statistics in the same pass (weight block max/rms, input-channel magnitudes on C4 128 x 2048, E8M0 rounding ratio); then KL with the top tensors restored at 2% and 5% byte share, against random tensors at matched bytes (3 seeds) and whole-type rows; H6 interventions (top-channel columns, top-max blocks, exact scale) local on cached inputs | Where the points go; Why there | body | T2 | 1.3 | open |
+| P2-2b | rank check: Spearman of local error vs single-layer KL, 48 layers per format | how it was measured | repo | T2 | 0.6 | open (runs if margin remains) |
+| P2-3 | merged into P2-2 (plan review P4, scope) | - | - | - | 0 | merged |
+| P2-4 | H7 at equal bytes, both formats: targeted fix (differs from AWQ as journaled before the run), AWQ, Hadamard (flagged vs all), keep-k curve k in {1, 3, 10} at true bits; same knob budget per arm picked on windows 0-15; int4 track also targeted + GPTQ and Hadamard + GPTQ (Hessians rotated); predicted winner journaled first; KL 16-63 on all, MMLU-Pro on the winners and RTN | Fix section | body | T2 | 1.6 | open |
+| P2-5 | H8, int4 g128 only: one method from P2-0 on the best PTQ row (picked on 0-15), KL to the cached bf16 teacher (teacher cache included), C4 text disjoint from eval; stop rule journaled first (halt when KL on 0-15 is flat for N steps); MXFP4 training only if margin remains, else named as not run | Training section | body | T2 | 3.0 | open |
+| P2-6 | each fix's decode cost on the Part 1 matmul harness (keep-k mixed path, Hadamard online transform, channel scaling), XLA-level; repo table, one body sentence. The final model resident on the chip (HBM, tokens/s) runs only if margin remains (0.5 h) | What the fix costs on the chip | repo | T2 | 0.3 | open |
+| P2-7 | GPTQ/AWQ check vs a PyTorch reference on Gemma 3 270M (L2), on a Colab CPU runtime or the TPU host CPU while the TPU is busy | how it was measured | repo | T2 | 0 TPU | open |
+| P2-8 | MMLU-Pro power: discordant share d from Part 1 pairs; resolves about 2 to 2.5 points at 2,500 items; text states which gaps are resolved | how it was measured | repo | T2 | 0 | open |
 | P3-* | agent vs greedy vs ILP vs random, 3 seeds, equal proxy evals, counted agent tokens, held-out rescoring | Part 3 | body | T3 | about 12 | later (Part 3 refresh) |
 
 If P7/P3 show int4 is not packed in v5e HBM: 4-bit saves no memory over int8 on v5e through qwix;
@@ -45,9 +54,26 @@ Part 1 estimate about 7 h of TPU, well under the 18 h cap.
 | scope | estimate h | cap with ~30% | units at assumed 5/h |
 |---|---:|---:|---:|
 | Part 1 (T0a, T0b, P1-E1..E6) | about 7 | 18 | about 90 (cap) |
-| Part 2 | 17 | 22 | about 110 |
+| Part 2 (after plan review P4: P2-0..P2-6 about 8.8 h + loads 1.5 h + bootstrap and restarts 1.0 h; P2-2b 0.6 h if margin) | about 11.3 | 14 | 70 (cap, owner) |
 | Part 3 | 12 | 16 | about 80 |
 | series | 43 | 56 | about 280 |
 
 The unit price is not shown by the API; 5 units/h for a v5e-1 is an assumption. Gate A asks for
 the Part 1 cap now; Parts 2 and 3 get their own cap at a short Gate A refresh with Part 1's data.
+
+## Part 2 (refresh 2026-12-06)
+
+Scope (가) and compute A approved by the owner. P2-0..P2-8 replace the old P2-* row. MATH-500 and
+long context are dropped; one training method. Each server process loads the checkpoint in 10 to
+13 minutes; about seven loads are budgeted (1.5 h). KL costs about 18 to 35 s per config and
+MMLU-Pro about 90 s more (Part 1 journal), so evaluation is cheap; GPTQ Hessians, AWQ search and
+training dominate. Estimate about 12.3 h, cap 14 h (70 units at the assumed 5 units/h), margin
+about 14%. Order: P2-0 and L1 (local) first, then one runtime session for P2-1..P2-4, a second
+for P2-5 and P2-6.
+
+Plan review P4 (method, promise, scope; docs/reviews/P4/): H5 restated in bytes with a
+random-tensor control; H6 made interventional; H7 decided on KL with AWQ as a contender, an equal
+knob budget, a keep-k curve at true bits and stacked GPTQ rows; H8 on int4 g128 only against QAT
+re-quantized to g128; P2-3 merged into P2-2; training on one format; cost section to the repo.
+New estimate about 11.3 h (57 units) against the 14 h (70 units) cap, margin about 20%; P2-2b,
+MXFP4 training and the resident run use the margin only if it remains.

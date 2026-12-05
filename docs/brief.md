@@ -193,3 +193,98 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
   including the L2 CPU high-mem run. The owner bought 100 Colab compute units; units tracked per
   session in the journal (estimated from runtime hours when the API shows no balance). If Part 1
   would pass about 90 units: stop and ask.
+
+## Part 2 (Gate A refresh, 2026-12-06)
+
+Owner approval of scope and compute, relayed by the coordinator (owner's words: "가 A로 진행해줘"):
+scope (가), compute A. This section is Part 2's brief; where it differs from the series sections
+above (Parts table, eval suite, P2-* plan row), this section wins.
+
+- **Reader:** the Part 1 reader, now holding a format they cannot change.
+- **Promise:** int4 with group-128 scales and MXFP4's power-of-two scales are the 4-bit formats
+  hardware and kernels already ship, and on Gemma 4 12B they lose about 6 and 5 MMLU-Pro points
+  (Part 1: 51.9 and 52.8 against 57.9 for bf16). Part 2 finds where in the model those points go
+  and why, and tests whether a fix aimed at that cause beats cause-agnostic fixes at the same bytes
+  (keeping the most sensitive tensors in higher precision, Hadamard rotation), with RTN, GPTQ, AWQ
+  and Google's QAT checkpoint as baselines and one light training method on top.
+- **Main question:** if the format is fixed and coarse, where does Gemma 4 break, and is knowing
+  the cause worth more than a generic fix?
+- **Narrative style:** investigation (failure, cause, fix) then a short journey (training), per
+  the series plan. Opening: Part 1's two coarse formats and their lost points, then "the format
+  is fixed; fix the model".
+- **Why the format is fixed (opening, needs naming):** int4 g128 is what GPU int4 kernels and the
+  GPTQ/AWQ checkpoint ecosystem ship; MXFP4 is the OCP format gpt-oss ships its MoE weights in and
+  that MX-capable silicon runs. The opening introduces Part 1's 51.9 (int4 g128 asym, a repo row in
+  Part 1) and explains its 4.156 bits (the 4-bit zero point; Part 1's body quotes symmetric
+  int4 g128 at 4.125). On v5e both are emulated, so the cost paragraph says "where no kernel
+  exists".
+- **Bridge from Part 1:** Part 1 changed the format around a fixed model; Part 2 holds the format
+  fixed. Part 1's measurement setup (layer-streamed bf16 reference, chat KL with the thought block,
+  MMLU-Pro 2,500) is linked, not retold.
+- **Structure (draft):**
+  | section | carries |
+  |---|---|
+  | Two coarse formats, five and six points lost | the hook, Part 1 numbers, why the format is fixed in practice |
+  | Where the points go | per-layer x per-type error map for both formats; the few places that carry most of it |
+  | Why there | the cause: weight or activation outliers, scale rounding, which layers and why (Gemma 4 architecture) |
+  | A fix aimed at the cause, against two that aren't | targeted fix vs AWQ, Hadamard and keep-k at equal bytes, with RTN, GPTQ and Google's QAT checkpoint as baseline columns; predicted winner written down first |
+  | A little training | int4 g128 only: one method (Block-AP or LoRA, chosen by the memory dry run and the cause), KL to the bf16 teacher, against QAT re-quantized to g128 |
+  | What the fix costs on the chip | one paragraph: each fix's decode cost on the Part 1 matmul harness (table in the repo) |
+  | (ending) | measured vs inferred; what a format designer and a model owner should each take away |
+- **Hypotheses (predictions written before the runs; restated after plan review P4):**
+  - H5 (localization, in bytes): ranking tensors by local output error per parameter (with only
+    that tensor quantized, bf16 inputs; picked on windows 0-15), restoring the top tensors to bf16
+    recovers at least 3x their byte share of the KL gap at a byte share of 2% and 5% (false if the
+    recovery is within the random-tensor control at matched bytes, 3 seeds). Whole-type rows (all
+    o, all kv, all down) are the second control. Prediction: per byte the attention projections
+    carry the loss (Part 1 E5: kv 20% of the summed gap from 6% of linear parameters, o 17% from
+    8%, the global k=v projection 7% from 0.15%), not down_proj (25% from 26%).
+    Branch if H5 is false (the loss is diffuse): the cause is tested on all tensors, the contest is
+    channel scaling vs Hadamard everywhere, and the post's point becomes "Gemma 4 has no weak spot
+    at 4 bits; the cost is spread out, so a generic fix is the right one".
+  - H6 (cause, interventional): on each flagged tensor, with cached calibration inputs, the local
+    error is re-measured with bf16 kept for (a) the weight columns of the top input channels by
+    activation magnitude, (b) an equal number of weights in the top-max blocks, (c) for MXFP4, the
+    exact (unrounded) block scale. The cause is the intervention that removes the most error at
+    equal parameters (activation outliers, weight outliers, scale rounding). Prediction: (a) for
+    int4 g128, (a) then (c) for MXFP4. Checked against the end-to-end ranking: Spearman of local
+    error vs single-layer KL (48 layers per format, repo).
+  - H7 (fix): at equal bytes, the cause-targeted fix beats AWQ, Hadamard and the keep-k curve
+    interpolated at the same bits, on KL (paired bootstrap, windows 16-63), and closes at least
+    half of the KL gap to the reference row of the same family (NVFP4-like for MXFP4; int4 g16
+    E4M3 for int4 g128). MMLU-Pro is reported as a paired difference with its interval and called
+    resolved or not (2,500 items resolve about 2 to 2.5 points). How the targeted fix differs from
+    AWQ is written down before the run (only the flagged tensors, scales from the H6 statistics,
+    the cause-specific form, e.g. per-block exceptions for weight outliers). Every arm gets the
+    same knob budget, fixed in advance and picked on windows 0-15 (scaling alpha grid; Hadamard on
+    flagged inputs vs all; keep-k k in {1, 3, 10}). Predicted winner, journaled first: the targeted
+    fix, then Hadamard, then AWQ, then keep-k. False if Hadamard or AWQ is within its CI or ahead;
+    then the post says knowing the cause bought nothing over a generic fix. Stacked rows for the
+    int4 track: targeted fix + GPTQ and Hadamard + GPTQ (QuaRot style, Hessians rotated).
+    MXFP4's searched E8M0 scale is not rerun: Part 1 already has it (KL 0.160 vs 0.165 for the
+    OCP rule) and it is cited as the rounding-only fix.
+  - H8 (training, int4 g128 only): one training method on top of the best PTQ row (picked on
+    windows 0-15) closes at least half of the KL gap between that row and Google's QAT checkpoint
+    re-quantized to int4 g128 (equal bytes), without lowering MMLU-Pro (false if under a quarter).
+    If the QAT row is no better than the best PTQ row, H8 is restated against the bf16 gap and the
+    post says QAT did not transfer to group-128 scales. Note: training on KL to the teacher
+    optimizes the scoring metric, so MMLU-Pro is the check that it generalized.
+- **Equal bytes:** every comparison is at the same effective bits as the format it fixes (int4
+  g128 asym 4.156 with its 4-bit zero point, MXFP4 4.25); a fix that adds bytes (keep-k, outlier
+  exceptions) pays for them by the same bytes taken elsewhere or is reported at its true bits on
+  the frontier. Google's QAT checkpoint is for q4_0 (block 32): it is scored at int4 g32 (4.5) and
+  also re-quantized to the two coarse formats. This replaces ledger P2-12's "all rows at g32".
+- **Eval:** KL on windows 16-63 (16 picked, 48 scored, as in Part 1), MMLU-Pro 2,500 on headline
+  rows. MATH-500 and long context dropped (compute A).
+- **Training (compute A):** one method. Prior: Block-AP (learned clipping and scales block by block
+  against cached bf16 block outputs), because the layer-streamed harness already runs one block at
+  a time and a 12B LoRA needs the whole int4 model plus activations and optimizer state on one
+  15.75 GiB chip. The memory dry run (a 2-layer 12B slice) decides; if the cause is localized to
+  a few tensors, training only those is the cheaper variant. KL to the teacher, never C4 LM loss.
+- **Compute cap (Part 2):** 70 Colab units (about 14 h of v5e-1 at the assumed 5 units/h), of about
+  75 remaining. Estimate in plan.md. If Part 2 would pass 70: stop and ask.
+- **Out of scope:** formats other than the two coarse ones (NVFP4-like is a reference row only),
+  W4A4, KV cache, other models, MATH-500 and long context, a second training method.
+- **Title candidates:** "The Format Is Fixed: Where Gemma 4 Breaks at 4 Bits"; "Five Points
+  Lost: Tracing Gemma 4's 4-bit Failure to Its Cause"; "When You Can't Change the Format: Fixing
+  Gemma 4 for Coarse 4-bit Scales".

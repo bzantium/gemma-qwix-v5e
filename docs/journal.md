@@ -281,3 +281,18 @@ Per-call records: docs/figures/cover/ai/ledger.jsonl. The plates have blank dial
 tile; analysis/cover_ai_composite.py draws the meaning on top (dials: doublings only vs eight per
 doubling, same needle value 2.8; both tiles the same 8 x 4 pattern) as a multiplicative ink layer.
 Dial and tile positions were measured by hand on each plate.
+
+## Round 14: Part 2 Gate A refresh (2026-12-06)
+
+- Owner approved Part 2 scope (가) (trace where and why int4 g128 and MXFP4 break, cause-targeted
+  fix vs keep-k and Hadamard at equal bytes, QAT/RTN/GPTQ/AWQ baselines) and compute A (one
+  training method, MATH-500 dropped, cap 70 units of about 75 remaining).
+- brief.md gets a Part 2 section (promise, structure, H5-H8, equal bytes, training, cap); plan.md
+  P2-0..P2-7 replace the old P2-* row; ledger P2-8, P2-12, P2-13 closed by the refresh.
+- Plan review P4 (method, promise, scope): 14 findings, all confirmed and acted on (ledger
+  P4-1..P4-14). Biggest changes: H5 measured in bytes with a random control (per byte, Part 1's E5
+  points at attention, not down_proj); H6 interventional; H7 on KL with AWQ as a contender and an
+  equal knob budget; H8 on int4 g128 against QAT re-quantized to g128; P2-3 merged; cost section
+  to the repo. Estimate about 11.3 h (57 units), cap 70.
+- Next: Gate A refresh message to the coordinator; then L1 (qwix GPTQ bf16 and AWQ NNX fixes,
+  local) and P2-0 on a runtime once confirmed.
