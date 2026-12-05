@@ -122,7 +122,7 @@ Order 1 -> 2 -> 3: each part's levers feed the next (formats -> fixes -> the age
   TPU v5e".
 - **Out of scope:** Edge TPU or any hardware not accessible; kernels for non-native formats;
   KV cache quantization; 26B-A4B MoE and 31B; multi-chip; serving stacks.
-- **Companion repo:** working name `gemma-qwix-v5e` (until Gate A).
+- **Companion repo:** `gemma-qwix-v5e` (approved), github.com/bzantium/gemma-qwix-v5e, private.
 - **Published:** not yet; **Announced:** not yet
 
 ## Probe results
@@ -153,5 +153,14 @@ Order 1 -> 2 -> 3: each part's levers feed the next (formats -> fixes -> the age
 
 ## Gate A
 
-- **Approved:** pending
-- **Compute cap:** pending
+- **Approved:** 2026-12-05, by the owner (relayed by the coordinator, owner's words: "압축 연재도
+  추천대로 진행해줘. 100 컴퓨팅 단위 충전했어 colab"). 3-part series approved; Parts 2 and 3 get a
+  short re-approval after Part 1 data. Recommendations accepted: if int4 is not packed in HBM,
+  report it plainly (quality + that fact); Part 2 training methods decided after Part 1 data; L2
+  reference comparison may use a Colab CPU high-mem runtime (small units); repo name
+  `gemma-qwix-v5e`; title candidate 1 for now. Quality suite as revised (KL/NLL primary, MMLU-Pro
+  2,500 log-prob, MATH-500 and long context on resident rows, thinking off).
+- **Compute cap:** Part 1: TPU v5e-1 for at most 18 h (about 90 units at the assumed 5 units/h),
+  including the L2 CPU high-mem run. The owner bought 100 Colab compute units; units tracked per
+  session in the journal (estimated from runtime hours when the API shows no balance). If Part 1
+  would pass about 90 units: stop and ask.
