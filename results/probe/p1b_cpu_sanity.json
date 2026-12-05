@@ -1,0 +1,42 @@
+{
+ "jax": "0.11.2",
+ "qwix": "0.1.10",
+ "results": {
+  "int8_w": {
+   "rel_err": 0.018156230449676514,
+   "dtypes": [
+    "bfloat16",
+    "int8"
+   ],
+   "int4_leaf_nbytes_per_elem": []
+  },
+  "int4_w": {
+   "rel_err": 0.24663391709327698,
+   "dtypes": [
+    "bfloat16",
+    "int4"
+   ],
+   "int4_leaf_nbytes_per_elem": [
+    1.0
+   ]
+  },
+  "int4_w_g128": {
+   "rel_err": 0.23142610490322113,
+   "dtypes": [
+    "bfloat16",
+    "int4"
+   ],
+   "int4_leaf_nbytes_per_elem": [
+    1.0
+   ]
+  },
+  "w8a8": {
+   "rel_err": 0.0237872414290905,
+   "dtypes": [
+    "bfloat16",
+    "int8"
+   ],
+   "int4_leaf_nbytes_per_elem": []
+  }
+ }
+}

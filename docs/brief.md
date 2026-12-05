@@ -42,14 +42,19 @@
     if the model plus a 4k-token batch-1 cache OOMs).
   - H2: int4 weight-only through qwix occupies about half of int8 in v5e HBM (false if
     `memory_stats` shows int4 weights at the int8 size, as #328 reports for `nbytes`).
-  - H3: int8 weight-only costs little quality (false if WikiText NLL rises by more than 1% or the
-    task score drops by more than 1 point vs a bf16 reference); int4 per-channel RTN costs
-    clearly more, and a few layers carry most of that loss (false if the loss is spread evenly).
-  - H4: quantized 12B (int8, and int4 with sensitive layers kept) scores above bf16 E4B on the
-    same eval (false if E4B bf16 matches or beats it).
-  - H5: weight-only int8 decodes faster than bf16 for the same model at batch 1, since decode is
-    bandwidth-bound and the weights read halve (false if decode is not faster, e.g. because XLA
-    dequantizes to bf16 in HBM first).
+  - H3: int8 weight-only costs little quality: for 12B, KL to the layer-streamed bf16 reference
+    stays below the int4 rows by a wide margin and NLL rises by less than 1% (false if NLL rises by
+    1% or more); for E4B, GSM8K int8 vs bf16 shows no significant difference (McNemar, 1,319
+    questions). int4 per-channel RTN costs clearly more, and a few layers carry most of that loss
+    (false if the top 10% of groups by KL hold less than half of the total KL), so keeping them in
+    int8 beats uniform int4 g128 at equal bytes (false if it doesn't).
+  - H4: quantized 12B (int8, and int4 keep-k) scores above E4B (bf16 and int8) on GSM8K (false if
+    E4B matches or beats it, McNemar). Google's QAT int4 12B is the bar the keep-k recipe is held
+    to (no hypothesis on who wins).
+  - H5: weight-only int8 decodes faster than bf16 for the same model (E4B) at batch 1, since decode
+    is bandwidth-bound and the weight bytes read halve (false if it is not faster, e.g. because XLA
+    materializes a bf16 copy of each weight first); 12B int8 reaches a stated share of the 819 GB/s
+    roofline.
 - **Structure:**
 
   | part | section | job | words |
@@ -59,7 +64,7 @@
   | step 1 | int8 in one rule | qwix rules, loading a model bigger than HBM (quantize while loading), memory, quality, speed | 700 |
   | step 2 | int4 and what HBM really holds | int4 memory (H2), quality drop | 600 |
   | core | where int4 breaks | per-layer sensitivity, keep the few layers in int8, recovered quality | 900 |
-  | result | 12B vs E4B at 16 GB | the decision table: model x precision -> memory, score, tokens/s | 500 |
+  | result | 12B vs E4B at 16 GB | the decision table: model x precision -> memory, max context, KL, GSM8K, tokens/s; Google's QAT int4 as the bar | 600 |
   | ending | lessons + how it was measured | 3 imperatives; link to repo verification | 300 |
 
 - **One post or a series:** one post.
@@ -71,8 +76,8 @@
   halves into a chip outline), with one fold left unfolded (the sensitive layers); message line
   "it fits once you know what not to squeeze". No numbers on the cover; palette differs from the
   last two covers.
-- **Out of scope:** QAT (training), KV cache quantization (one repo check at most), GPTQ/AWQ (one
-  repo check at most), MoE 26B-A4B (experts need their own rules; MoE tile 128 fails on 2112),
+- **Out of scope:** QAT training (Google's QAT checkpoint is used, not trained), KV cache
+  quantization, GPTQ/AWQ, w8a8 (parked), MoE 26B-A4B (experts need their own rules; MoE tile 128 fails on 2112),
   31B (int4 packed ~16.3 GiB > HBM), serving stacks (vLLM TPU, MaxText), multi-chip, an agent
   loop for mixed precision (parked; the greedy keep-list is enough for the post).
 - **Companion repo:** working name `gemma-qwix-v5e` (until Gate A).
@@ -80,7 +85,22 @@
 
 ## Probe results
 
-(filled below)
+- **P2 abstract footprint** (local CPU, `results/probe/p2_footprint.{py,log,json}`), text-only
+  weights in GiB, linear layers quantized, embeddings bf16: E2B 8.66 bf16 / 6.91 int8; E4B 14.0 /
+  10.31 / int4 8.46 if packed; **12B 22.18 bf16 / 12.03 int8 / int4 12.03 as JAX itemsize, 6.96 if
+  packed**; 31B 57.2 / 29.9 / 16.3 packed (does not fit); 26B-A4B experts not matched by the rule
+  (45.5) and `tile_size=128` fails on its 2112 dim. Changed the plan: 12B is the target; 31B and
+  26B-A4B out.
+- **P1b CPU sanity** (`results/probe/p1b_cpu_sanity.{py,json}`): a tiny random Gemma 4 (12B
+  layout, 6 layers) through `nnx.eval_shape` + `qwix.quantize_model(PtqProvider)` +
+  `quantize_params` runs; leaves come out int8 / int4 with bf16 scales; relative logit error int8
+  0.018, int4 0.25, int4 g128 0.23, w8a8 0.024 (random weights, only a smoke test); an int4 leaf
+  reports 1.0 byte per element (`nbytes`), as qwix issue #328 says. Whether HBM holds it packed is
+  P3 on the TPU.
+- **P0 install, P1 E2B on TPU, P3 int4 HBM check**: written (`results/probe/p0_install.sh`,
+  `p1_quant_e2b.py`, `p3_int4_hbm.py`), not run: no v5e-1 could be created on 2026-12-05 (every
+  `create_runtime` since the start returned FAILED_PRECONDITION; `list_runtimes` empty; the
+  previous project recorded the Colab Pro compute units as used up on the same day).
 
 ## Gate A
 
