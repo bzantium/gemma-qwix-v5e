@@ -20,13 +20,13 @@ E2M1 = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0]
 def rulers():
     """A: two rulers over one octave of scale values: E8M0 ticks only at 1 and 2, E4M3 ticks every
     1/8. The scale the block needs (example) falls in E8M0's empty octave and next to an E4M3 tick."""
-    fig, ax, s = pk.cover_canvas("blueprint", glow=(96, 46))
+    fig, ax, s = pk.cover_canvas("blueprint", glow=(96, 40))
     pk.cover_grid(ax, s, step=5, major=4)
     x0, x1 = 22, 146
     X = lambda v: x0 + (v - 1) * (x1 - x0)  # value in [1, 2] -> x
     need = 1.41
-    for y, ticks, name, hi in ((52, [1, 2], "power of two (E8M0)", True),
-                               (30, [1 + k / 8 for k in range(9)], "3 mantissa bits (E4M3)", False)):
+    for y, ticks, name, hi in ((46, [1, 2], "power of two (E8M0)", True),
+                               (24, [1 + k / 8 for k in range(9)], "3 mantissa bits (E4M3)", False)):
         ax.plot([x0, x1], [y, y], color=s.ink, lw=1.4, zorder=3)
         for t in ticks:
             ax.plot([X(t)] * 2, [y, y + (6 if t in (1, 2) else 4)], color=s.ink, lw=1.4, zorder=3)
@@ -34,11 +34,11 @@ def rulers():
         near = min(ticks, key=lambda t: abs(t - need)) if not hi else 2
         ax.add_patch(Rectangle((min(X(need), X(near)), y + 1.2), abs(X(near) - X(need)), 2.4,
                                facecolor=s.accent, lw=0, zorder=4))
-    ax.plot([X(need)] * 2, [22, 66], color=s.accent2, lw=1.6, ls=(0, (3, 2)), zorder=5)
-    pk.cover_label(ax, s, X(need) + 2, 69, "the scale this block needs (example)", size=10, color=s.ink)
+    ax.plot([X(need)] * 2, [16, 60], color=s.accent2, lw=1.6, ls=(0, (3, 2)), zorder=5)
+    pk.cover_label(ax, s, X(need) + 2, 60, "the scale this block needs (example)", size=10, color=s.ink)
     for v, t in ((1, "1x"), (1.5, "1.5x"), (2, "2x")):
-        pk.cover_label(ax, s, X(v), 22, t, size=10, ha="center", color=s.ink2)
-    pk.cover_message(ax, s, 10, 82, "power-of-two scales miss by up to 2x")
+        pk.cover_label(ax, s, X(v), 15, t, size=10, ha="center", color=s.ink2)
+    pk.cover_message(ax, s, 10, 76, "a power of two lands far\nfrom what the block needs")
     return fig
 
 

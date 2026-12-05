@@ -7,7 +7,7 @@ RES = sys.argv[1] if len(sys.argv) > 1 else "results/p1"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "docs/figures"
 rows = list(csv.DictReader(open(f"{RES}/p1_configs.tsv"), delimiter="\t"))
 NAMED = {"g:e2m1/32/e8m0ocp": "MXFP4", "g:e2m1/16/e4m3": "NVFP4-like", "g:int4a/128/bf16": "int4 g128 asym",
-         "g:int4/32/bf16": "int4 g32", "g:nf4/64/bf16": "NF4 g64"}
+         "g:int4/32/bf16": "int4 g32"}
 MARK = {"e8m0": "^", "e8m0ocp": "^", "e4m3": "s", "bf16": "o"}
 
 def parse(n):
