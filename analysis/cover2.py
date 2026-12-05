@@ -7,7 +7,7 @@ fine one. Tick positions are the real representable scale values between 1 and 8
 
     python analysis/cover2.py OUTDIR
 """
-import pathlib, sys
+import dataclasses, pathlib, sys
 
 import numpy as np
 from matplotlib.patches import Circle, FancyBboxPatch, Polygon, Rectangle
@@ -42,9 +42,9 @@ def ruler(ax, s, x, y, w, h, ticks, body, tick, lw=1.6):
                 solid_capstyle="butt", zorder=3)
 
 
-def tapes():
+def tapes(surface="night", glow=(118, 40)):
     """A: two identical blocks, each sitting on its own measuring tape."""
-    fig, ax, s = pk.cover_canvas("night", glow=(118, 40))
+    fig, ax, s = pk.cover_canvas(surface, glow=glow)
     for x0, ticks, name, col in ((14, POW2, "MXFP4", s.ink2), (86, E4M3, "NVFP4", s.accent)):
         block(ax, s, x0 + 4, 34, 52, 26, s.ink)
         ruler(ax, s, x0, 18, 60, 11, ticks, pk.shade(s.line, 0.0), col, lw=2.2)
@@ -86,6 +86,23 @@ def loupe():
     pk.cover_message(ax, s, 10, 80, "twins, until you read the tag")
     return fig
 
+
+# Round 3: cover A on three surfaces. The fine ruler takes each surface's accent.
+FOG = dataclasses.replace(pk.SURFACES["paper"], name="fog", bg="#eceef3", ink="#15161c", ink2="#5a5d6b",
+                          line="#cfd3de", accent="#4f46e5", glow=None)   # cool off-white, indigo ruler
+DEEPSEA = dataclasses.replace(pk.SURFACES["night"], name="deepsea", bg="#0b2326", ink="#eef6f5",
+                              ink2="#93b3b0", line="#1d3d41", accent="#ff9f5a", glow="#13464a")  # dark teal, amber ruler
+
+
+def variants(out=OUT):
+    paths = []
+    for name, surf, glow in (("night", "night", (118, 40)), ("fog", FOG, None), ("deepsea", DEEPSEA, (118, 40))):
+        p = out / f"cover3-{name}.png"; pk.save_cover(tapes(surf, glow), p); paths.append(p)
+    return pk.contact_sheet(paths, out / "sheet3.png", title="MXFP4 vs NVFP4: The Scale Is the Format")
+
+
+if __name__ == "__main__" and "--variants" in sys.argv:
+    OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True); print(variants(OUT)); sys.exit()
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
