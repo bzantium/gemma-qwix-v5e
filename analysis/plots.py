@@ -21,7 +21,7 @@ def frontier(size="blog"):
     col = {"int4": t.blue, "e2m1": t.orange, "nf4": t.aqua, "int4a": t.gray}
     fig, ax = pk.figure(size, height=6.0, title="FP8 block scales make the front; power-of-two scales lag",
                         subtitle="KL to bf16 (log scale, chat text, 48 windows) vs effective bits per weight, Gemma 4 12B-it, weights only",
-                        note="Source: results/p1/p1_configs.tsv. Marker: circle bf16 scale, square FP8 E4M3, triangle E8M0. Line: frontier picked on 16 other windows.")
+                        note="Source: results/p1/p1_configs.tsv. Marker: circle bf16 scale, square FP8 E4M3, triangle E8M0. Line: the lowest KL at each bit budget, chosen on 16 other windows.")
     pk.style_axes(ax, "KL to bf16", "effective bits per weight", grid="y", yfmt=None, xfmt="{:.2f}")
     ax.set_yscale("log")
     from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator

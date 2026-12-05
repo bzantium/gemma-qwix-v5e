@@ -28,7 +28,7 @@ idx = rng.integers(0, S.shape[1], (B, S.shape[1]))
 boot = S[:, idx].mean(2)                                                 # (C, B)
 # the front is drawn over real formats only: the m<k> scales (mantissa sweep) and int4f (16-level
 # control) are probes, not formats, and are never on it (review round 1, F9)
-real = np.array([not (n.split("/")[-1] in ("m0", "m1", "m2", "m3") or n.startswith("g:int4f/")) for n in cfgs])
+real = np.array([not (n.split("/")[-1][:1] in ("m", "u") and n.split("/")[-1][1:].isdigit() or n.startswith("g:int4f/")) for n in cfgs])
 def front(vals):
     return np.array([bool(real[i]) and not np.any(real & (bits <= bits[i]) & (vals < vals[i])) for i in range(len(vals))])
 share = np.mean([front(boot[:, b]) for b in range(B)], axis=0)
