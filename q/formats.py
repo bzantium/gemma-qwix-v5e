@@ -36,8 +36,14 @@ FORMATS = {f.name: f for f in [
 ]}
 CLIPS = (1.0, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7)
 
+HAD_BLOCK = 256  # Gemma 4 12B dims (3840, 15360, 4096) are multiples of 256, not powers of two
+
 def hadamard(n: int, dtype=jnp.float32) -> jax.Array:
-    assert n & (n - 1) == 0, f"Hadamard size must be a power of two, got {n}"
+    """Orthonormal Hadamard of size n if n is a power of two, else block-diagonal with
+    HAD_BLOCK-sized Hadamard blocks (n must be a multiple of HAD_BLOCK)."""
+    if n & (n - 1):
+        assert n % HAD_BLOCK == 0, f"size {n} is neither a power of two nor a multiple of {HAD_BLOCK}"
+        return jax.scipy.linalg.block_diag(*([hadamard(HAD_BLOCK, dtype)] * (n // HAD_BLOCK)))
     h = jnp.ones((1, 1), dtype)
     while h.shape[0] < n:
         h = jnp.block([[h, h], [h, -h]])
@@ -55,8 +61,15 @@ def _fq(w2: jax.Array, f: Fmt) -> jax.Array:
                        scale_dtype=f.scale_dtype)
     return qwix.dequantize(qa).astype(jnp.float32)
 
-def fake_quant(w: jax.Array, f: Fmt, contract_axis: int = 0, clip_search: bool = True) -> jax.Array:
-    """Fake-quantize w with format f along contract_axis; returns float32 of w's shape."""
+def fake_quant(w: jax.Array, f: Fmt, contract_axis=0, clip_search: bool = True) -> jax.Array:
+    """Fake-quantize w with format f along contract_axis (an int, or a tuple of adjacent axes that
+    are merged into one contraction axis); returns float32 of w's shape."""
+    if isinstance(contract_axis, tuple):
+        a0, a1 = contract_axis
+        assert a1 == a0 + 1
+        shp0 = w.shape
+        merged = w.reshape(shp0[:a0] + (shp0[a0] * shp0[a1],) + shp0[a1 + 1:])
+        return fake_quant(merged, f, a0, clip_search).reshape(shp0)
     w32 = jnp.moveaxis(w.astype(jnp.float32), contract_axis, 0)
     shp = w32.shape
     w2 = w32.reshape(shp[0], -1)

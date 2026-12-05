@@ -65,3 +65,23 @@
      at most about 30 min, and no long warm-up starts within 1 h of 12 h runtime age.
 - **Units:** the API shows no balance (`get_subscription` gives only the tier); estimated at 5
   units/h of runtime life from 13:15 UTC.
+
+## Round 4: T0a done, T0b smoke, metric fix (2026-12-05, runtime gqv5e-c3)
+
+- T0a (P3 + P7) finished in about 3 min of TPU time; raw files in `results/raw/v5e-t0a-2026-12-05/`.
+  Measured: int4/uint4/float4_e2m1fn take 0.50 B/elem in HBM (packed), fp8 1.0 B/elem; s8xs8 350 TOPS
+  and s4xs4 350 TOPS (no extra int4 speed), fp8xfp8 171 to 185 TFLOPs (bf16 rate), bf16 178 TFLOPs.
+  Decode shape (M=8, 8 distinct 8192x8192 weights): bf16 1.67 ms, int8 0.95, int4 0.65, fp8 1.07.
+- 12B download: 23 GB in about 4 min. Host load of the 12B through the Tunix safetensors loader: 634 s,
+  bound by the runtime disk (about 45 MB/s on first read; the page cache holds the whole model after).
+  So every experiment process loads once and takes configs from a queue file (`q.exp_kl --queue`).
+- Smoke (`kl_smoke`, 4 WikiText windows): streamed bf16 forward NLL 6.57 / 7.49 nats on windows 0/1.
+  This looked broken, so P8 ran HF transformers (torch CPU, bf16) on the same tokens: 6.594 / 7.515.
+  The Tunix streamed forward matches HF within 0.025 nats: the pipeline is right, the instruction-tuned
+  model is just far off-distribution on raw WikiText (int8 KL 0.17 there, int4 2.7).
+- Decision: primary KL text is now chat-formatted (UltraChat-200k test_sft, MIT, seed 20261205), 64
+  conversations of 512 tokens in the Gemma 4 template, scored only on assistant-reply targets (mean 395
+  per window, min 134). WikiText stays a secondary column. Windows 0-15 pick, 16-63 score as planned.
+- Host-RAM guard (`scripts/hostguard.sh`) now runs on the runtime and kills only `q.exp_*` jobs below
+  3 GiB available.
+- Compute so far: runtime up since 13:15 UTC, about 0.6 h by 13:50 (about 3 units at 5/h).

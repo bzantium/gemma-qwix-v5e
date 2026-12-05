@@ -1,0 +1,12 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1552.49it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:absl:Skipped loading 11 keys because they could not be mapped to model weights. This may be expected, for example when loading only text weights from a multimodal checkpoint. Missing keys: [model.embed_audio.embedding_projection.weight, model.embed_vision.embedding_projection.weight, model.vision_embedder.patch_dense.bias, model.vision_embedder.patch_dense.weight, model.vision_embedder.patch_ln1.bias, model.vision_embedder.patch_ln1.weight, model.vision_embedder.patch_ln2.bias, model.vision_embedder.patch_ln2.weight, model.vision_embedder.pos_embedding, model.vision_embedder.pos_norm.bias, model.vision_embedder.pos_norm.weight]
+loaded on host in 634 s
+ref {'config': 'ref', 'stream_s': 60.64914, 'total_s': 70.82915, 'repo': 'google/gemma-4-12B-it', 'jax': '0.11.2', 'windows': 4, 'T': 512, 'clip': 1, 'host_load_s': 634.43458, 'qwix': '0.1.10'}
+int8_pc {'config': 'int8_pc', 'kl_mean': 0.16741, 'nll_mean': 6.89288, 'stream_s': 4.18676, 'total_s': 4.98261, 'repo': 'google/gemma-4-12B-it', 'jax': '0.11.2', 'windows': 4, 'T': 512, 'clip': 1, 'host_load_s': 634.43458, 'qwix': '0.1.10'}
+int4_t64 {'config': 'int4_t64', 'kl_mean': 2.73732, 'nll_mean': 7.40225, 'stream_s': 11.25296, 'total_s': 11.3005, 'repo': 'google/gemma-4-12B-it', 'jax': '0.11.2', 'windows': 4, 'T': 512, 'clip': 1, 'host_load_s': 634.43458, 'qwix': '0.1.10'}
+int4_t64@down_proj {'config': 'int4_t64@down_proj', 'kl_mean': 1.07399, 'nll_mean': 7.13017, 'stream_s': 2.97968, 'total_s': 3.02675, 'repo': 'google/gemma-4-12B-it', 'jax': '0.11.2', 'windows': 4, 'T': 512, 'clip': 1, 'host_load_s': 634.43458, 'qwix': '0.1.10'}
+done

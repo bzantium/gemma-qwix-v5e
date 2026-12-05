@@ -5,6 +5,7 @@
 set -x
 mkdir -p /content/q/probe /content/q/runs /content/q/hf /content/q/.jax_cache /content/q/bench
 cd /content/q
+pgrep -f hostguard.sh > /dev/null || nohup setsid bash /content/q/probe/hostguard.sh > /dev/null 2>&1 &
 pgrep -f hostmon.sh > /dev/null || nohup setsid bash /content/q/probe/hostmon.sh > /content/q/runs/hostmon.log 2>&1 &
 [ -x venv/bin/python ] || bash /content/q/probe/p0_install.sh > /content/q/runs/p0_install.log 2>&1
 venv/bin/python -c "import jax, qwix, tunix; print('ok', jax.__version__, qwix.__version__, jax.devices())"
