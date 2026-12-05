@@ -22,19 +22,25 @@ GSM8K dropped. Shared machinery (T0) is built once.
 | T0a | P7 dtype matrix: native vs widened per format; int4/fp8 HBM bytes | Part 1 opening table, H1 | body | T0 | 0.3 | pending TPU |
 | T0b | Bootstrap, P0/P1/P3, 12B loader (per-layer read + quantize), bf16 OOM as data, layer-streamed reference cache, time of one streamed pass | all parts | repo | T0 | 2.5 | pending TPU |
 | P1-E1 | H2: matched grid on 12B, RTN + shared clip search: int8 (reference); int4 / NF4 / E2M1 at 4.25 bpw (tile 64); mxint4 vs mxfp4 (4.25); int4 tile 16 vs nvfp4 (4.5); hadamard + int4; KL with bootstrap CI over windows, KL vs bpw | Part 1 core | body | T1 | 4.0 (about 10 streamed passes) | pending TPU |
-| P1-E2 | H3: per-layer-type (q, kv, o, gate, up, down) x 4 element formats at 4.25 bpw; rule picked on 16 windows, scored on 48, mean bpw <= uniform; paired bootstrap | Part 1 core | body | T1 | 4.0 | pending TPU |
-| P1-E3 | Task suite: MMLU-Pro 2,500 (log-prob) on bf16 (streamed), int8, and the best 4-bit rows (streamed if not resident); MATH-500 and long context (8k/16k/32k x 100) on resident rows (int8, int4 if packed); HBM; tokens/s to the repo | Part 1 results | body (memory, tasks) / repo (speed) | T1 | 3.0 | pending TPU |
+| P1-E4 | H4 (framing change): design-variable sweep, block {16, 32, 64, 128} x scale {E8M0, FP8 E4M3, bf16} x element {int4, E2M1, NF4 reference} = 36 configs on the streamed KL harness, effective bits = 4 + scale bits / block; frontier picked on windows 0-15, KL reported on 16-63 with bootstrap CI; named formats (MXFP4, NVFP4, int4 g128, ...) placed on the frontier figure | Part 1 payoff | body | T1 | 2.0 | open |
+| P1-E2 | H3 (supporting): per-layer-type sensitivity (int4 g64 on one type at a time) and a per-type rule from the frontier formats at no higher mean bits; picked on 16 windows, scored on 48 | Part 1 support | body (short) / repo | T1 | 2.0 (was 4.0) | partly run (sensitivity rows) |
+| P1-E3 | Task anchor: MMLU-Pro 2,500 (log-prob) on bf16, int8 and the frontier points, so KL differences have a task-level reading; HBM numbers from T0a; tokens/s to the repo. MATH-500 and long context move to Part 2, where a failure needs a generation-level check | Part 1 results | body (short) / repo | T1 | 1.5 (was 3.0) | open |
 | P2-* | baselines (RTN/GPTQ/AWQ int4, QAT g32, all at 4.5 bpw), component sensitivity, targeted fix vs keep-k and Hadamard at equal bytes, Block-AP and/or LoRA recovery with KL-to-teacher, memory dry run | Part 2 | body | T2 | about 16 | later (Part 2 refresh) |
 | P3-* | agent vs greedy vs ILP vs random, 3 seeds, equal proxy evals, counted agent tokens, held-out rescoring | Part 3 | body | T3 | about 12 | later (Part 3 refresh) |
 
 If P7/P3 show int4 is not packed in v5e HBM: 4-bit saves no memory over int8 on v5e through qwix;
 Part 1 says so and reports 4-bit quality as what a packed path would buy (P2-14).
 
+Framing change (owner, 2026-12-05): Part 1 now pays off in a "one 4-bit format for an accelerator"
+section, so P1-E4 (+2.0 h) is added and paid for by trimming P1-E2 (4.0 -> 2.0 h, per-type rule
+becomes a supporting check) and P1-E3 (3.0 -> 1.5 h, MATH-500 and long context move to Part 2).
+Net Part 1 estimate 13.8 -> 12.3 h; the 18 h cap is unchanged.
+
 ## Compute
 
 | scope | estimate h | cap with ~30% | units at assumed 5/h |
 |---|---:|---:|---:|
-| Part 1 (T0a, T0b, P1-E1..E3) | 13.8 | 18 | about 90 |
+| Part 1 (T0a, T0b, P1-E1..E4) | 12.3 | 18 | about 90 |
 | Part 2 | 17 | 22 | about 110 |
 | Part 3 | 12 | 16 | about 80 |
 | series | 43 | 56 | about 280 |

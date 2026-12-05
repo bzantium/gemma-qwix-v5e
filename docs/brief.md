@@ -14,10 +14,19 @@ training side that fits one 16 GB chip. No Edge TPU claims (no access). The firs
 - **Reader:** an ML engineer who quantizes models for one accelerator, knows int8/int4, GPTQ and
   AWQ by name, and wants to know what actually works on a TPU in JAX and why.
 - **Series promise:** on one 16 GB v5e, what 4-bit Gemma 4 12B really costs and how far one person
-  can push it past the standard recipes: which formats the chip runs natively and which only help
-  quality (Part 1), where Gemma 4 breaks at 4 bits and a fix aimed at that cause, with and without
-  a little training, measured against Google's QAT checkpoint (Part 2), and whether an agent
-  finds better per-layer recipes than a greedy rule at the same eval budget (Part 3).
+  can push it past the standard recipes: which formats the chip runs natively, and what the
+  quality data says a 4-bit format should look like if you could design one into an accelerator
+  (Part 1), where Gemma 4 breaks at 4 bits and a fix aimed at that cause, with and without a
+  little training, measured against Google's QAT checkpoint (Part 2), and whether an agent finds
+  better per-layer recipes than a greedy rule at the same eval budget (Part 3).
+- **Part 1 framing (owner, 2026-12-05, after T0a):** the post should give insight for future
+  accelerator design, not only "what to use on v5e". Its payoff is a closing section, working
+  title "If I could add one 4-bit format to an accelerator": the trade-offs the data supports
+  between quality, scale overhead and hardware complexity (shift-only power-of-two scales vs FP8
+  scale multiplies), with measured and inferred clearly apart and no area or power claims beyond
+  cited sources. The v5e measurements (int4 packed at 0.5 B/elem, int4 x int4 no faster than
+  int8 x int8, decode bandwidth-bound) are the hardware data points. Side comparisons that do not
+  feed this payoff are cut or moved to the repo.
 
 ## What v5e supports (opens Part 1)
 
@@ -38,7 +47,7 @@ everything else is a quality-only simulation, said so in the text.
 
 | part | angle | main question | own contribution | training |
 |---|---|---|---|---|
-| 1 | number formats (RTN only; int8 as reference) | at equal bits, which 4-bit format keeps Gemma 4 12B closest to bf16, and which of them does v5e actually run? | a per-layer-type format rule from sensitivity data, tested against uniform formats at equal bits | none |
+| 1 | number formats as design variables (RTN only; int8 as reference) | which design choices of a 4-bit format (block size, scale format, element format) buy quality per effective bit on Gemma 4 12B, what does v5e actually run, and what format would the data argue for in new hardware? | a block x scale x element sweep with scale overhead counted, the quality vs effective-bits frontier with the named formats placed on it, and a per-layer-type sensitivity check | none |
 | 2 | Gemma-specific failure and fix (GPTQ/AWQ/QAT baselines live here) | which Gemma 4 parts break at 4 bits (QK-norm, k=v global layers, sliding vs global, embeddings, down_proj outliers), and does a fix aimed at that cause beat GPTQ/AWQ? | the diagnosis and a targeted fix; then block-wise learned scales/clipping (OmniQuant / EfficientQAT Block-AP style) and LoRA recovery on a frozen int4 base, against Google's QAT int4 | light, block by block / LoRA |
 | 3 | agent search | under a memory and KL budget, does an LLM agent proposing per-layer format/bits/method beat greedy sensitivity and random search at equal eval count? | the search setup and the equal-budget comparison | none |
 
@@ -76,6 +85,11 @@ Order 1 -> 2 -> 3: each part's levers feed the next (formats -> fixes -> the age
 
 ### Data and quality judged the same way in every part
 
+Scope note (framing change, 2026-12-05): Part 1 uses KL (primary) and MMLU-Pro as the task anchor;
+MATH-500 and the long-context suite run in Part 2. KL text is chat-formatted (UltraChat test_sft,
+assistant targets only) since raw WikiText is off-distribution for the instruction-tuned model
+(journal, Round 4); WikiText is a secondary column.
+
 - Calibration and fine-tune: C4 en (allenai/c4, ODC-BY): 128 x 2048 tokens for calibration
   (GPTQ/AWQ convention); about 10M tokens for LoRA recovery and block-wise reconstruction.
 - Eval suite (revised 2026-12-05 after the owner flagged GSM8K as likely at ceiling for 12B),
@@ -105,21 +119,31 @@ Order 1 -> 2 -> 3: each part's levers feed the next (formats -> fixes -> the age
   - H1: on v5e, int8 x int8 runs near 2x bf16 TOPS and int4 storage is packed (0.5 B/elem in HBM);
     fp8 and int4 x int4 matmuls run no faster than bf16 (false if P7 shows any of them native).
   - H2: at matched bits per weight (4.25: int4 / NF4 / E2M1 at tile 64 with a bf16 scale, and
-    mxint4 vs mxfp4 at block 32 with E8M0; 4.5: int4 tile 16 vs nvfp4), with the same clip search
+    mxint4 vs mxfp4 at block 32 with E8M0; 4.5: int4 tile 32 vs nvfp4), with the same clip search
     for every format, the FP element formats keep KL to bf16 lower than int4 on 12B (false if int4
     is equal or better, bootstrap CI over windows including 0).
-  - H3: the best element format differs by layer type (q, kv, o, gate, up, down) enough that a
-    per-type rule, picked on 16 windows and scored on 48 with mean bpw no higher than the uniform
-    format, beats the best uniform format (false if the paired bootstrap CI of the KL difference
-    includes 0).
+  - H4 (design variables, added with the framing change): over block size {16, 32, 64, 128} x
+    scale format {E8M0 power of two, FP8 E4M3, bf16} x element {int4, E2M1; NF4 as a codebook
+    reference}, with effective bits = 4 + scale bits / block, (a) at a fixed block the scale
+    format matters less than a halving of the block size (false if E8M0 vs E4M3 at block b moves KL
+    more than b vs b/2 at the same scale format), and (b) the KL vs effective-bits Pareto front is
+    made of small-block points with cheap scales, not of the large-block bf16-scale points that
+    int4 g128 style recipes use (false if g128 bf16 is on the front). Selection of the frontier
+    uses windows 0-15, the reported KL windows 16-63.
+  - H3 (demoted to a supporting check): the best element format differs by layer type enough
+    that a per-type rule, picked on 16 windows and scored on 48 at no higher mean bits, beats the
+    best uniform format (false if the paired bootstrap CI includes 0). Reported briefly; it feeds
+    the closing section only if per-layer-type mixing changes the hardware argument.
   - Branch (P2-14): if int4 is not packed in v5e HBM, 4-bit saves no memory over int8 through
     qwix, and Part 1 says so.
-- **Narrative style:** Part 1: comparison (formats) with an explainer opening (what the chip does).
+- **Narrative style:** Part 1: explainer opening (what the chip does, measured), then a design-space
+  study (the sweep and the frontier), ending with the "one 4-bit format" argument.
   Part 2: investigation (failure -> cause -> fix) then a short journey (training). Part 3:
   comparison with a fair-budget protocol.
 - **Title candidates (Part 1):** "Four Bits, Many Formats: What a TPU v5e Really Runs for Gemma 4
-  12B"; "Which 4-bit Format Fits Gemma 4 on a 16 GB TPU?"; "Native or Simulated: 4-bit Gemma 4 on
-  TPU v5e".
+  12B" (approved for now at Gate A); after the framing change also "If I Could Add One 4-bit
+  Format: Lessons from Gemma 4 12B on a TPU v5e"; "Block, Scale, Element: Designing a 4-bit Format
+  with Gemma 4 on TPU v5e". The title is settled at Gate B.
 - **Out of scope:** Edge TPU or any hardware not accessible; kernels for non-native formats;
   KV cache quantization; 26B-A4B MoE and 31B; multi-chip; serving stacks.
 - **Companion repo:** `gemma-qwix-v5e` (approved), github.com/bzantium/gemma-qwix-v5e, private.

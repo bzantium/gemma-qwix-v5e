@@ -85,3 +85,24 @@
 - Host-RAM guard (`scripts/hostguard.sh`) now runs on the runtime and kills only `q.exp_*` jobs below
   3 GiB available.
 - Compute so far: runtime up since 13:15 UTC, about 0.6 h by 13:50 (about 3 units at 5/h).
+
+## Round 5: chat-text KL grid (no thought block), model check, framing change (2026-12-05)
+
+- `kl_chat` (UltraChat windows without the empty thought block, raw files in
+  `results/raw/v5e-t0b-2026-12-05/kl_chat_nothought/`): ref NLL 3.40 on assistant targets; noise
+  floor 0 (bf16 through the same path, `rule:{}`); int8_pc KL 0.081, int8 on down_proj alone 0.055;
+  4-bit 0.69 (nf4 g64) to 1.28 (int4 g64); mxfp4 lowered NLL below the reference (3.335 < 3.40). KL
+  this large for int8 per channel says the text is still off-distribution, so these rows are not
+  used for claims. `int4_t64@up_proj` = 0: Tunix stores gate and up as one `gate_proj` tensor, so
+  "gate_proj" means both and there is no separate up_proj type.
+- P9 (HF transformers, torch CPU): greedy chat reply "The capital of France is Paris." So the
+  checkpoint and forward are fine. Found the likely cause: with thinking off, every model turn the
+  model generates starts with an empty thought block (`<|channel>thought\n<channel|>`), which the
+  chat template drops from history turns. `q/chat_windows.py` now puts it back; `runs/p1` reruns.
+- Owner framing change (ledger O-2): Part 1 pays off in "If I could add one 4-bit format to an
+  accelerator". Added P1-E4 (block x scale x element sweep, 36 configs, effective bits counted)
+  and `q/grid.py` (checked against qwix on the 5 overlapping formats: relative MSE matches to 3
+  digits). Trimmed P1-E2 to 2 h and P1-E3 to 1.5 h (MATH-500 and long context move to Part 2).
+- `q/serve.py`: one process per runtime, all tasks (kl, wiki, mmlu) in one streamed pass, queue
+  lines "config | tasks", effective bits recorded per config.
+- Compute: runtime up since 13:15 UTC; at 14:20 about 1.1 h (about 5.5 units).

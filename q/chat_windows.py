@@ -12,6 +12,9 @@ os.makedirs(out, exist_ok=True)
 d = hf.snapshot_download("google/gemma-4-12B-it", allow_patterns=["tokenizer*", "*.json", "chat_template*"])
 tok = transformers.AutoTokenizer.from_pretrained(d)
 p = hf.hf_hub_download("HuggingFaceH4/ultrachat_200k", "data/test_sft-00000-of-00001-f7dfac4afe5b93f4.parquet", repo_type="dataset")
+MODEL_OPEN, EMPTY_THOUGHT = "<|turn>model\n", "<|channel>thought\n<channel|>"
+gp = tok.apply_chat_template([{"role": "user", "content": "x"}], tokenize=False, add_generation_prompt=True, enable_thinking=False)
+assert gp.endswith(MODEL_OPEN + EMPTY_THOUGHT), repr(gp[-60:])
 rows = pq.read_table(p, columns=["prompt_id", "messages"]).to_pylist()
 rng = np.random.default_rng(20261205)
 order = rng.permutation(len(rows))
@@ -21,6 +24,10 @@ for i in order:
     if not msgs or msgs[0]["role"] != "user":
         continue
     text = tok.apply_chat_template(msgs, tokenize=False, enable_thinking=False)
+    # With thinking off the model writes an empty thought block at the start of every reply (it is
+    # in the generation prompt), but the template drops it from history turns; put it back so the
+    # replies are scored in the form the model itself produces.
+    text = text.replace(MODEL_OPEN, MODEL_OPEN + EMPTY_THOUGHT)
     enc = tok(text, add_special_tokens=False, return_offsets_mapping=True)
     ids, offs = enc["input_ids"], enc["offset_mapping"]
     if len(ids) < T // 2:
