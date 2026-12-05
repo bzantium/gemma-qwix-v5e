@@ -106,3 +106,15 @@
 
 - **Approved:** pending
 - **Compute cap:** pending
+
+## Framings offered at Gate A
+
+1. **(recommended) A 22 GB model on a 16 GB chip**: 12B via qwix int8/int4 + keep-k, against E4B
+   and Google's QAT int4. This brief.
+2. **The int4 that doesn't shrink**: investigation of what qwix int4 actually occupies in TPU HBM
+   (issue #328) and what it takes to get real packed int4. Small and sharp, but if P3 shows the TPU
+   packs int4, the story is gone; it survives as one section of framing 1.
+3. **A quality budget, searched by an agent**: per-layer sensitivity, then an agent loop picks a
+   per-layer int4/int8 map under "KL (or score) loss under 1%". Most novel, but two topics (the
+   compression and the agent), heavier compute (about 15-20 h), and the gain over a greedy keep-k
+   is unproven; parked in notes.md, could follow framing 1 as its own post.
