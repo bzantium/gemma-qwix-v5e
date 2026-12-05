@@ -278,6 +278,10 @@ for line in queue_names():
     if not todo:
         print("skip", name, flush=True); continue
     try:
+        # pick up edits to q/grid.py without reloading the 12B (grid formats only; jits rebuilt)
+        import importlib; importlib.reload(G)
+        for k in [k for k in jtr if k[1].startswith("g:")]:
+            del jtr[k]
         spec, clip = parse(name)
         t1 = time.time()
         xs, gs = stream(spec, clip, todo)

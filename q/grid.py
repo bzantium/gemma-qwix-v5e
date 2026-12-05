@@ -18,8 +18,10 @@ NF4 = jnp.array([-1.0, -0.6961928009986877, -0.5250730514526367, -0.394917488098
                  -0.18477343022823334, -0.09105003625154495, 0.0, 0.07958029955625534, 0.16093020141124725,
                  0.24611230194568634, 0.33791524171829224, 0.44070982933044434, 0.5626170039176941,
                  0.7229568362236023, 1.0])
-QMAX = {"int4": 7.0, "e2m1": 6.0, "nf4": 1.0}
-SCALE_BITS = {"bf16": 16, "e4m3": 8, "e8m0": 8}
+QMAX = {"int4": 7.0, "e2m1": 6.0, "nf4": 1.0, "int4a": 15.0}
+SCALE_BITS = {"bf16": 16, "e4m3": 8, "e8m0": 8, "e8m0ocp": 8}
+ZERO_BITS = {"int4a": 4}  # asymmetric int4 stores a 4-bit zero point per block (GPTQ-style packing)
+EMAX = {"e2m1": 2, "int4": 2, "nf4": 0}  # largest element exponent, for OCP MX scale rounding
 
 def parse(name):
     elem, block, scale = name[2:].split("/")
@@ -28,7 +30,7 @@ def parse(name):
 
 def eff_bits(name):
     elem, block, scale = parse(name)
-    return 4 + SCALE_BITS[scale] / block
+    return 4 + (SCALE_BITS[scale] + ZERO_BITS.get(elem, 0)) / block
 
 def _nearest(x, grid):
     """Nearest value of a sorted grid, without a len(grid)-times larger temporary."""
@@ -38,6 +40,8 @@ def _nearest(x, grid):
 def _round_elem(x, elem):
     if elem == "int4":
         return jnp.clip(jnp.round(x), -7, 7)
+    if elem == "int4a":
+        return jnp.clip(jnp.round(x), 0, 15)
     if elem == "e2m1":
         return jnp.sign(x) * _nearest(jnp.minimum(jnp.abs(x), 6.0), E2M1)
     return _nearest(jnp.clip(x, -1, 1), NF4)
@@ -51,18 +55,44 @@ def _round_scale(s, scale, gmax):
     return (s / g).astype(jnp.float8_e4m3fn).astype(jnp.float32) * g
 
 def fq2(w2, name, clip_search=True):
-    """(K, N) float32, contraction axis 0 -> fake-quantized float32 (K, N)."""
+    """(K, N) float32, contraction axis 0 -> fake-quantized float32 (K, N).
+
+    Candidates per block, best squared error wins (the same rule for every format):
+      bf16 / e4m3 scales: clip factors CLIPS on the block range.
+      e8m0: power-of-two scales 2^(ceil(log2(s)) - k), k in {0, 1, 2} (round up, or one or two
+        steps down and let the top elements saturate), so E8M0 is not handicapped by rounding up.
+      e8m0ocp: the OCP MX rule only, 2^(floor(log2(amax)) - emax_elem), no search (the MXFP4 label).
+      int4a (asymmetric, levels 0..15, zero point rounded to an integer): clip factors on min and max.
+    """
     elem, b, scale = parse(name)
     K, N = w2.shape
     assert K % b == 0, (K, b)
     wb = w2.reshape(K // b, b, N)
-    amax = jnp.max(jnp.abs(wb), axis=1, keepdims=True)
-    gmax = jnp.max(amax) / QMAX[elem]  # per-tensor, from the unclipped block scales
+    if elem == "int4a":
+        lo = jnp.min(wb, axis=1, keepdims=True); hi = jnp.max(wb, axis=1, keepdims=True)
+        gmax = jnp.max(hi - lo) / 15.0
+        cands = []
+        for c in (CLIPS if clip_search else (1.0,)):
+            s = _round_scale(c * (hi - lo) / 15.0, scale, gmax)
+            s = jnp.where(s == 0, 1.0, s)
+            z = jnp.clip(jnp.round(-c * lo / s), 0, 15)
+            cands.append((jnp.clip(jnp.round(wb / s) + z, 0, 15) - z) * s)
+    else:
+        amax = jnp.max(jnp.abs(wb), axis=1, keepdims=True)
+        gmax = jnp.max(amax) / QMAX[elem]  # per-tensor, from the unclipped block scales
+        if scale == "e8m0":
+            e = jnp.ceil(jnp.log2(jnp.maximum(amax / QMAX[elem], 1e-30)))
+            scales = [jnp.exp2(e - k) for k in ((0, 1, 2) if clip_search else (0,))]
+        elif scale == "e8m0ocp":
+            scales = [jnp.exp2(jnp.floor(jnp.log2(jnp.maximum(amax, 1e-30))) - EMAX[elem])]
+        else:
+            scales = [_round_scale(c * amax / QMAX[elem], scale, gmax) for c in (CLIPS if clip_search else (1.0,))]
+        cands = []
+        for s in scales:
+            s = jnp.where(s == 0, 1.0, s)
+            cands.append(_round_elem(wb / s, elem) * s)
     best, best_err = None, None
-    for c in (CLIPS if clip_search else (1.0,)):
-        s = _round_scale(c * amax / QMAX[elem], scale, gmax)
-        s = jnp.where(s == 0, 1.0, s)
-        dq = _round_elem(wb / s, elem) * s
+    for dq in cands:
         err = jnp.sum((dq - wb) ** 2, axis=1, keepdims=True)
         if best is None:
             best, best_err = dq, err
@@ -83,3 +113,7 @@ def fake_quant_grid(w, name, contract_axis=0, clip_search=True):
 
 def sweep_names(blocks=(16, 32, 64, 128), scales=("e8m0", "e4m3", "bf16"), elems=("int4", "e2m1", "nf4")):
     return [f"g:{e}/{b}/{s}" for e in elems for b in blocks for s in scales]
+
+# Named formats placed on the frontier (closest grid point; per-tensor second-level scales ignored)
+NAMED = {"MXFP4": "g:e2m1/32/e8m0ocp", "NVFP4": "g:e2m1/16/e4m3", "int4 g128 asym (GPTQ/AWQ style)": "g:int4a/128/bf16",
+         "int4 g128 sym": "g:int4/128/bf16", "int4 g32 (q4_0 style)": "g:int4/32/bf16", "NF4 g64 (QLoRA)": "g:nf4/64/bf16"}

@@ -118,18 +118,21 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
 - **Hypotheses (Part 1, the first post; Parts 2 and 3 get theirs at their own Gate A refresh):**
   - H1: on v5e, int8 x int8 runs near 2x bf16 TOPS and int4 storage is packed (0.5 B/elem in HBM);
     fp8 and int4 x int4 matmuls run no faster than bf16 (false if P7 shows any of them native).
-  - H2: at matched bits per weight (4.25: int4 / NF4 / E2M1 at tile 64 with a bf16 scale, and
-    mxint4 vs mxfp4 at block 32 with E8M0; 4.5: int4 tile 32 vs nvfp4), with the same clip search
-    for every format, the FP element formats keep KL to bf16 lower than int4 on 12B (false if int4
-    is equal or better, bootstrap CI over windows including 0).
-  - H4 (design variables, added with the framing change): over block size {16, 32, 64, 128} x
-    scale format {E8M0 power of two, FP8 E4M3, bf16} x element {int4, E2M1; NF4 as a codebook
-    reference}, with effective bits = 4 + scale bits / block, (a) at a fixed block the scale
-    format matters less than a halving of the block size (false if E8M0 vs E4M3 at block b moves KL
-    more than b vs b/2 at the same scale format), and (b) the KL vs effective-bits Pareto front is
-    made of small-block points with cheap scales, not of the large-block bf16-scale points that
-    int4 g128 style recipes use (false if g128 bf16 is on the front). Selection of the frontier
-    uses windows 0-15, the reported KL windows 16-63.
+  - H4 (design variables, added with the framing change; restated after plan check 3): over block
+    size {16, 32, 64, 128} x scale format {E8M0 power of two, FP8 E4M3 two-level, bf16} x element
+    {int4, E2M1; NF4 as a codebook reference; asymmetric int4 for the g128 recipes}, effective bits
+    = 4 + (scale bits + zero bits) / block, compared only at matched bits: 4.125 (int4/128/bf16 vs
+    64/e8m0 vs 64/e4m3), 4.25 (64/bf16 vs 32/e8m0 vs 32/e4m3), 4.5 (32/bf16 vs 16/e8m0 vs 16/e4m3).
+    (a) At matched bits, spending the bits on a smaller block with an 8-bit scale beats a larger
+    block with a bf16 scale (false if the paired bootstrap CI of the KL difference includes 0 or
+    favours bf16 in two of the three slices). (b) E4M3 scales beat E8M0 at the same block (false if
+    the CI includes 0 at blocks 16 and 32; that would mean shift-only scales cost no quality).
+    E8M0 gets a fair search (round up or one or two steps down); the OCP rounding is a separate
+    row that carries the MXFP4 label. Frontier membership is reported as the share of bootstrap
+    resamples of the 48 score windows in which a config is on the front.
+    Scope of the verdict: weight storage for bandwidth-bound decode (weights fake-quantized,
+    activations bf16); 4-bit compute (W4A4) is not measured, and the closing section says so.
+  - H2 (now one slice of H4): at 4.25 bits, E2M1 and NF4 elements keep KL lower than int4.
   - H3 (demoted to a supporting check): the best element format differs by layer type enough
     that a per-type rule, picked on 16 windows and scored on 48 at no higher mean bits, beats the
     best uniform format (false if the paired bootstrap CI includes 0). Reported briefly; it feeds
