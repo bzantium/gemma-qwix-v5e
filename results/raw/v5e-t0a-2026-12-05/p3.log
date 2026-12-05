@@ -1,0 +1,38 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+{
+ "jax": "0.11.2",
+ "qwix": "0.1.10",
+ "device": "TPU_0(process=0,(0,0,0,0))",
+ "n_elems": 67108864,
+ "rows": {
+  "bfloat16": {
+   "hbm_bytes_per_elem": 2.0011520385742188,
+   "nbytes_per_elem": 2.0
+  },
+  "int8": {
+   "hbm_bytes_per_elem": 1.0011825561523438,
+   "nbytes_per_elem": 1.0
+  },
+  "int4": {
+   "hbm_bytes_per_elem": 0.501190185546875,
+   "nbytes_per_elem": 1.0
+  },
+  "qwix_int8": {
+   "hbm_bytes_per_elem": 1.0084686279296875,
+   "qvalue_dtype": "int8",
+   "scale_shape": [
+    1,
+    8192
+   ]
+  },
+  "qwix_int4": {
+   "hbm_bytes_per_elem": 0.50140380859375,
+   "qvalue_dtype": "int4",
+   "scale_shape": [
+    1,
+    8192
+   ]
+  }
+ }
+}

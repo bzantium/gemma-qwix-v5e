@@ -1,0 +1,48 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+alloc bfloat16 {'hbm_bytes_per_elem': 2.0011520385742188, 'itemsize': 2}
+alloc int8 {'hbm_bytes_per_elem': 1.0011825561523438, 'itemsize': 1}
+alloc int4 {'hbm_bytes_per_elem': 0.501190185546875, 'itemsize': 1}
+alloc uint4 {'hbm_bytes_per_elem': 0.5011749267578125, 'itemsize': 1}
+alloc float8_e4m3fn {'hbm_bytes_per_elem': 1.0012359619140625, 'itemsize': 1}
+alloc float8_e5m2 {'hbm_bytes_per_elem': 1.0012359619140625, 'itemsize': 1}
+alloc float8_e4m3b11fnuz {'hbm_bytes_per_elem': 1.0012435913085938, 'itemsize': 1}
+alloc float4_e2m1fn {'hbm_bytes_per_elem': 0.5012435913085938, 'itemsize': 1}
+mm bf16xbf16_M8192 {'arg_bytes': 268435456, 'temp_bytes': 0, 'ms': 6.1757654999894385, 'ms_min': 6.14831000001459, 'tflops': 178.03649244419665, 'weight_gbps': 21.732970269066975, 'dots': ['bf16<-bf16xbf16'], 'n_convert': 0}
+mm s8xs8_s32_M8192 {'arg_bytes': 134217728, 'temp_bytes': 0, 'ms': 3.1404350000059367, 'ms_min': 3.1118100000071536, 'tflops': 350.11443566700837, 'weight_gbps': 21.369289286316427, 'dots': ['s32<-s8xs8'], 'n_convert': 0}
+mm bf16xs8w_M8192 {'arg_bytes': 201326592, 'temp_bytes': 0, 'ms': 6.110755000008794, 'ms_min': 6.059700999969664, 'tflops': 179.93056958991446, 'weight_gbps': 10.982090429071928, 'dots': ['bf16<-bf16xs8'], 'n_convert': 0}
+mm bf16xs8w_mixed_M8192 {'arg_bytes': 201326592, 'temp_bytes': 0, 'ms': 6.036375000007865, 'ms_min': 6.00379999997358, 'tflops': 182.14766772683396, 'weight_gbps': 11.117411360280393, 'dots': ['f32<-bf16xs8'], 'n_convert': 0}
+mm s4xs4_s32_M8192 {'arg_bytes': 67108864, 'temp_bytes': 0, 'ms': 3.1367999999929452, 'ms_min': 3.089389999956893, 'tflops': 350.5201567771209, 'weight_gbps': 10.697026268833035, 'dots': ['s32<-s4xs4'], 'n_convert': 0}
+mm bf16xs4w_M8192 {'arg_bytes': 167772160, 'temp_bytes': 0, 'ms': 6.099375000019336, 'ms_min': 6.049920000009479, 'tflops': 180.2662777370656, 'weight_gbps': 5.501290214143848, 'dots': ['bf16<-bf16xs4'], 'n_convert': 0}
+mm bf16xfloat8_e4m3fnw_M8192 {'arg_bytes': 201326592, 'temp_bytes': 0, 'ms': 6.08467999998652, 'ms_min': 6.052669999974114, 'tflops': 180.70163554672322, 'weight_gbps': 11.029152560224807, 'dots': ['bf16<-bf16xf8e4m3fn'], 'n_convert': 0}
+mm float8_e4m3fnxfloat8_e4m3fn_M8192 {'arg_bytes': 134217728, 'temp_bytes': 0, 'ms': 6.445515500018928, 'ms_min': 6.406159999983174, 'tflops': 170.5855222553993, 'weight_gbps': 10.411714004846148, 'dots': ['f32<-f8e4m3fnxf8e4m3fn'], 'n_convert': 0}
+mm bf16xfloat8_e5m2w_M8192 {'arg_bytes': 201326592, 'temp_bytes': 0, 'ms': 5.928534999981139, 'ms_min': 5.910740000047099, 'tflops': 185.46093221672774, 'weight_gbps': 11.319636976118638, 'dots': ['bf16<-bf16xf8e5m2'], 'n_convert': 0}
+mm float8_e5m2xfloat8_e5m2_M8192 {'arg_bytes': 134217728, 'temp_bytes': 0, 'ms': 5.938154999995504, 'ms_min': 5.897890000028383, 'tflops': 185.16047960634785, 'weight_gbps': 11.301298804098378, 'dots': ['f32<-f8e5m2xf8e5m2'], 'n_convert': 0}
+mm bf16xfloat8_e4m3b11fnuzw_M8192 {'arg_bytes': 201326592, 'temp_bytes': 0, 'ms': 5.96589000002723, 'ms_min': 5.927199999973709, 'tflops': 184.299681652022, 'weight_gbps': 11.248759866456421, 'dots': ['bf16<-bf16xf8e4m3b11fnuz'], 'n_convert': 0}
+mm float8_e4m3b11fnuzxfloat8_e4m3b11fnuz_M8192 {'arg_bytes': 134217728, 'temp_bytes': 0, 'ms': 5.949140000012676, 'ms_min': 5.9153999999921325, 'tflops': 184.81858348831213, 'weight_gbps': 11.280431121112802, 'dots': ['f32<-f8e4m3b11fnuzxf8e4m3b11fnuz'], 'n_convert': 0}
+mm qwix_w_int8_M8192 {'arg_bytes': 201359360, 'temp_bytes': 0, 'ms': 6.08843500000944, 'ms_min': 6.0353800000143565, 'tflops': 180.59018906735398, 'weight_gbps': 11.02235040694299, 'dots': ['bf16<-bf16xs8'], 'n_convert': 3}
+mm qwix_w_int4_M8192 {'arg_bytes': 167804928, 'temp_bytes': 0, 'ms': 6.097084999993285, 'ms_min': 6.069379999985358, 'tflops': 180.33398382624006, 'weight_gbps': 5.503356440009767, 'dots': ['bf16<-bf16xs4'], 'n_convert': 3}
+mm qwix_w8a8_M8192 {'arg_bytes': 134283264, 'temp_bytes': 0, 'ms': 3.1117060000269703, 'ms_min': 3.090409999970234, 'tflops': 353.34688680950904, 'weight_gbps': 21.566582446869447, 'dots': ['bf16<-s8xs8'], 'n_convert': 4}
+mm bf16xbf16_M8 {'arg_bytes': 134348800, 'temp_bytes': 0, 'ms': 0.36984000001893946, 'ms_min': 0.35629100000278413, 'tflops': 2.9032603935350796, 'weight_gbps': 362.9075491918849, 'dots': ['bf16<-bf16xbf16'], 'n_convert': 0}
+mm s8xs8_s32_M8 {'arg_bytes': 67174400, 'temp_bytes': 0, 'ms': 0.16467550000243136, 'ms_min': 0.1558289999934459, 'tflops': 6.520349560099387, 'weight_gbps': 407.5218475062117, 'dots': ['s32<-s8xs8'], 'n_convert': 0}
+mm bf16xs8w_M8 {'arg_bytes': 67239936, 'temp_bytes': 0, 'ms': 0.18253100000720224, 'ms_min': 0.17048000000841057, 'tflops': 5.8825176214321555, 'weight_gbps': 367.6573513395097, 'dots': ['bf16<-bf16xs8'], 'n_convert': 0}
+mm bf16xs8w_mixed_M8 {'arg_bytes': 67239936, 'temp_bytes': 0, 'ms': 0.19998000001919536, 'ms_min': 0.16277999998237647, 'tflops': 5.369246044089086, 'weight_gbps': 335.57787775556784, 'dots': ['f32<-bf16xs8'], 'n_convert': 0}
+mm s4xs4_s32_M8 {'arg_bytes': 33587200, 'temp_bytes': 0, 'ms': 0.2092100000368191, 'ms_min': 0.19051999998964675, 'tflops': 5.13236376755906, 'weight_gbps': 160.38636773622062, 'dots': ['s32<-s4xs4'], 'n_convert': 0}
+mm bf16xs4w_M8 {'arg_bytes': 33685504, 'temp_bytes': 0, 'ms': 0.2264449999813678, 'ms_min': 0.21268999995527338, 'tflops': 4.741733419101102, 'weight_gbps': 148.17916934690945, 'dots': ['bf16<-bf16xs4'], 'n_convert': 0}
+mm bf16xfloat8_e4m3fnw_M8 {'arg_bytes': 67239936, 'temp_bytes': 0, 'ms': 0.282010000006494, 'ms_min': 0.2621799999928953, 'tflops': 3.8074601041639458, 'weight_gbps': 237.9662565102466, 'dots': ['bf16<-bf16xf8e4m3fn'], 'n_convert': 0}
+mm float8_e4m3fnxfloat8_e4m3fn_M8 {'arg_bytes': 67174400, 'temp_bytes': 0, 'ms': 0.27407999999695676, 'ms_min': 0.25779999998576386, 'tflops': 3.9176219498391793, 'weight_gbps': 244.85137186494873, 'dots': ['f32<-f8e4m3fnxf8e4m3fn'], 'n_convert': 0}
+mm bf16xfloat8_e5m2w_M8 {'arg_bytes': 67239936, 'temp_bytes': 0, 'ms': 0.207809999977826, 'ms_min': 0.18910000000005311, 'tflops': 5.166940109304517, 'weight_gbps': 322.9337568315323, 'dots': ['bf16<-bf16xf8e5m2'], 'n_convert': 0}
+mm float8_e5m2xfloat8_e5m2_M8 {'arg_bytes': 67174400, 'temp_bytes': 0, 'ms': 0.22486500000695742, 'ms_min': 0.2139299999726063, 'tflops': 4.775050914845698, 'weight_gbps': 298.44068217785616, 'dots': ['f32<-f8e5m2xf8e5m2'], 'n_convert': 0}
+mm bf16xfloat8_e4m3b11fnuzw_M8 {'arg_bytes': 67239936, 'temp_bytes': 0, 'ms': 0.19875500001376167, 'ms_min': 0.18488999995724953, 'tflops': 5.40233867789819, 'weight_gbps': 337.6461673686369, 'dots': ['bf16<-bf16xf8e4m3b11fnuz'], 'n_convert': 0}
+mm float8_e4m3b11fnuzxfloat8_e4m3b11fnuz_M8 {'arg_bytes': 67174400, 'temp_bytes': 0, 'ms': 0.24653500003068984, 'ms_min': 0.2327799999761737, 'tflops': 4.355332199753932, 'weight_gbps': 272.2082624846208, 'dots': ['f32<-f8e4m3b11fnuzxf8e4m3b11fnuz'], 'n_convert': 0}
+mm qwix_w_int8_M8 {'arg_bytes': 67272704, 'temp_bytes': 0, 'ms': 0.2607950000026449, 'ms_min': 0.2422700000010991, 'tflops': 4.117187154619953, 'weight_gbps': 257.32419716374704, 'dots': ['bf16<-bf16xs8'], 'n_convert': 3}
+mm qwix_w_int4_M8 {'arg_bytes': 33718272, 'temp_bytes': 0, 'ms': 0.22240999999212363, 'ms_min': 0.20101100000147198, 'tflops': 4.827758752025652, 'weight_gbps': 150.86746100080163, 'dots': ['bf16<-bf16xs4'], 'n_convert': 3}
+mm qwix_w8a8_M8 {'arg_bytes': 67207680, 'temp_bytes': 0, 'ms': 0.23626499998385952, 'ms_min': 0.20191999999497057, 'tflops': 4.5446503886456, 'weight_gbps': 284.04064929035, 'dots': ['bf16<-s8xs8'], 'n_convert': 4}
+mm scan8_bf16xbf16_M8 {'arg_bytes': 1073872896, 'temp_bytes': 0, 'ms': 1.67019500000265, 'ms_min': 1.6578800000388583, 'tflops': 5.143072869926188, 'weight_gbps': 642.8841087407735, 'dots': ['bf16<-bf16xbf16'], 'n_convert': 0}
+mm scan8_bf16xs8w_M8 {'arg_bytes': 537001984, 'temp_bytes': 0, 'ms': 0.9503299999948922, 'ms_min': 0.9391410000034739, 'tflops': 9.038896585445235, 'weight_gbps': 564.9310365903272, 'dots': ['bf16<-bf16xs8'], 'n_convert': 0}
+mm scan8_bf16xs4w_M8 {'arg_bytes': 268566528, 'temp_bytes': 0, 'ms': 0.6462494999937007, 'ms_min': 0.6264099999953032, 'tflops': 13.291978704948678, 'weight_gbps': 415.37433452964615, 'dots': ['bf16<-bf16xs4'], 'n_convert': 0}
+mm scan8_bf16xf8e4m3fnw_M8 {'arg_bytes': 537001984, 'temp_bytes': 0, 'ms': 1.0713499999894793, 'ms_min': 1.0343100000227423, 'tflops': 8.017860262364636, 'weight_gbps': 501.1162663977898, 'dots': ['bf16<-bf16xf8e4m3fn'], 'n_convert': 0}
+mm scan8_qwix_w_int8_M8 {'arg_bytes': 537133056, 'temp_bytes': 0, 'ms': 0.987330000015163, 'ms_min': 0.9664799999882234, 'tflops': 8.70016569117527, 'weight_gbps': 543.7603556984544, 'dots': ['bf16<-bf16xs8'], 'n_convert': 3}
+mm scan8_qwix_w_int4_M8 {'arg_bytes': 268697600, 'temp_bytes': 0, 'ms': 0.6698705000189875, 'ms_min': 0.6465000000162036, 'tflops': 12.823276426945982, 'weight_gbps': 400.72738834206194, 'dots': ['bf16<-bf16xs4'], 'n_convert': 3}
+done
+P7_EXIT=0

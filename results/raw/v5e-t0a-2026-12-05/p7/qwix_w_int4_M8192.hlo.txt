@@ -1,0 +1,81 @@
+HloModule jit__lambda, is_scheduled=true, entry_computation_layout={(bf16[8192,8192]{1,0:T(8,128)(2,1)}, s4[8192,8192]{1,0:T(64,128)(8,1)E(4)}, bf16[1,8192]{1,0:T(2,128)(2,1)})->bf16[8192,8192]{1,0:T(8,128)(2,1)}}, allow_spmd_sharding_propagation_to_parameters={true,true,true}, allow_spmd_sharding_propagation_to_output={true}, frontend_attributes={arg_layout_modes="default;default;default",arg_memory_spaces="0;0;0",out_layout_modes="default",out_memory_spaces="0"}
+
+FileNames
+1 "/content/q/probe/p7_v5e_dtype_matrix.py"
+2 "/content/q/venv/lib/python3.12/site-packages/qwix/_src/core/dot_general.py"
+3 "/content/q/venv/lib/python3.12/site-packages/qwix/_src/core/qarray.py"
+
+FunctionNames
+1 "<module>"
+2 "bench"
+3 "<lambda>"
+4 "dot_general"
+5 "_fast_dot_general"
+6 "call_with_generic_broadcast"
+
+FileLocations
+1 {file_name_id=1 function_name_id=1 line=104 end_line=104 column=8 end_column=153}
+2 {file_name_id=1 function_name_id=2 line=63 end_line=63 column=15 end_column=30}
+3 {file_name_id=1 function_name_id=3 line=104 end_line=104 column=49 end_column=97}
+4 {file_name_id=2 function_name_id=4 line=762 end_line=769 column=9 end_column=3}
+5 {file_name_id=2 function_name_id=5 line=329 end_line=335 column=8 end_column=3}
+6 {file_name_id=2 function_name_id=5 line=369 end_line=369 column=10 end_column=74}
+7 {file_name_id=3 function_name_id=6 line=438 end_line=438 column=9 end_column=51}
+
+StackFrames
+1 {file_location_id=1 parent_frame_id=1}
+2 {file_location_id=2 parent_frame_id=2}
+3 {file_location_id=3 parent_frame_id=3}
+4 {file_location_id=4 parent_frame_id=4}
+5 {file_location_id=5 parent_frame_id=5}
+6 {file_location_id=6 parent_frame_id=5}
+7 {file_location_id=7 parent_frame_id=7}
+
+
+%q_scale.1.reduce_sub_computation (lhs: bf16[], rhs: bf16[]) -> bf16[] {
+  %rhs = bf16[] parameter(1)
+  %lhs = bf16[] parameter(0)
+  ROOT %add = bf16[] add(%lhs, %rhs), backend_config={"aliasing_operands":{"lists":[]},"flag_configs":[],"scoped_memory_configs":[],"used_scoped_memory_configs":[]}
+}
+
+%bitcast_fusion (bitcast_input: bf16[8192,8192]) -> bf16[8192,8192] {
+  %bitcast_input = bf16[8192,8192]{1,0:T(8,128)(2,1)} parameter(0)
+  ROOT %bitcast = bf16[8192,8192]{1,0:T(8,128)(2,1)} bitcast(%bitcast_input)
+}
+
+%copy_fusion (input: s4[8192,8192]) -> s4[8192,8192] {
+  %input = s4[8192,8192]{1,0:T(64,128)(8,1)E(4)S(1)} parameter(0)
+  ROOT %copy = s4[8192,8192]{1,0:T(8,128)(8,1)E(4)} copy(%input)
+}
+
+%bitcast_fusion.1 (bitcast_input.1: s4[8192,8192]) -> s4[8192,8192] {
+  %bitcast_input.1 = s4[8192,8192]{1,0:T(64,128)(8,1)E(4)S(1)} parameter(0)
+  %fusion.2 = s4[8192,8192]{1,0:T(8,128)(8,1)E(4)} fusion(%bitcast_input.1), kind=kLoop, output_to_operand_aliasing={{}: (0, {})}, calls=%copy_fusion
+  ROOT %bitcast.1 = s4[8192,8192]{1,0:T(8,128)(8,1)E(4)} bitcast(%fusion.2)
+}
+
+%fused_computation (param_0.2: bf16[8192,8192], param_1.2: s4[8192,8192], param_2.1: bf16[8192]) -> bf16[8192,8192] {
+  %param_0.2 = bf16[8192,8192]{1,0:T(8,128)(2,1)} parameter(0)
+  %fusion = bf16[8192,8192]{1,0:T(8,128)(2,1)} fusion(%param_0.2), kind=kLoop, calls=%bitcast_fusion
+  %param_1.2 = s4[8192,8192]{1,0:T(64,128)(8,1)E(4)S(1)} parameter(1)
+  %fusion.1 = s4[8192,8192]{1,0:T(8,128)(8,1)E(4)} fusion(%param_1.2), kind=kLoop, calls=%bitcast_fusion.1
+  %convolution.1 = bf16[8192,8192]{1,0:T(8,128)(2,1)} convolution(%fusion, %fusion.1), dim_labels=bf_io->bf, metadata={op_name="jit(<lambda>)/dot_general" stack_frame_id=5}
+  %convert = f32[8192,8192]{1,0:T(8,128)} convert(%convolution.1)
+  %param_2.1 = bf16[8192]{0:T(1024)(128)(2,1)S(1)} parameter(2)
+  %mul.1 = bf16[8192,8192]{1,0:T(8,128)(2,1)} broadcast(%param_2.1), dimensions={1}, metadata={op_name="jit(<lambda>)/mul" stack_frame_id=7}
+  %convert.1 = f32[8192,8192]{1,0:T(8,128)} convert(%mul.1)
+  %mul.0 = f32[8192,8192]{1,0:T(8,128)} multiply(%convert, %convert.1), metadata={op_name="jit(<lambda>)/mul" stack_frame_id=7}, backend_config={"flag_configs":[],"float_type_correction_info":{"original_shape":{"dimensions":["8192","8192"],"element_type":"BF16","is_dynamic_dimension":[false,false],"layout":{"dim_level_types":[],"dim_ordered":[],"dim_unique":[],"dynamic_shape_metadata_prefix_bytes":"0","element_size_in_bits":"0","index_primitive_type":"PRIMITIVE_TYPE_INVALID","memory_space":"0","minor_to_major":["1","0"],"pointer_primitive_type":"PRIMITIVE_TYPE_INVALID","split_configs":[],"tail_padding_alignment_in_elements":"1","tiles":[{"dimensions":["8","128"]},{"dimensions":["2","1"]}]},"tuple_shapes":[]},"original_type":"BF16"},"scoped_memory_configs":[],"used_scoped_memory_configs":[]}
+  ROOT %convert.2 = bf16[8192,8192]{1,0:T(8,128)(2,1)} convert(%mul.0)
+}
+
+ENTRY %main.1 (x.1: bf16[8192,8192], q_qvalue.1: s4[8192,8192], q_scale.1: bf16[1,8192]) -> bf16[8192,8192] {
+  %q_qvalue.1 = s4[8192,8192]{1,0:T(64,128)(8,1)E(4)} parameter(1), metadata={op_name="q.qvalue"}
+  %copy-start = (s4[8192,8192]{1,0:T(64,128)(8,1)E(4)S(1)}, s4[8192,8192]{1,0:T(64,128)(8,1)E(4)}, u32[]{:S(2)}) copy-start(%q_qvalue.1), cross_program_prefetch_index=0, backend_config={"dma_priority":1,"flag_configs":[],"scoped_memory_configs":[],"used_scoped_memory_configs":[]}
+  %constant = bf16[]{:T(256)} constant(-0), metadata={op_name="q.scale"}
+  %q_scale.1 = bf16[1,8192]{1,0:T(2,128)(2,1)} parameter(2), metadata={op_name="q.scale"}
+  %x.1 = bf16[8192,8192]{1,0:T(8,128)(2,1)} parameter(0), metadata={op_name="x"}
+  %reduce = bf16[8192]{0:T(1024)(128)(2,1)S(1)} reduce(%q_scale.1, %constant), dimensions={0}, to_apply=%q_scale.1.reduce_sub_computation, metadata={op_name="q.scale"}, backend_config={"aliasing_operands":{"lists":[]},"flag_configs":[],"retry_config":{"retry_count":"0"},"scoped_memory_configs":[],"used_scoped_memory_configs":[{"memory_space":"1","offset":"0","size":"106496"}],"window_config":{"buffering_level":"2","cost_model_type":"COST_MODEL_TYPE_INVALID","estimated_bundle_count":"0","estimated_cycles":"2431","estimated_scoped_vmem_bytes":"0","estimated_vmem_bytes":"0","input_window_bounds":[],"is_mask":false,"iteration_bounds":["1","1"],"kernel_window_bounds":[],"ml_estimated_microseconds":0,"output_window_bounds":["1","64"],"pad_input_on_minor_dim":"0","pad_output_on_minor_dim":"0"}}
+  %copy-done = s4[8192,8192]{1,0:T(64,128)(8,1)E(4)S(1)} copy-done(%copy-start), backend_config={"dma_priority":1,"flag_configs":[],"scoped_memory_configs":[],"used_scoped_memory_configs":[]}
+  ROOT %convolution_multiply_fusion = bf16[8192,8192]{1,0:T(8,128)(2,1)} fusion(%x.1, %copy-done, %reduce), kind=kOutput, calls=%fused_computation, metadata={op_name="jit(<lambda>)/dot_general" stack_frame_id=5}, backend_config={"aliasing_operands":{"lists":[]},"convolution_algorithm_config":{"emitter":"EmitAllBatchInSublanes"},"flag_configs":[],"retry_config":{"retry_count":"0"},"scoped_memory_configs":[],"used_scoped_memory_configs":[{"memory_space":"1","offset":"0","size":"6750208"}],"window_config":{"buffering_level":"2","cost_model_type":"COST_MODEL_TYPE_CLASSIC","estimated_bundle_count":"0","estimated_cycles":"8728428","estimated_scoped_vmem_bytes":"0","estimated_vmem_bytes":"0","input_window_bounds":["41","16"],"is_mask":false,"iteration_bounds":["8","25","4"],"kernel_window_bounds":["256","8"],"ml_estimated_microseconds":0,"output_window_bounds":["41","8"],"pad_input_on_minor_dim":"0","pad_output_on_minor_dim":"0"}}
+}
+
