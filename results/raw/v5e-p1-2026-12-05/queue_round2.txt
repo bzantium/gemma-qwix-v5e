@@ -1,0 +1,17 @@
+g:int4/16/m0 | kl
+g:int4/32/m0 | kl
+g:int4/64/m0 | kl
+g:e2m1/16/m0 | kl
+g:e2m1/32/m0 | kl
+g:e2m1/64/m0 | kl
+g:nf4/16/m0 | kl
+g:nf4/32/m0 | kl
+g:nf4/64/m0 | kl
+g:int4f/16/e4m3 | kl
+g:int4f/32/e4m3 | kl
+g:int4f/64/e4m3 | kl
+g:int4f/128/e4m3 | kl
+g:int4f/64/bf16 | kl
+g:e2m1/32/e4m3 | mmlu
+g:e2m1/128/e4m3 | mmlu
+STOP

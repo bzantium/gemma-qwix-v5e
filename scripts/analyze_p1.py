@@ -67,21 +67,26 @@ for bt, pats in SLICES.items():
             bd = da[idx].mean(1); lo, hi = np.percentile(bd, [2.5, 97.5])
             v = "b better" if hi < 0 else ("a better" if lo > 0 else "no resolved difference")
             sl.append("\t".join(fmt(x) for x in (bt, e, a, b, S[pos[a]].mean(), S[pos[b]].mean(), da.mean(), lo, hi, v)))
+for e in ("int4", "e2m1", "nf4"):  # same block 128 (the matched-bits slices cover 16/32/64)
+    a, b = f"g:{e}/128/e8m0", f"g:{e}/128/e4m3"
+    if a in pos and b in pos:
+        da = S[pos[b]] - S[pos[a]]; bd = da[idx].mean(1); lo, hi = np.percentile(bd, [2.5, 97.5])
+        v = "b better" if hi < 0 else ("a better" if lo > 0 else "no resolved difference")
+        sl.append("\t".join(fmt(x) for x in (4.0625, e, a, b, S[pos[a]].mean(), S[pos[b]].mean(), da.mean(), lo, hi, v)))
 open(os.path.join(outd, "p1_slices.tsv"), "w").write("\n".join(sl) + "\n")
 
-# scale mantissa: m0..m3 = 0..3 mantissa bits, round to nearest, free exponent, same clip search.
-# frac_mk = share of the E8M0 -> E4M3 KL gap closed by k mantissa bits. The baseline is E8M0 (fair
-# search: round up or one or two steps down), not m0: m0 rounds c * amax to the nearest power of two
-# with clip factors c <= 1, so it never gets the round-up candidate and is a weaker search (m0 is
-# worse than E8M0 in every row). m3 lands within 0.006 of E4M3 (review round 1, F1).
-mt = ["elem\tblock\tm0\tm1\tm2\tm3\te8m0\te4m3\tfrac_m1\tfrac_m2"]
+# scale mantissa: u<k> = k mantissa bits on the block scale, free exponent, the same candidates as
+# the E8M0 search plus k-bit rounding (u0 equals E8M0 by construction; checked at block 32).
+# frac_uk = share of the E8M0 -> E4M3 KL gap closed by k bits. The earlier m<k> rows lacked the
+# round-up candidate (review round 2, F1) and are kept in p1_configs.tsv only.
+mt = ["elem\tblock\te8m0\tu1\tu2\tu3\te4m3\tfrac_u1\tfrac_u2\tfrac_u3"]
 for e in ("int4", "e2m1", "nf4"):
     for b in (16, 32, 64):
-        ns = [f"g:{e}/{b}/{x}" for x in ("m0", "m1", "m2", "m3", "e8m0", "e4m3")]
+        ns = [f"g:{e}/{b}/{x}" for x in ("e8m0", "u1", "u2", "u3", "e4m3")]
         if not all(n in pos for n in ns):
             continue
-        k = [S[pos[n]].mean() for n in ns]
-        mt.append("\t".join(fmt(x) for x in [e, b] + k + [(k[4] - k[1]) / (k[4] - k[5]), (k[4] - k[2]) / (k[4] - k[5])]))
+        k = [S[pos[n]].mean() for n in ns]; g = k[0] - k[4]
+        mt.append("\t".join(fmt(x) for x in [e, b] + k + [(k[0] - k[1]) / g, (k[0] - k[2]) / g, (k[0] - k[3]) / g]))
 open(os.path.join(outd, "p1_mantissa.tsv"), "w").write("\n".join(mt) + "\n")
 
 # per-type sensitivity
@@ -102,6 +107,9 @@ def _rank(v):
     for x in np.unique(v):
         m = v == x; r[m] = r[m].mean()
     return r
+def _np_corr(n):
+    f = os.path.join(run, "mmlu", n.replace(":", "_").replace("/", "_") + ".npz")
+    return np.load(f)["correct"].astype(bool) if os.path.exists(f) else None
 def spearman(a, b):
     return float(np.corrcoef(_rank(a), _rank(b))[0, 1])
 met = {"chat_kl": {n: S[pos[n]].mean() for n in cfgs},
@@ -114,6 +122,17 @@ for a, b in [("chat_kl", "wiki_kl"), ("chat_kl", "mmlu_letter_kl"), ("chat_kl", 
     rk.append(f"{a}\t{b}\t{len(common)}\t{spearman([met[a][n] for n in common], [met[b][n] for n in common]):.3f}")
     c4 = [n for n in common if n.startswith("g:")]  # 4-bit rows only (int8 makes any ranking easy)
     rk.append(f"{a} (4-bit)\t{b}\t{len(c4)}\t{spearman([met[a][n] for n in c4], [met[b][n] for n in c4]):.3f}")
+# joint bootstrap CI for chat KL vs MMLU error over 4-bit rows: resample windows and items together
+m4 = [n for n in met["mmlu_err"] if n.startswith("g:")]
+cor = {n: _np_corr(n) for n in m4}
+if all(v is not None for v in cor.values()) and m4:
+    C = np.array([cor[n] for n in m4], float); Kw = np.array([S[pos[n]] for n in m4])
+    r2 = np.random.default_rng(1); vals = []
+    for _ in range(1000):
+        wi = r2.integers(0, Kw.shape[1], Kw.shape[1]); ii = r2.integers(0, C.shape[1], C.shape[1])
+        vals.append(spearman(Kw[:, wi].mean(1), 1 - C[:, ii].mean(1)))
+    lo, hi = np.percentile(vals, [2.5, 97.5])
+    rk.append(f"chat_kl (4-bit, joint bootstrap 95% CI)\tmmlu_err\t{len(m4)}\t{lo:.3f} to {hi:.3f}")
 open(os.path.join(outd, "p1_rank.tsv"), "w").write("\n".join(rk) + "\n")
 
 # MMLU-Pro paired comparisons on the same 2,500 items: a_only / b_only = items right under one

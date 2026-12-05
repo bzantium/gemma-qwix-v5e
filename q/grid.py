@@ -24,7 +24,10 @@ QMAX = {"int4": 7.0, "e2m1": 6.0, "nf4": 1.0, "int4a": 15.0, "int4f": 8.0}
 SCALE_BITS = {"bf16": 16, "e4m3": 8, "e8m0": 8, "e8m0ocp": 8,
               # scale-mantissa sweep: m<k> = a scale with k mantissa bits and an exponent wide enough
               # for one tensor (counted as 8 bits; E8M0 is m0, E4M3 is m3 with a bounded exponent)
-              "m0": 8, "m1": 8, "m2": 8, "m3": 8}
+              "m0": 8, "m1": 8, "m2": 8, "m3": 8,
+              # u<k>: m<k> plus the round-up candidate (smallest grid value >= amax / qmax), so u0
+              # gets the same candidates as the E8M0 search (review round 2, F1: m<k> never rounds up)
+              "u0": 8, "u1": 8, "u2": 8, "u3": 8}
 ZERO_BITS = {"int4a": 4}  # asymmetric int4 stores a 4-bit zero point per block (GPTQ-style packing)
 EMAX = {"e2m1": 2, "int4": 2, "nf4": 0}  # largest element exponent, for OCP MX scale rounding
 
@@ -101,6 +104,12 @@ def fq2(w2, name, clip_search=True):
             scales = [jnp.exp2(e - k) for k in ((0, 1, 2) if clip_search else (0,))]
         elif scale == "e8m0ocp":
             scales = [jnp.exp2(jnp.floor(jnp.log2(jnp.maximum(amax, 1e-30))) - EMAX[elem])]
+        elif scale[0] == "u":
+            k = int(scale[1]); s0 = jnp.maximum(amax / QMAX[elem], 1e-30)
+            e = jnp.floor(jnp.log2(s0))
+            up = jnp.ceil(s0 / jnp.exp2(e) * 2 ** k) / 2 ** k * jnp.exp2(e)   # round up on the k-bit grid
+            scales = [up] + [_round_scale(c * amax / QMAX[elem], "m" + scale[1], gmax)
+                             for c in (CLIPS if clip_search else (1.0,))]
         else:
             scales = [_round_scale(c * amax / QMAX[elem], scale, gmax) for c in (CLIPS if clip_search else (1.0,))]
         cands = []

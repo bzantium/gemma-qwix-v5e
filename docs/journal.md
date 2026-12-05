@@ -211,3 +211,30 @@ Independent results review (12 findings). Follow-ups run on gqv5e-c3 (server res
 - P1-E6 (`results/p1/p1_rank.tsv`): Spearman chat KL vs WikiText KL 0.915 (68 4-bit configs), vs
   MMLU letter-KL 0.955 and vs MMLU error 0.918 (11 4-bit rows). Chat KL is a sound ranking metric.
 - Compute: runtime up since 13:15 UTC; at 16:40 about 3.4 h (about 17 units). TPU idle, runtime kept.
+
+## Round 10: Phase 2 review round 2 and last follow-ups (2026-12-05)
+
+Second independent review (7 findings; no missing experiment that changes a headline). Fixes:
+
+- F1 (high): the m<k> scales lacked the round-up candidate, so their fractions compared a weaker
+  search with E8M0. New u<k> scales (`q/grid.py`): m<k> candidates plus rounding up on the k-bit
+  grid; u0 reproduces E8M0 (block 32: 0.2286 / 0.1606 / 0.1308 vs 0.2286 / 0.1604 / 0.1308). 30
+  configs (`results/p1/p1_mantissa.tsv`, share of the E8M0 -> E4M3 gap): 1 bit int4 0.69-0.73,
+  E2M1 0.33-0.38, NF4 0.37-0.51; 2 bits int4 0.93-1.03, E2M1 0.79-0.95, NF4 0.69-0.81; 3 bits
+  0.92-1.15 (matches E4M3). Element dependence holds under the fair search. Supersedes Round 9's
+  fractions. Figure `docs/figures/p1_mantissa.png` (block 16).
+- F2: Spearman chat KL vs MMLU error over 11 4-bit rows 0.92, joint bootstrap (windows and items)
+  95% interval 0.70 to 0.96 (`p1_rank.tsv`). Post says "coarse ranking".
+- F3: P1-E5 v4 with a 2-byte exponent control (`results/raw/v5e-p10-2026-12-05/p10/`): block 32
+  after-dot bf16 scale 0.121, power of two 1 byte 0.119, 2 bytes 0.120; block 128 0.161 / 0.159 /
+  0.160 ms. All within 2%: no measurable power-of-two advantage in XLA. v4 is the run quoted (bf16
+  0.209, per-channel int4 0.085, dequantize-then-dot 0.492); runs across processes differ by up to
+  3% (v3 0.211 / 0.083 / 0.125).
+- F4: element ranking stated for bf16, E4M3 and E8M0 scales (24 paired CIs exclude 0); int4f
+  closes 14-24% at blocks 32-128, none at 16.
+- F5: block-128 same-block E4M3 vs E8M0 added to `p1_slices.tsv` (all three exclude 0).
+- F6: the MMLU scale comparison is labelled "MXFP4 rule vs E4M3".
+- F7: block 16 decode cost not measured; the closing section says the block-16 case rests on
+  quality only.
+- Phase 2 closed (2 rounds). Compute: runtime up since 13:15 UTC; at 17:05 about 3.85 h (about 19
+  units). TPU idle, runtime kept alive.

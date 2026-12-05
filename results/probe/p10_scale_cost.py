@@ -61,6 +61,8 @@ for b in (32, 128):
     bench(f"int4_b{b}_pow2bits", lambda x, w, e, f=deq_pow2_bits: x @ f(w, e), (w4, e8), K * N / 2 + nblk)
     bench(f"int4_b{b}_blockdot_bf16scale", lambda x, w, s, f=blockdot: f(x, w, s), (w4, sb), K * N / 2 + nblk * 2)
     bench(f"int4_b{b}_blockdot_pow2", lambda x, w, e, f=blockdot: f(x, w, e, pow2=True), (w4, e8), K * N / 2 + nblk)
+    # control (review round 2, F3): the same exponent stored in 2 bytes, so bytes match the bf16 scale
+    bench(f"int4_b{b}_blockdot_pow2_2byte", lambda x, w, e, f=blockdot: f(x, w, e, pow2=True), (w4, e8.astype(jnp.int16)), K * N / 2 + nblk * 2)
     ref_y = x @ deq_bf16(w4[0], sb[0]); bd_y = blockdot(x, w4[0], sb[0])
     res["rows"][f"int4_b{b}_blockdot_bf16scale"]["rel_err_vs_dequant"] = float(jnp.linalg.norm((ref_y - bd_y).astype(jnp.float32)) / jnp.linalg.norm(ref_y.astype(jnp.float32)))
     # correctness of the bit trick against the multiply

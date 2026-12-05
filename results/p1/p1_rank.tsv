@@ -7,3 +7,4 @@ chat_kl	mmlu_err	12	0.937
 chat_kl (4-bit)	mmlu_err	11	0.918
 mmlu_letter_kl	mmlu_err	12	0.923
 mmlu_letter_kl (4-bit)	mmlu_err	11	0.900
+chat_kl (4-bit, joint bootstrap 95% CI)	mmlu_err	11	0.702 to 0.964
