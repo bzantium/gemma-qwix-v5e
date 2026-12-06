@@ -13,6 +13,11 @@ Paths ("kind"):
   g128x       int4 g128 asym through XLA: per shape the best of dequantize-then-dot and per-block
               dot, unpadded or with the batch padded to 8 rows (from P32 v2, `XLA_BEST`)
   k128 / k32 / kpc   the Pallas kernel (q/w4kernel.py w4mm): int4 g128 asym, g32 sym, per channel asym
+  gmm         tokamax gmm_v2 (0.0.18.dev20261116) called as tpu-inference PR #4056 routes v5e int4 g128
+              W4A16 (sharded_quantized_matmul, single chip): symmetric int4 g128 codes, bf16 scale
+              [G, N] passed as [1, G, 1, N], maybe_quantize_lhs=False (P3-8)
+  gmmz        the same gmm_v2 call on k128's asymmetric codes (q - 8 as int4) plus the zero-point term
+              x_blocksum @ (s * (z - 8)) in XLA, so outputs match g128x / k128 (P3-8)
 `had`: Part 2's online rotation: the weight is quantized as blockdiag(H_h) W and the activation is
 rotated by blockdiag(H_h) before the matmul (h = had_block(K): 256 for K = 3840, 1024 otherwise).
 Codes are RTN without clip search (speed does not depend on code values; brief, Gate A).
@@ -105,6 +110,13 @@ def make_qw(w, t, kind, had=False, conv="magic", tiles=None):
     elif kind == "g128x":
         q, s, z = quantize(w2, 128, False)
         arrays = (q.astype(jnp.uint4), s, z)
+    elif kind == "gmm":
+        q, s, _ = quantize(w2, 128, True)
+        arrays = ((q.astype(jnp.int8) - 8).astype(jnp.int4), s)
+    elif kind == "gmmz":
+        q, s, z = quantize(w2, 128, False)
+        c = (s.astype(jnp.float32) * (z.astype(jnp.float32) - 8)).astype(jnp.bfloat16)
+        arrays = ((q.astype(jnp.int8) - 8).astype(jnp.int4), s, c)
     elif kind in ("k128", "k32", "kpc"):
         b, sym = {"k128": (128, False), "k32": (32, True), "kpc": (0, False)}[kind]
         q, s, z = quantize(w2, b, sym)
@@ -140,6 +152,30 @@ def _g128x(x2, q, s, z, K, N):
     return y[:M]
 
 
+def _gmm_tiling(req):
+    """tpu-inference's _safe_calculate_tiling (layers/common/linear.py at PR #4056 head 35cfa6f)."""
+    from tokamax._src.ops.gmm_v2.gmm_v2 import calculate_tiling_from_request
+    tiles = calculate_tiling_from_request(req)
+    if getattr(tiles, "lhs_buffer_count", 2) > 2:
+        lim = max(1, req.vmem_limit_bytes - 1024 * 1024)
+        if calculate_tiling_from_request(dataclasses.replace(req, vmem_limit_bytes=lim)) != tiles:
+            tiles = dataclasses.replace(tiles, lhs_buffer_count=2)
+    return tiles
+
+
+def _gmm(x2, q, s, c=None):
+    """The gmm_v2 call of tpu-inference's sharded_quantized_matmul (one group, no bias)."""
+    from tokamax._src.ops.gmm_v2.gmm_v2 import gmm_v2
+    M = x2.shape[0]
+    y = gmm_v2(lhs=x2, rhs=q[None], group_sizes=jnp.array([M], jnp.int32), rhs_scale=s[None, :, None, :],
+               rhs_bias=None, group_offset=jnp.array([0], jnp.int32), tile_info=_gmm_tiling,
+               zero_initialize=False, preferred_element_type=x2.dtype, maybe_quantize_lhs=False)
+    if c is not None:
+        xs = x2.astype(jnp.float32).reshape(M, c.shape[0], -1).sum(-1)
+        y = (y.astype(jnp.float32) - xs @ c.astype(jnp.float32)).astype(jnp.bfloat16)
+    return y
+
+
 def qmatmul(qw: QW, x2):
     """x2 (M, K) bf16 -> (M, N) bf16."""
     x2 = x2.astype(jnp.bfloat16)
@@ -152,6 +188,8 @@ def qmatmul(qw: QW, x2):
         return ((x2 @ a[0].astype(jnp.bfloat16)) * a[1]).astype(jnp.bfloat16)
     if qw.kind == "g128x":
         return _g128x(x2, a[0], a[1], a[2], qw.K, qw.N)
+    if qw.kind in ("gmm", "gmmz"):
+        return _gmm(x2, *a)
     b = {"k128": 128, "k32": 32, "kpc": 0}[qw.kind]
     return w4mm(x2, a[0], a[1], a[2], b=b, conv=qw.conv, tk=qw.tk, tn=qw.tn, interpret=INTERPRET)
 
