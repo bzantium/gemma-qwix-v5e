@@ -957,3 +957,15 @@ and asks what a kernel wins back and what the online rotation costs. Next: previ
   units** against the 70 cap (the API shows no balance; estimate from runtime life as before).
   Image API for the cover: USD 0.18, separate (ledger-p2.jsonl).
 - Owner title pick: "A Few Loud Channels: Why Rotation Alone Isn't Enough for 4-bit Gemma 4".
+
+## Round 38: cover-loop (F2-F4) and repo-review R1 (2026-12-06, about 14:20 UTC)
+
+- Rendered-page fresh readers F2, F3, F4 (loop of 3): all three remembered the promise; none read
+  straight through (side checks in the GPTQ and rotation sections). Fixes in docs/reviews/F2-F4.
+  Left for Gate B: k/v localization not tied to the fix; TPU angle in the motive; caveat density;
+  cover vs the new title (one of three readers said it reads "rotation fixes it").
+- Repo review R1 (docs/reviews/R1/): stale Part 2 TSVs regenerated (no post number changed), Part 2
+  Reproduce fixed, D7 pairs scripted, README links Part 2, licenses and references, tests.
+- History scrub (scheduled, tell the coordinator first): also remove the home path in 70eac7d
+  (results/probe/p6_cpu_gptq_awq.log, p6c_tiny_gptq_awq.log) and the private project name in 966ba1d
+  (docs/brief.md, docs/journal.md, analysis/cover_ai.py).

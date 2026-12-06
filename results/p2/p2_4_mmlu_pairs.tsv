@@ -2,12 +2,12 @@ a	b	a_only	b_only	diff_pt	lo	hi
 g:int4a/128/bf16	ptq:awq:g:int4a/128/bf16	153	273	4.80	3.19	6.41
 g:int4a/128/bf16	ptq:gptq:g:int4a/128/bf16	149	230	3.24	1.72	4.76
 g:int4a/128/bf16	ptq:gptq+had:g:int4a/128/bf16	146	258	4.48	2.91	6.05
-g:int4a/128/bf16	ptq:gptq+had+bap:g:int4a/128/bf16	185	252	2.68	1.04	4.32
+g:int4a/128/bf16	ptq:gptq+had+bap:g:int4a/128/bf16	148	251	4.12	2.56	5.68
 g:int4a/128/bf16	ptq:rtn+orow0.01:g:int4a/128/bf16	96	196	4.00	2.67	5.33
 g:int4a/128/bf16	ptq:gptq+orow0.01:g:int4a/128/bf16	139	229	3.60	2.10	5.10
 ptq:gptq:g:int4a/128/bf16	ptq:awq:g:int4a/128/bf16	172	211	1.56	0.03	3.09
 ptq:gptq:g:int4a/128/bf16	ptq:gptq+had:g:int4a/128/bf16	155	186	1.24	-0.21	2.69
-ptq:gptq:g:int4a/128/bf16	ptq:gptq+had+bap:g:int4a/128/bf16	196	182	-0.56	-2.08	0.96
+ptq:gptq:g:int4a/128/bf16	ptq:gptq+had+bap:g:int4a/128/bf16	159	181	0.88	-0.57	2.33
 ptq:gptq:g:int4a/128/bf16	ptq:rtn+orow0.01:g:int4a/128/bf16	141	160	0.76	-0.60	2.12
 ptq:gptq:g:int4a/128/bf16	ptq:gptq+orow0.01:g:int4a/128/bf16	119	128	0.36	-0.87	1.59
 g:e2m1/32/e8m0ocp	ptq:gptq:g:e2m1/32/e8m0ocp	145	189	1.76	0.33	3.19

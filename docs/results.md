@@ -262,11 +262,12 @@ Each family picks its knob on windows 0-15 (journal Round 19). Score-window KL, 
   GPTQ + targeted 1% (pick 0.0735); d = KL(GPTQ + Hadamard) - KL(best targeted) = -0.0087
   [-0.0122, -0.0053], entirely below 0: story **A** (prediction was D). The int4 rows give the same
   sign (-0.0093 [-0.0134, -0.0062]).
-- Extra paired checks (review D7, 48-window / 2,500-item bootstrap, seed 0):
+- Extra paired checks (review D7; `scripts/analyze_p2_extra.py`, `p2_4_extra.tsv`; 48-window /
+  2,500-item bootstrap, seed 0):
   int4 RTN + Hadamard vs RTN, KL -0.010 [-0.019, -0.002] (rotation alone helps int4 slightly end
   to end while its summed local error rises, see P2-4b);
   MXFP4 GPTQ + Hadamard vs Part 1 NVFP4-like RTN (E2M1/16/E4M3), KL -0.011 [-0.016, -0.007] but
-  MMLU-Pro -1.92 [-3.32, -0.48] (crosses runtimes and reference files);
+  MMLU-Pro -1.92 [-3.36, -0.52] (crosses runtimes and reference files);
   int4 AWQ vs QAT re-quantized to int4 g128, MMLU-Pro +1.64 [0.20, 3.08].
 
 ## P2-4b. Where rotation helps GPTQ (`p2_h6rot.tsv`, `p2_h6rot_types.tsv`, review P5-1)
@@ -331,6 +332,19 @@ Round 34; files in `kl/`, `mmlu/`, log `serve_run5_bap2.log`).
   2e-6 / 1e-5 1.000, 1.000, 0.994; 2e-6 / 1e-6 0.984, 0.988, 0.971 (the rerun's rates). The two
   accumulation settings ran out of TPU memory.
 
+## Failed and dead-end runs (Part 2)
+
+- `results/raw/v5e-p2-1-2026-12-06/serve_run1.log`: the run-1 server was OOM-killed in the first
+  12B GPTQ build (fixed by host-side factorizations and a packed 4-bit store; queue header notes it).
+- `results/raw/v5e-p2-4-lowprec-2026-12-06/`: rows built with the TPU's default f32 matmul precision
+  (bf16 passes), including the NaN GPTQ + Hadamard run; used nowhere (P2-4).
+- `results/raw/v5e-p2-4-2026-12-06/kl/int4_t64_had.json`: a Part 1 rerun at full-precision rotation
+  (4.25 bits), a check for journal Round 21; not in any table.
+- `results/raw/v5e-p2-4-2026-12-06/bap_lr2e-5_1e-4/`: the first Block-AP run at the planned rates
+  (P2-5); kept, reported in P2-5, not in the post.
+- bapdiag accumulation settings: OOM on the TPU (gradient copy in MultiSteps), which ended that
+  server; the diagnostic ran without accumulation (P2-5).
+
 ## P2-7. GPTQ and AWQ against PyTorch references (`results/raw/v5e-p2-7-2026-12-06/l2.json`)
 
 Gemma 3 270M (`unsloth/gemma-3-270m-it`, sha 23cf460f), 64 C4 windows x 512 tokens, layers 0, 8,
@@ -340,5 +354,5 @@ codes identical. AWQ: the searched ratio equals the llm-awq port in 11 of 12 gro
 
 ## P2-8. What MMLU-Pro can resolve (`p2_8_power.tsv`)
 
-Over every pair of saved prediction sets (78 pairs), the gap resolvable at 95% is 1.15 to 1.75
+Over every pair of saved prediction sets (78 pairs), the gap resolvable at 95% is 1.14 to 1.75
 points (median 1.5). Differences between 4-bit fixes under 1.5 points are reported as not resolved.

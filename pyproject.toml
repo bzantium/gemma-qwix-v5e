@@ -1,7 +1,7 @@
 [project]
 name = "gemma-qwix-v5e"
 version = "0.1.0"
-description = "ONE LINE: what was measured, on what"
+description = "4-bit Gemma 4 12B on one Colab TPU v5e: formats (Part 1) and outliers, GPTQ and rotation (Part 2), with Qwix and JAX"
 requires-python = ">=3.11"
 # What analysis/ needs on a laptop. The workloads in bench/ may need more (a framework, an
 # accelerator image); say where they run in the README's Reproduce (or docs/guide.md), not here.

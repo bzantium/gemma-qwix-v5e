@@ -1,0 +1,5 @@
+metric	pair	a	b	diff	lo	hi
+kl	int4 g128: RTN + Hadamard vs RTN	ptq_rtn+had_g_int4a_128_bf16	g_int4a_128_bf16	-0.0100	-0.0186	-0.0016
+kl	MXFP4 GPTQ + Hadamard vs Part 1 NVFP4-like RTN	ptq_gptq+had_g_e2m1_32_e8m0ocp	g_e2m1_16_e4m3	-0.0113	-0.0155	-0.0067
+mmlu	MXFP4 GPTQ + Hadamard vs Part 1 NVFP4-like RTN	ptq_gptq+had_g_e2m1_32_e8m0ocp	g_e2m1_16_e4m3	-1.92	-3.36	-0.52
+mmlu	int4 g128: AWQ vs QAT re-quantized (RTN)	ptq_awq_g_int4a_128_bf16	g_int4a_128_bf16	+1.64	+0.20	+3.08

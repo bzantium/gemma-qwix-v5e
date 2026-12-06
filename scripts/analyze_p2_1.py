@@ -1,6 +1,6 @@
 """P2-1 tables: RTN vs GPTQ vs AWQ for int4 g128 asym and MXFP4, from one P2-1 run.
 
-  python scripts/analyze_p2_1.py results/raw/v5e-p2-1-2026-12-06 results/p2
+  python scripts/analyze_p2_1.py results/raw/v5e-p2-4-2026-12-06 results/p2
 
 Writes p2_1_rows.tsv (KL on all 64 windows, KL on score windows 16-63 with a window bootstrap
 95% interval, NLL, MMLU-Pro, letter KL, agreement) and p2_1_mmlu_pairs.tsv (paired differences on

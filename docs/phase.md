@@ -12,8 +12,8 @@
 - [-] exp-review-2 (optional): round 2 ran and was reviewed | evidence: skipped: E5 left one open body gap (P5-1), which closes on the queued h6rot line either way by a rule fixed in journal Round 26; no other high or medium body gap is open
 - [x] draft-review-1: Phase 3 draft written and reviewed, round 1 | evidence: docs/reviews/D6/
 - [x] draft-review-2 (optional): draft review, round 2 | evidence: docs/reviews/D7/
-- [ ] cover-loop: fresh readers on the rendered page, cover included | evidence: docs/reviews/F<n>/
-- [ ] repo-review: Phase 4 repo review, fix mode | evidence: docs/reviews/R<n>/
+- [x] cover-loop: fresh readers on the rendered page, cover included | evidence: docs/reviews/F2/, docs/reviews/F3/, docs/reviews/F4/
+- [x] repo-review: Phase 4 repo review, fix mode | evidence: docs/reviews/R1/
 - [ ] blog-pr: preview checked, blog PR open, not merged | evidence: <PR URL>, preview <URL or folder>
 - [ ] gate-b: Gate B report sent | evidence: docs/journal.md Gate B <YYYY-MM-DD>
 - [ ] repo-public (optional, owner): the owner approved going public | evidence: docs/brief.md going public <YYYY-MM-DD>

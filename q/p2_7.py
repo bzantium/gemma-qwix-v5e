@@ -94,7 +94,8 @@ def ref_main():
         return scale * (torch.clamp(torch.round(x / scale) + zero, 0, 15) - zero)
 
     def gptq_ref(W, H, matched, blocksize=128, groupsize=128, percdamp=0.01):
-        """fasterquant of the GPTQ reference (W: (rows, columns) = (out, in))."""
+        """fasterquant of the GPTQ reference (W: (rows, columns) = (out, in)).
+        Ported from IST-DASLab/gptq (Apache-2.0), gptq.py GPTQ.fasterquant, for a parity check only."""
         W = W.clone().float(); H = H.clone().float()
         cols = W.shape[1]
         dead = torch.diag(H) == 0
@@ -121,7 +122,8 @@ def ref_main():
         return Q
 
     def pseudo_quantize(w, matched, g=128):
-        """llm-awq pseudo_quantize_tensor, zero point, group 128 (w: (out, in))."""
+        """llm-awq pseudo_quantize_tensor, zero point, group 128 (w: (out, in)).
+        Ported from mit-han-lab/llm-awq (MIT), awq/quantize/quantizer.py, for a parity check only."""
         shape = w.shape; w = w.reshape(-1, g)
         mx, mn = w.amax(1, keepdim=True), w.amin(1, keepdim=True)
         s = (mx - mn).clamp(min=1e-5) / 15

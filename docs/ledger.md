@@ -92,3 +92,9 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | D7-6 | draft | scope | high | body | owner cut: Block-AP section out of the post, H8 to repo | owner | section, TL;DR, lessons, reading removed; README "what else was tried" | done |
 | D7-7 | draft | text | medium | body | ending reopened Part 1's decode measurement | confirmed | ending cites Part 1 timing, asks kernel and online-rotation cost | done |
 | D7-8 | draft | text | low | body | MMLU resolution clause scope; "every rotated layer" overstated | confirmed | scoped | done |
+| R1-1 | repo | provenance | high | repo | stale Part 2 TSVs after the Block-AP file move | confirmed (regenerated) | regenerated; freshness test | done |
+| R1-2 | repo | reproduce | high | repo | Part 2 Reproduce: second queue, QAT commands, mkdir missing | confirmed | README fixed | done |
+| R1-3 | repo | provenance | high | repo | D7 pairs not scripted | confirmed | analyze_p2_extra.py, p2_4_extra.tsv | done |
+| R1-4 | repo | publish | high | repo | home path and private name in history (70eac7d, 966ba1d) | confirmed | added to scheduled scrub | open (scrub) |
+| R1-5 | repo | readme | medium | repo | no Part 2 link, headline, figure; references; license year; template results/README | confirmed | fixed | done |
+| R1-6 | repo | code | medium | repo | leftovers, JAX tests error without JAX, no pipeline test | confirmed | scripts/session/, conftest skip, freshness test | done |
