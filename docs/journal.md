@@ -707,3 +707,13 @@ parameters restored to bf16.
   small spread switches the objective to memory (fit the 12B in v5e-1's 16 GB HBM, maximize
   context length or batch under the KL budget), same comparison structure. No action until Part 2
   is done.
+- **Run 4 ended early (09:49):** the server reads the queue into a list and stops at STOP, so the
+  lines I inserted before STOP while it ran (MXFP4 story lines, GPTQ + Hadamard MMLU, the +had
+  Block-AP line) were never read; run 3 had no STOP when lines were added, so it did not show.
+  Fixed: `q/serve.py` takes one line at a time and re-reads the file. The GPTQ Block-AP line failed
+  at its first training step with a TPU program OOM (2.8 GB needed, 2.0 GB free): the bf16 input
+  stream and the teacher outputs (2 GB each) sat in HBM next to the student stream. Fixed: both
+  live on the host as numpy and one 2,048-token window goes to the device per step; the best
+  parameters are copied to the host. Run 5 queue: MXFP4 story lines, GPTQ + Hadamard MMLU, the
+  +had Block-AP line (H8 primary), then the GPTQ Block-AP line (secondary). P2-7 runs while no
+  12B server is up.

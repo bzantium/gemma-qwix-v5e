@@ -199,7 +199,7 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
     if opt["bap"]:
         assert parse(fmt)[0] == "int4a", fmt
         from q import blockap
-        xs_fp = list(xs)   # bf16 stream for the Block-AP teacher
+        xs_fp = [np.asarray(x) for x in xs]   # bf16 stream for the Block-AP teacher, on the host (HBM)
         c["bap_stats"] = []
     store, t0 = [], time.time()
     if store_dir and store_dir != "pack4":
@@ -210,7 +210,7 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
         st_dev = jax.device_put(st, dev)
         if opt["bap"]:
             fn_fp = layer_fn(c, i, gdef, st_dev)
-            ys_fp = [fn_fp(st_dev, x, pos, am) for x in xs_fp]
+            ys_fp = [np.asarray(fn_fp(st_dev, jax.device_put(x, dev), pos, am)) for x in xs_fp]
         acc = None
         for x in xs:
             _, s = run(i, st_dev, x, pos, am, vd)

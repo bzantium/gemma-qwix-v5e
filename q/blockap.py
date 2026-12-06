@@ -105,7 +105,8 @@ def _fns(c, i, gdef, st, b, hs):
 
 def train_layer(c, i, gdef, st_dev, new, xs_q, ys_fp, b, log=print, hs=None):
     """new: {path: (out (K, N) f32 on the grid, S, None)} from the PTQ step; xs_q: student inputs,
-    ys_fp: teacher outputs, lists of (chunk, T, D) bf16 arrays; hs: {path: Hadamard block} for +had
+    ys_fp: teacher outputs (host numpy is fine: one window goes to the device per step), lists of
+    (chunk, T, D) bf16 arrays; hs: {path: Hadamard block} for +had
     tensors (W lives in the rotated space). Returns (new, stats)."""
     hs = {k: h for k, h in (hs or {}).items() if h}
     t0 = time.time()
@@ -123,7 +124,7 @@ def train_layer(c, i, gdef, st_dev, new, xs_q, ys_fp, b, log=print, hs=None):
     get = lambda L, j, r: L[j][r:r + 1]
     held = lambda p: float(np.mean([float(ev(p, fixed, st_dev, get(xs_q, j, r), get(ys_fp, j, r), pos, am))
                                     for j, r in hold]))
-    best_l = l0 = held(params); best = params; bad = 0; hist = [l0]; steps = 0
+    best_l = l0 = held(params); best = None; bad = 0; hist = [l0]; steps = 0   # None: the PTQ start
     rng = np.random.default_rng(i)
     half = max(1, len(train) // 2)
     stop = False
@@ -138,17 +139,21 @@ def train_layer(c, i, gdef, st_dev, new, xs_q, ys_fp, b, log=print, hs=None):
                 steps += 1
             l = held(params); hist.append(l)
             if l < best_l * (1 - MIN_REL):
-                best_l, best, bad = l, params, 0
+                best_l, best, bad = l, jax.device_get(params), 0   # best copy on the host (HBM)
             else:
                 bad += 1
                 if l < best_l:
-                    best_l, best = l, params
+                    best_l, best = l, jax.device_get(params)
                 if bad >= PATIENCE:
                     stop = True; break
         if stop:
             break
     out = {}
+    if best is None:
+        best = {k: (o.astype(jnp.float32), S.astype(jnp.float32)) for k, (o, S, _) in new.items()}
+    del params, ost
     for k, (W, S) in best.items():
+        W, S = jnp.asarray(W), jnp.asarray(S)
         q, S16 = finalize(W, S, fixed[k], b)
         out[k] = (q, S16, None)
     stats = dict(layer=i, held_start=l0, held_best=best_l, rel=best_l / l0, checks=len(hist) - 1, steps=steps,

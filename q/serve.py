@@ -131,10 +131,10 @@ def queue_names():
         new = [l for l in lines if l and not l.startswith("#") and l not in done]
         if not new:
             time.sleep(10); continue
-        for n in new:
-            if n == "STOP":
-                return
-            done.add(n); yield n
+        n = new[0]   # one line at a time, re-reading the file: lines inserted before STOP while running count
+        if n == "STOP":
+            return
+        done.add(n); yield n
 
 for line in queue_names():
     m = os.path.getmtime(core.__file__)

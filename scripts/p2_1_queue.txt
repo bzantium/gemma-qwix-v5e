@@ -16,9 +16,11 @@ ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp | mmlu
 # MXFP4 story rule (journal Round 23)
 ptq:gptq+had:g:e2m1/32/e8m0ocp | kl,mmlu
 ptq:gptq+orow0.01:g:e2m1/32/e8m0ocp | kl
-# P2-5 (H8): Block-AP on the GPTQ int4 g128 row (journal Round 20)
-ptq:gptq+bap:g:int4a/128/bf16 | kl,mmlu
+# Run 5 (10:00): run 4 ended at STOP without reading lines inserted while it ran (fixed in q/serve.py),
+# and the GPTQ Block-AP line hit a TPU program OOM (teacher streams now on the host). H8 primary row first.
 # H8 start row by the 0-15 rule is GPTQ + Hadamard (journal Round 22)
 ptq:gptq+had:g:int4a/128/bf16 | mmlu
 ptq:gptq+had+bap:g:int4a/128/bf16 | kl,mmlu
+# P2-5 (H8): Block-AP on the GPTQ int4 g128 row (journal Round 20), secondary
+ptq:gptq+bap:g:int4a/128/bf16 | kl,mmlu
 STOP
