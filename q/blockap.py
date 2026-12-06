@@ -125,6 +125,7 @@ def train_layer(c, i, gdef, st_dev, new, xs_q, ys_fp, b, log=print, hs=None):
     held = lambda p: float(np.mean([float(ev(p, fixed, st_dev, get(xs_q, j, r), get(ys_fp, j, r), pos, am))
                                     for j, r in hold]))
     best_l = l0 = held(params); best = None; bad = 0; hist = [l0]; steps = 0   # None: the PTQ start
+    tr = []   # mean training loss per half epoch (does the student fit its own windows at all?)
     rng = np.random.default_rng(i)
     half = max(1, len(train) // 2)
     stop = False
@@ -133,10 +134,12 @@ def train_layer(c, i, gdef, st_dev, new, xs_q, ys_fp, b, log=print, hs=None):
         for part in (perm[:half], perm[half:]):
             if len(part) == 0:
                 continue
+            acc = []
             for o in part:
                 j, r = train[o]
-                params, ost, _ = step(params, ost, fixed, st_dev, get(xs_q, j, r), get(ys_fp, j, r), pos, am)
-                steps += 1
+                params, ost, lo = step(params, ost, fixed, st_dev, get(xs_q, j, r), get(ys_fp, j, r), pos, am)
+                acc.append(lo); steps += 1
+            tr.append(float(np.mean([float(v) for v in acc])))
             l = held(params); hist.append(l)
             if l < best_l * (1 - MIN_REL):
                 best_l, best, bad = l, jax.device_get(params), 0   # best copy on the host (HBM)
@@ -157,7 +160,9 @@ def train_layer(c, i, gdef, st_dev, new, xs_q, ys_fp, b, log=print, hs=None):
         q, S16 = finalize(W, S, fixed[k], b)
         out[k] = (q, S16, None)
     stats = dict(layer=i, held_start=l0, held_best=best_l, rel=best_l / l0, checks=len(hist) - 1, steps=steps,
+                 held=[round(h, 6) for h in hist], train=[round(t, 6) for t in tr],
                  s=round(time.time() - t0, 1))
     if i % 8 == 0 or i == len(c["layer_defs"]) - 1:
-        log(f"bap layer {i} held {l0:.4g} -> {best_l:.4g} ({best_l / l0:.3f}) steps {steps} {stats['s']}s")
+        log(f"bap layer {i} held {l0:.4g} -> {best_l:.4g} ({best_l / l0:.3f}) checks {[round(h, 4) for h in hist]} "
+            f"train {[round(t, 4) for t in tr]} steps {steps} {stats['s']}s")
     return out, stats

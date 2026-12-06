@@ -3,7 +3,7 @@
 - skill: research-post
 - rounds: P E D R
 - cycle: Part 2
-- post-branch: <blog branch, written before the branch is created>
+- post-branch: post/gemma4-4bit-outliers-rotation
 - github: <owner/name of the companion repo, once pushed>
 
 - [x] plan-review: Phase 1 plan review | evidence: docs/reviews/P4/
