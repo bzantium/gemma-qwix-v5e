@@ -214,7 +214,11 @@ def hadamard(h):
 def rot_k(W, h):
     """Block-diagonal Hadamard on the input axis of W (K, N): blockdiag(H_h) @ W. Its own inverse."""
     K, N = W.shape
-    return jnp.einsum("ij,bjn->bin", hadamard(h), W.reshape(K // h, h, N)).reshape(K, N)
+    # HIGHEST: on the TPU the default f32 einsum runs in bf16 passes, which left the rotated
+    # Hessian indefinite (GPTQ + Hadamard came out NaN on the 12B, 2026-12-06) and added bf16
+    # rounding to every rotated weight.
+    return jnp.einsum("ij,bjn->bin", hadamard(h), W.reshape(K // h, h, N).astype(jnp.float32),
+                      precision=jax.lax.Precision.HIGHEST).reshape(K, N)
 
 
 def half_codes(out, S, b):

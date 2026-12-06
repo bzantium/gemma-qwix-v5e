@@ -55,3 +55,11 @@ ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:e2m1/32/e8m0ocp |kl
 ptq:rtn+orow0.005:g:e2m1/32/e8m0ocp |kl
 ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp |kl
 ptq:rtn+orow0.02:g:e2m1/32/e8m0ocp |kl
+# 05:07 full-precision f32 matmuls in ptq builds (rotation, Hessians, GPTQ/AWQ): rerun the rows built before.
+# Extra spaces before the task list only make the queue lines distinct; results overwrite the old files (old ones are in the repo raw dir).
+ptq:rtn+had: |  kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum: |  kl
+ptq:rtn+had:g:e2m1/32/e8m0ocp |  kl
+ptq:gptq+had: |  kl
+ptq:gptq:g:e2m1/32/e8m0ocp | kl,mmlu
+ptq:awq:g:e2m1/32/e8m0ocp | kl,mmlu

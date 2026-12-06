@@ -165,6 +165,14 @@ def apply_layer(st_dev, lay, b):
 
 
 def build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None):
+    """Runs _build with f32 matmuls at full precision (capture Hessians, GPTQ updates, AWQ losses,
+    rotations). On the TPU the default f32 matmul uses bf16 passes; the bf16 model forward is not
+    affected. The P2-1 GPTQ/AWQ rows before 2026-12-06 05:05 UTC ran at the default precision."""
+    with jax.default_matmul_precision("highest"):
+        return _build(c, method, fmt, chunk, log, store_dir, fallback_dir)
+
+
+def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None):
     """With store_dir, the int8 codes go to .npy files there and are memory-mapped back, so the
     host keeps about 12 GB less in anonymous memory (the in-RAM store plus GPTQ temporaries got the
     server OOM-killed on a 47 GB host, 2026-12-06). Page cache is reclaimable, but reading the codes
