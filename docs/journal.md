@@ -440,3 +440,7 @@ Dial and tile positions were measured by hand on each plate.
   arrays 0: the growth was freed-but-unreturned heap, not a leak.
 - 03:37 the app stopped this agent (not the owner); runtime and server kept running, keepalive and
   mirror re-armed at 03:38.
+- **AWQ int4 g128 (run 2, 03:47):** KL 0.0932 (GPTQ 0.0816, RTN 0.1735), NLL 1.610, MMLU-Pro
+  55.60 (GPTQ 55.04; difference within noise until the paired test), letter KL 0.521, agreement
+  0.773. Build 287 s. RssAnon after the line 29.2 GB, flat. Eval stream 526 s (disk-backed codes;
+  P2-5/H7 store lines should pack codes to 4 bits in RAM instead, about 6 GB).
