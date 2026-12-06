@@ -91,7 +91,7 @@ if __name__ == "__main__":
                        alt=f"Decode time per token at batch 1 for Gemma 4 12B on one TPU v5e: int4 group 128 through XLA "
                            f"{d['int4 group 128, XLA']:.2f} ms ({d['int8 per channel, XLA'] / d['int4 group 128, XLA']:.2f}x int8), int8 per channel {d['int8 per channel, XLA']:.2f} ms, "
                            f"int4 group 128 through the Pallas kernel {d['int4 group 128, Pallas kernel']:.2f} ms ({d['int8 per channel, XLA'] / d['int4 group 128, Pallas kernel']:.2f}x int8, "
-                           f"about the ratio of the bytes each reads), and {d['same + online rotation']:.2f} ms with Part 2's online rotation.")
+                           f"about the ratio of the bytes each reads), and {d['same + online rotation']:.2f} ms with the online rotation.")
     print(r.picture(OUT + "/"))
     r = pk.render_both(unpack, "p3_unpack", OUT,
                        alt="A 32-bit word holds eight 4-bit codes, four in each 16-bit half. Masking the low 4 bits of each half "

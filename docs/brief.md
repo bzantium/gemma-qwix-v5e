@@ -50,7 +50,7 @@ everything else is a quality-only simulation, said so in the text.
 | 1 | number formats as design variables (RTN only; int8 as reference) | which design choices of a 4-bit format (block size, scale format, element format) buy quality per effective bit on Gemma 4 12B, what does v5e actually run, and what format would the data argue for in new hardware? | a block x scale x element sweep with scale overhead counted, the quality vs effective-bits frontier with the named formats placed on it, and a per-layer-type sensitivity check | none |
 | 2 | Gemma-specific failure and fix (GPTQ/AWQ/QAT baselines live here) | which Gemma 4 parts break at 4 bits (QK-norm, k=v global layers, sliding vs global, embeddings, down_proj outliers), and does a fix aimed at that cause beat GPTQ/AWQ? | the diagnosis and a targeted fix; then block-wise learned scales/clipping (OmniQuant / EfficientQAT Block-AP style) and LoRA recovery on a frozen int4 base, against Google's QAT int4 | light, block by block / LoRA |
 | 3 | what int4 buys at decode on v5e (Pallas kernel), revised 2026-12-06 (owner) | what does int4 actually buy on a v5e for Gemma 4 12B decode, in speed and memory, and how much of it does Part 2's best recipe (online Hadamard rotation + GPTQ, int4 g128 asym) give back? No vLLM (owner, 2026-12-06). See "Part 3 (Gate A, 2026-12-06)" below | an optimization journey: XLA baseline, a fused Pallas kernel step by step, the rotation's cost, whole-model tokens/s and HBM; the per-shape latency table Part 4 uses | none |
-| 4 | agent search | under a KL budget, does an LLM agent proposing per-layer format/bits/method minimize measured v5e decode latency (Part 3's per-shape latency table) better than greedy sensitivity, ILP and random search at equal eval count? | the search setup and the equal-budget comparison | none |
+| 4 | (dropped 2026-12-07, owner: series ends at Part 3; parked in notes.md) agent search | under a KL budget, does an LLM agent proposing per-layer format/bits/method minimize measured v5e decode latency (Part 3's per-shape latency table) better than greedy sensitivity, ILP and random search at equal eval count? | the search setup and the equal-budget comparison | none |
 
 Order 1 -> 2 -> 3 -> 4: each part's levers feed the next (formats -> fixes -> the fast path for the
 chosen format -> the agent's action space).
@@ -228,6 +228,12 @@ This section wins over older text above where they differ.
   differ, mostly by bytes (g32 is the exception). What Part 4 does instead (end-to-end latency per
   candidate, or the bytes axis) is the owner's call through the coordinator; not decided here.
   The Part 3 post uses full-model numbers for every speed claim.
+- **Series ends at Part 3 (2026-12-07, owner, verbatim "진행" on the coordinator's plan after reading
+  Parts 1-3 side by side).** No Part 4; the agent-search part moves to notes.md (parked). The Part 3
+  post closes the story with a backward-looking paragraph tying the three posts through the scale,
+  with no promise of more posts and no announced end ("no fixed part count" in the series arc stays
+  true). Part 3 revision asked at the same time: Part 2 references cut to 3-4, earlier posts named one
+  way ("the first post" / "the previous post"), TL;DR to 3 bullets, no new runs.
 - **Part 4** objective: minimize measured v5e decode latency (from Part 3's per-shape latency
   table, see the Part 4 gate above) under a KL budget, not bytes; served as JAX, no vLLM. Before planning it, write down why an agent could beat ILP
   here: KL interactions across layers are not additive, which an ILP over per-layer costs assumes.

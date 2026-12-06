@@ -16,7 +16,13 @@ Interesting questions that don't serve this post's promise. One entry each:
 
 ## Parked threads
 
-### Agent loop for per-layer mixed precision under a quality budget (un-parked 2026-12-05: now Part 4)
+### Agent loop for per-layer mixed precision under a quality budget (un-parked 2026-12-05 as Part 4; parked again 2026-12-07, owner ended the series at Part 3)
+
+- **Part 4 as planned (brief.md):** under a KL budget, does an LLM agent proposing per-layer
+  format/bits/method minimize measured v5e decode latency better than greedy sensitivity, ILP and
+  random search at equal eval count? Its gate failed on additivity (per-shape sums predict 1.10x or
+  1.51x, the full model runs 1.68x), so the objective would need end-to-end latency per candidate
+  or the bytes axis.
 
 - **Seen so far:** nothing yet.
 - **Next experiment:** an agent proposes per-layer int4/int8 maps, scored by KL on 16 windows,
