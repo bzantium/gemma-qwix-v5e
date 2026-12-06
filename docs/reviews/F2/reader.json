@@ -1,0 +1,26 @@
+{
+ "point_is_promise": true,
+ "cover_carries_point": true,
+ "reads_straight_through": false,
+ "remembered_point": "If you quantize Gemma 4 with GPTQ into int4 group 128 or MXFP4, rotate first. A few input channels carry activations tens to thousands of times the median; rotation spreads them so GPTQ's error compensation can absorb them. Rotation alone barely helps int4 and makes MXFP4 worse. Without GPTQ, keep the loudest 0.5% of input channels' rows exact.",
+ "lost_at": [
+  "KL used in the opening before it is defined",
+  "TL;DR dense with numbers",
+  "'16 windows pick any setting, 48 others score it' needs a reread",
+  "Gemma 4 kv naming needs architecture knowledge",
+  "rotation setting dropped mid-sentence",
+  "paragraph after the stacked tables piles up side comparisons; unclear what MMLU-Pro supports",
+  "AWQ tops int4 MMLU-Pro but the advice is rotate",
+  "k/v vs down_proj tension",
+  "rotation alone raises local error yet int4 KL falls"
+ ],
+ "skimmed_at": "after the stacked tables and after the scatter plot (32-wide rotation, BRQ); picks up at 'My reading of these numbers'",
+ "checks": [
+  "F1 partly fails: KL not set up in the opening",
+  "F2 mostly yes; TPU angle thin",
+  "F3 order fine; NaN and memory walls buried",
+  "F4 'Diagnose before picking the fix' slogan-like; rotate bullet omits MMLU noise; QAT own grid omitted in contribution line",
+  "F5 leave window split, caveats, citations, bits arithmetic, diagram, reading list",
+  "F6 pass"
+ ]
+}
