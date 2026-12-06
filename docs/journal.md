@@ -1229,3 +1229,15 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
   Recipe named by what it is; table row "kernel + online rotation"; closing paragraph ties the three
   posts through the scale, backward only.
 - Fresh reader F12 on the rendered page: reads straight through; three fixes (F12-1..3).
+
+## Round 51: P3-8, gmm_v2 vs the kernel (2026-12-07, repo only)
+
+- Owner-approved ("진행") whole-model comparison against tokamax gmm_v2 as tpu-inference PR #4056
+  routes v5e int4 g128 W4A16. Kinds gmm (as served, symmetric) and gmmz (our asym codes plus the
+  zero-point term) in q/decode.py; per-shape check p3_8_gmm_check.py; run script results/probe/p3_8/.
+- Runtime gqv5e-p38a (v5e-1, us-west4), created about 20:57 UTC, shared per the coordinator: P3-8 ran
+  first (20:57 to 21:37), then handed to the qwix precision probe agent, which deletes it. About 3.3
+  units (assumed 5/h). Part 3 total about 14.7 of 30.
+- Batch 1 / 8 ms per token: int8pc 20.65 / 24.58, k128 12.34 / 16.77, gmm 17.70 / 21.32, gmmz
+  18.09 / 21.65. Host RAM fell to 1-2 GiB available by the fourth kind (p3_1_decode holds each
+  model copy until gc); finished, results pulled before the last row as a precaution.

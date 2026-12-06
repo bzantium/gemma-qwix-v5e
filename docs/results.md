@@ -505,3 +505,38 @@ Batch 1; `p3_7_summary.txt` has batch 8 too (scan 1.13, unrolled 1.35, full mode
 Both harnesses carry a per-op floor of 0.02 to 0.04 ms (`noop`) that the model's fused step does
 not pay; subtracting it does not fix the ranking either. Part 4 gate (2), additivity within 15%,
 fails (brief). Speed claims in the post come from the whole model only.
+
+## P3-8. tokamax gmm_v2 against the kernel, whole model (`results/raw/v5e-p3-8-2026-12-06/`)
+
+Repo only, not in the post (owner, 2026-12-07). gmm_v2 is the path tpu-inference PR #4056 (head
+35cfa6f, opened 2026-11-28) routes v5e int4 group-128 W4A16 to: `sharded_quantized_matmul` ->
+tokamax `gmm_v2` (tokamax 0.0.18.dev20261116, the PR's pin; wheel sha256 00bf31bf...) with a
+`[G, 1, N]` scale, `maybe_quantize_lhs=False` and its `_safe_calculate_tiling`; group 128 equals
+v5e's MXU width, so the scale is applied after each block's matmul. Called directly on one chip
+(`q/decode.py` `_gmm`, no shard_map). Same harness and protocol as P3-1 (`p3_1_decode.py`: batch 1
+and 8, 256-token prompt, 128 greedy tokens, cache 512, median of 3 after a warm-up), jax 0.11.2 for
+every row, one process, runtime gqv5e-p38a (2026-12-06).
+
+| kind | what | batch 1, ms/token | batch 8, ms/token | HBM after load, GiB | linear weights, GiB |
+|---|---|---:|---:|---:|---:|
+| int8pc | int8 per channel, XLA | 20.65 | 24.58 | 12.04 | 10.16 |
+| k128 | our w4mm kernel, int4 g128 asym (8-bit zero point) | 12.34 | 16.77 | 7.21 | 5.31 |
+| gmm | gmm_v2 as tpu-inference serves it: int4 g128 symmetric, bf16 scale | 17.70 | 21.32 | 7.13 | 5.23 |
+| gmmz | gmm_v2 on k128's exact asym codes + zero-point term in XLA | 18.09 | 21.65 | 7.30 | 5.39 |
+
+Run-to-run spread under 0.04% in every row. int8pc and k128 reproduce P3-1 (20.66 / 24.60 and
+12.31 / 16.75). Against int8: k128 1.67x / 1.47x, gmm 1.17x / 1.15x, gmmz 1.14x / 1.14x. gmm_v2
+takes 1.43x the kernel's time per token at batch 1 (1.27x at batch 8) while reading slightly fewer
+bytes (no zero point).
+
+- Layout: gmm_v2 takes int4 `[K, N]` and a scale `[1, G, 1, N]`; symmetric only (tpu-inference
+  passes `zero_point=None` and rejects asymmetric checkpoints). For gmmz the codes become `q - 8`
+  (int4) and the zero point moves into one bf16 matrix `s * (z - 8)` `[G, N]`, applied as
+  `blocksum(x) @ that` after the kernel: one-time conversion at load, and per step 2 bytes per block
+  instead of k128's 1 plus one small XLA matmul (gmmz minus gmm: +0.39 ms at batch 1).
+- Correctness (`p3_8_check.jsonl`, random weights, the 7 linear shapes, batch 1 and 8): relative L2
+  error against the f32 reference of the same codes at most 0.0017 (k128), 0.0017 (gmm, against its
+  symmetric codes), 0.0026 (gmmz; bf16 output rounded before the zero-point subtraction), 0.0090
+  (g128x); gmmz vs g128x at most 0.0093.
+- Units: runtime up 20:57 to 21:37 UTC for P3-8 (bootstrap and 12B download included), about 3.3
+  units at an assumed 5 units/h; then handed to another agent's probe, which deletes it.
