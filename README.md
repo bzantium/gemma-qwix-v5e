@@ -90,7 +90,7 @@ Queue lines are `ptq:<method>:<config> | tasks` (`q/ptq.py`: methods `rtn`, `gpt
 | Reference checks (HF parity, thought block) | `results/probe/p8_hf_ref.py`, `results/probe/p9_hf_generate.py` | `results/raw/v5e-t0b-2026-12-05/` |
 | Part 2: baselines, where and why, fixes, stacks (`p2_1`, `p2_2`, `p2_4`) | `q/ptq.py`, `q/gptq_awq.py`, `q/calib.py`, `scripts/analyze_p2_1.py`, `_p2_1_qat.py`, `_p2_2.py`, `_p2_4.py`, `_p2_8.py` | `results/raw/v5e-p2-1-2026-12-06/`, `results/raw/v5e-p2-1-qat-2026-12-06/`, `results/raw/v5e-p2-4-2026-12-06/`, `results/p2/*.tsv` |
 | Part 2: why the rotation needs GPTQ (per tensor) | `q/h6rot.py`, `scripts/analyze_p2_h6rot.py` | `results/raw/v5e-p2-4-2026-12-06/h6rot/` |
-| Part 2: Block-AP on top | `q/blockap.py`, `scripts/analyze_p2_5.py`, `tests/test_blockap_consistency.py` | `results/raw/v5e-p2-4-2026-12-06/{kl,mmlu,bapdiag}/` |
+| Part 2, what else was tried (not in the post): Block-AP on top, which raised KL at both learning rates (results P2-5) | `q/blockap.py`, `scripts/analyze_p2_5.py`, `tests/test_blockap_consistency.py` | `results/raw/v5e-p2-4-2026-12-06/{kl,mmlu,bapdiag}/` |
 | Part 2: figures and cover | `analysis/plots_p2.py`; cover `analysis/cover_ai_p2.py` (Gemini image plates, costs in `docs/figures/cover/ai/ledger-p2.jsonl`), `analysis/cover_ai_p2_composite.py` (meters and fill drawn in code) | `docs/figures/` |
 | Cover | `analysis/cover_ai.py` (AI-generated still life, Gemini image model; costs in `docs/figures/cover/ai/ledger.jsonl`), `analysis/cover_ai_composite.py` (dials and tiles drawn in code); earlier drawn candidates in `analysis/cover*.py` | `docs/figures/cover/` |
 

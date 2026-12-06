@@ -332,6 +332,8 @@ above (Parts table, eval suite, P2-* plan row), this section wins.
     If the QAT row is no better than the best PTQ row, H8 is restated against the bf16 gap and the
     post says QAT did not transfer to group-128 scales. Note: training on KL to the teacher
     optimizes the scoring metric, so MMLU-Pro is the check that it generalized.
+    Placement 2026-12-06: H8 moved to `repo` (owner cut, off the main line). Result in
+    results.md P2-5; the post has no training section.
 - **Equal bytes:** every comparison is at the same effective bits as the format it fixes (int4
   g128 asym 4.156 with its 4-bit zero point, MXFP4 4.25); a fix that adds bytes (keep-k, outlier
   exceptions) pays for them by the same bytes taken elsewhere or is reported at its true bits on
