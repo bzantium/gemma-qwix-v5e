@@ -56,13 +56,14 @@ skipping configs already done, so it can be restarted. Config names are `g:<elem
 ### Part 2: outliers, GPTQ and rotation
 
 Post: [A Few Loud Channels: Why Rotation Alone Isn't Enough for 4-bit Gemma 4](https://bzantium.github.io/posts/gemma4-4bit-outliers-rotation/).
-Headline: a block Hadamard rotation plus GPTQ has the lowest KL at the format's own bits in both
-coarse formats, while rotation alone barely helps int4 group 128 and hurts MXFP4.
+Headline: a block Hadamard rotation plus GPTQ keeps the model closest to bf16 (lowest KL) at the
+format's own bits in both coarse formats, while rotation alone barely helps int4 group 128 and
+hurts MXFP4; on MMLU-Pro the 4-bit fixes are within noise of each other.
 
 | int4 group 128 asym (4.156 bits) | KL | MMLU-Pro |
 |---|---:|---:|
 | RTN | 0.181 | 51.92 |
-| GPTQ | 0.087 | 55.20 |
+| GPTQ | 0.087 | 55.16 |
 | AWQ | 0.098 | 56.72 |
 | GPTQ + Hadamard | 0.046 | 56.40 |
 
