@@ -90,7 +90,7 @@ def _kernel(x_ref, w_ref, s_ref, zs_ref, o_ref, acc_ref, *, carrier, tk, tn, nk)
 def w4_matmul(x, w, s, zs, *, carrier="i32n", tk=512, tn=1024, interpret=False):
     """x (M, K) bf16; w carrier; s, zs (K/128, N) bf16. Returns (M, N) bf16."""
     M, K = x.shape
-    N = s.shape[1]
+    N = s.shape[-1]
     Mp = max(8, -(-M // 8) * 8)
     xp = jnp.pad(x, ((0, Mp - M), (0, 0)))
     nk = K // tk
@@ -192,7 +192,7 @@ def _tiles(w_ref, conv, tk, tn):
     return out
 
 
-def _kernel2(x_ref, w_ref, s_ref, zs_ref, o_ref, acc_ref, xs_ref, *, conv, b, tk, tn, nk):
+def _kernel2(x_ref, w_ref, s_ref, zs_ref, o_ref, acc_ref, xs_ref, *, conv, b, tk, tn, nk, probe=""):
     k = pl.program_id(1)
 
     @pl.when(k == 0)
@@ -202,7 +202,23 @@ def _kernel2(x_ref, w_ref, s_ref, zs_ref, o_ref, acc_ref, xs_ref, *, conv, b, tk
 
     x = x_ref[...]
     off = MAGIC_OFF if conv == "magic" else 0.0
-    for r0, c0, q in _tiles(w_ref, conv, tk, tn):
+    if probe == "unpack":   # diagnostic: unpack only, no dot (sum the tiles so nothing is dead code)
+        for r0, c0, q in _tiles(w_ref, conv, tk, tn):
+            acc_ref[:, c0:c0 + q.shape[1]] += q[:8].astype(jnp.float32)
+    elif probe == "dot":    # diagnostic: dots on a constant bf16 tile, weights read but not unpacked
+        q = jnp.full((tk // 2, tn // 2), 1.0, jnp.bfloat16) + w_ref[0:1, :].astype(jnp.bfloat16)[:, :1]
+        for h in range(2):
+            for g in range(2):
+                acc_ref[:, g * tn // 2:(g + 1) * tn // 2] += jnp.dot(x[:, h * tk // 2:(h + 1) * tk // 2], q,
+                                                                   preferred_element_type=jnp.float32)
+    elif probe in ("dotT", "fullT"):   # diagnostic: weight tile as the streamed (LHS) operand: y^T = W^T x^T
+        tiles = ([(h * tk // 2, g * tn // 2, jnp.full((tk // 2, tn // 2), 1.0, jnp.bfloat16)) for h in range(2) for g in range(2)]
+                 if probe == "dotT" else _tiles(w_ref, conv, tk, tn))
+        for r0, c0, q in tiles:
+            rows, cols = q.shape
+            yT = jax.lax.dot_general(q, x[:, r0:r0 + rows], (((0,), (1,)), ((), ())), preferred_element_type=jnp.float32)
+            acc_ref[:, c0:c0 + cols] += yT.T
+    for r0, c0, q in ([] if probe else _tiles(w_ref, conv, tk, tn)):
         rows, cols = q.shape
         cs = slice(c0, c0 + cols)
         if b == 0:          # per channel: plain dot, scale at the end
@@ -237,25 +253,34 @@ def _kernel2(x_ref, w_ref, s_ref, zs_ref, o_ref, acc_ref, xs_ref, *, conv, b, tk
             o_ref[...] = acc_ref[...].astype(o_ref.dtype)
 
 
-def prepare2(q, s, z, b, conv, tk, tn):
+def prepare2(q, s, z, b, conv, tk, tn, s3=False):
     """Weights for w4mm: carrier, s, and zs = s * (z + off) for b >= 128 / per channel, or z + off
     for b = 32 (applied before the scale in VMEM)."""
     off = MAGIC_OFF if conv == "magic" else 0.0
     zf = z.astype(jnp.float32) + off
     zs = zf if (b and b < 128) else s.astype(jnp.float32) * zf
     w = q.astype(jnp.uint4) if conv == "f32" else pack_magic(q, tk, tn)
-    return w, s, zs.astype(jnp.float32)
+    zs = zs.astype(jnp.float32)
+    if s3 and b:   # scales as (K/tk, tk/b, N): one (tk/b, tn) block per grid step, any tk (P3-2 step b)
+        g = tk // b
+        s, zs = s.reshape(-1, g, s.shape[-1]), zs.reshape(-1, g, zs.shape[-1])
+    return w, s, zs
 
 
-@functools.partial(jax.jit, static_argnames=("b", "conv", "tk", "tn", "interpret"))
-def w4mm(x, w, s, zs, *, b=128, conv="magic", tk=1024, tn=1024, interpret=False):
+@functools.partial(jax.jit, static_argnames=("b", "conv", "tk", "tn", "interpret", "probe"))
+def w4mm(x, w, s, zs, *, b=128, conv="magic", tk=1024, tn=1024, interpret=False, probe=""):
     M, K = x.shape
-    N = s.shape[1]
+    N = s.shape[-1]
     Mp = max(8, -(-M // 8) * 8)
     xp = jnp.pad(x, ((0, Mp - M), (0, 0)))
     nk = K // tk
     assert K % tk == 0 and N % tn == 0, (K, tk, N, tn)
-    if b:
+    assert conv != "magic" or (tk // 2) % max(b, 8) == 0, ("magic tile halves must hold whole blocks", tk, b)
+    if b and s.ndim == 3:
+        g = tk // b
+        assert s.shape[1] == g, (s.shape, tk, b)
+        sspec = pl.BlockSpec((None, g, tn), lambda n, k: (k, 0, n))
+    elif b:
         g = tk // b
         assert g % 8 == 0 or tk == K, (K, tk, b)
         sspec = pl.BlockSpec((g, tn), lambda n, k: (k, n))
@@ -264,7 +289,7 @@ def w4mm(x, w, s, zs, *, b=128, conv="magic", tk=1024, tn=1024, interpret=False)
     wspec = (pl.BlockSpec((tk, tn), lambda n, k: (k, n)) if conv == "f32"
              else pl.BlockSpec((tk // 4, tn // 2), lambda n, k: (k, n)))
     out = pl.pallas_call(
-        functools.partial(_kernel2, conv=conv, b=b, tk=tk, tn=tn, nk=nk),
+        functools.partial(_kernel2, conv=conv, b=b, tk=tk, tn=tn, nk=nk, probe=probe),
         grid=(N // tn, nk),
         in_specs=[pl.BlockSpec((Mp, tk), lambda n, k: (0, k)), wspec, sspec, sspec],
         out_specs=pl.BlockSpec((Mp, tn), lambda n, k: (0, n)),

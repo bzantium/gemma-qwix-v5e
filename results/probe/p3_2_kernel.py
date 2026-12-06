@@ -3,7 +3,7 @@ each step its own activation, median of 3 runs x 20 calls, ms per weight).
 
   python results/probe/p3_2_kernel.py OUT STEP VARIANTS [SHAPES]
 
-VARIANTS: comma list of `b:conv:tk:tn` for q/w4kernel.py w4mm (b in 128/32/0, conv f32|magic, tk/tn 0 =
+VARIANTS: comma list of `b:conv:tk:tn[:s3]` (s3: scales stored per grid step, any tk) for q/w4kernel.py w4mm (b in 128/32/0, conv f32|magic, tk/tn 0 =
 q/decode.pick_tiles), or `v0` (P32's first cut, best tiles), plus baselines `noop`, `bf16`, `int8pc`,
 `int4pc` (XLA) and `had` (online rotation alone). Each row records STEP (the journey label), so the
 running chart reads from one JSONL. Every kernel row is checked against the float reference first.
@@ -79,17 +79,21 @@ for name, (K, N) in SHAPES.items():
                         ms, runs, _ = timed(lambda x, w, s, zs: w4_matmul(x, w, s, zs, carrier="i32n", tk=tk, tn=tn), (X, Wc, S, ZS))
                         if best is None or ms < best[0]: best = (ms, runs, tk, tn)
                     row(**base, variant=v, ms=best[0], runs=best[1], tk=best[2], tn=best[3]); continue
-                b, conv, tk, tn = v.split(":"); b, tk, tn = int(b), int(tk), int(tn)
+                parts = v.split(":"); s3 = "s3" in parts[4:]
+                probe = next((x for x in parts[4:] if x in ("unpack", "dot", "dotT", "fullT")), "")
+                b, conv, tk, tn = parts[:4]; b, tk, tn = int(b), int(tk), int(tn)
                 if not tk or not tn:
                     tk0, tn0 = pick_tiles(K, N, b, conv); tk, tn = tk or tk0, tn or tn0
                 qs = [quantize(wf[i], b, b == 32) for i in range(L)]
-                ws = [prepare2(q, s, z, b, conv, tk, tn) for q, s, z in qs]
+                ws = [prepare2(q, s, z, b, conv, tk, tn, s3=s3) for q, s, z in qs]
                 Wc, S, ZS = (jnp.stack([w[j] for w in ws]) for j in range(3))
-                y = w4mm(X[0], Wc[0], S[0], ZS[0], b=b, conv=conv, tk=tk, tn=tn).astype(jnp.float32)
-                y0 = ref(X[0], *qs[0], b)
-                err = float(jnp.linalg.norm(y - y0) / jnp.linalg.norm(y0))
-                ms, runs, _ = timed(lambda x, w, s, zs: w4mm(x, w, s, zs, b=b, conv=conv, tk=tk, tn=tn), (X, Wc, S, ZS))
-                nbytes = sum(a.size * a.dtype.itemsize for a in ws[0])
+                if probe: err = None
+                else:
+                  y = w4mm(X[0], Wc[0], S[0], ZS[0], b=b, conv=conv, tk=tk, tn=tn).astype(jnp.float32)
+                  y0 = ref(X[0], *qs[0], b)
+                  err = float(jnp.linalg.norm(y - y0) / jnp.linalg.norm(y0))
+                ms, runs, _ = timed(lambda x, w, s, zs: w4mm(x, w, s, zs, b=b, conv=conv, tk=tk, tn=tn, probe=probe), (X, Wc, S, ZS))
+                nbytes = sum(a.size * (0.5 if a.dtype == jnp.uint4 else a.dtype.itemsize) for a in ws[0])
                 row(**base, variant=v, b=b, conv=conv, tk=tk, tn=tn, ms=ms, runs=runs, rel_err=err, bytes=nbytes,
                     GBps=nbytes / ms / 1e6)
                 del Wc, S, ZS, ws, qs
