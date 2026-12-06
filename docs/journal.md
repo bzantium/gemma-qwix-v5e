@@ -330,3 +330,6 @@ Dial and tile positions were measured by hand on each plate.
   prefill and speculative decoding with the 12B assistant draft), approved in principle, with its
   own Gate A after Part 2 wraps; agent search moves to Part 4. Recorded in brief.md and plan.md.
   The QAT-to-NVFP4 transfer check is parked in notes.md.
+- Colab balance at the start of Part 2 compute (owner, relayed by the coordinator, 2026-12-06):
+  84.17 units available (our estimate was about 75). Part 2 cap stays 70 units; Part 3's cap is set
+  at its own Gate A from what remains. Part 2 accounting starts from 84.17.

@@ -60,6 +60,9 @@ Part 1 estimate about 7 h of TPU, well under the 18 h cap.
 | Part 4 (agent search) | 12 | 16 | about 80 |
 | series (without Part 3) | 43 | 56 | about 280 |
 
+Part 2 accounting starts from a Colab balance of 84.17 units (owner, 2026-12-06); the Part 2 cap
+stays 70. Part 3's cap is set at its Gate A from what remains.
+
 The unit price is not shown by the API; 5 units/h for a v5e-1 is an assumption. Gate A asks for
 the Part 1 cap now; Parts 2 and 3 get their own cap at a short Gate A refresh with Part 1's data.
 
