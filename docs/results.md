@@ -288,6 +288,30 @@ calibration Hessian (bf16 prefix), local error tr(D^T H D) on the KL pick window
 - Local error, not end-to-end KL; the end-to-end rows in P2-4 agree in sign (RTN + Hadamard worse
   or flat, GPTQ + Hadamard best).
 
+## P2-5. Block-AP on top of GPTQ + Hadamard (H8; `p2_5.tsv`, `p2_5_layers.tsv`)
+
+`python scripts/analyze_p2_5.py results/raw/v5e-p2-4-2026-12-06 results/p2`. Int4 g128 asym, layer by
+layer from the GPTQ + Hadamard weights and scales (W and block scales trained through the
+straight-through quantizer, Adam W 2e-5, S 1e-4, one window per step, C4 calibration windows, 1/8
+held out, patience 2, keep the start if held-out loss never improves).
+
+| row | eff bits | KL (16-63) [95%] | MMLU-Pro |
+|---|---|---|---|
+| GPTQ + Hadamard | 4.156 | 0.0457 [0.0400, 0.0521] | 56.40 |
+| GPTQ + Hadamard + Block-AP | 4.156 | 0.1542 [0.1370, 0.1769] | 54.60 |
+
+- Paired (+Block-AP minus start): KL +0.108 [+0.096, +0.126]; MMLU-Pro -1.80 [-3.24, -0.48] points.
+  **Block-AP makes the model worse**, outside both intervals.
+- 29 of 48 layers kept a trained copy: layers 0-19 kept the start except layer 14 (their held-out
+  loss rises at every check), layers 20-46 cut it by 2-32% (layer 46 0.678). The trained layers are
+  the ones whose block-output loss is in the hundreds (127 to 738, against 1 to 60 before layer 20).
+  Read (not measured further): the summed squared error of the residual-stream output is dominated
+  by the large-norm layers, and lowering it does not lower the chat KL.
+- Not a write-back bug: `tests/test_blockap_consistency.py` (zero learning rates store the start
+  codes and scales exactly; the served layer gives the trained student's loss).
+- `bapdiag` (layers 0-2, six learning-rate and accumulation settings, `results/raw/v5e-p2-4-2026-12-06/bapdiag/`):
+  diagnostic of the flat early layers only.
+
 ## P2-7. GPTQ and AWQ against PyTorch references (`results/raw/v5e-p2-7-2026-12-06/l2.json`)
 
 Gemma 3 270M (`unsloth/gemma-3-270m-it`, sha 23cf460f), 64 C4 windows x 512 tokens, layers 0, 8,
