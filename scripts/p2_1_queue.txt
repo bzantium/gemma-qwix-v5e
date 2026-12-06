@@ -33,3 +33,5 @@ keep:g:e2m1/32/e8m0ocp:rand:0.05:2 | kl
 g:e2m1/32/e8m0ocp@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj | kl
 g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj | kl
 g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj | kl
+g:int4a/128/bf16 | kl
+g:e2m1/32/e8m0ocp | kl

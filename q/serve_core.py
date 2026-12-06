@@ -10,9 +10,27 @@ from q.stream import CONTRACT_AXIS, LINEAR_RE
 ALL = ["q_einsum", "kv_einsum", "k_einsum", "attn_vec_einsum", "gate_proj", "up_proj", "down_proj"]
 CHUNK_TOKENS = 196608  # tokens streamed together: activations about 1.5 GB bf16, updated in place
 
+def _reload_kl_windows(c):
+    """If OUT/kl_windows/RELOAD exists: replace the KL windows in memory from that folder, move the KL
+    outputs made with the old windows to OUT/kl_stale/, and mark the KL reference for recomputation.
+    (Used once on 2026-12-06 when stale windows had been uploaded; see journal.)"""
+    out = c["args"].out; d = os.path.join(out, "kl_windows")
+    if "kl" not in c["TASKS"] or not os.path.exists(os.path.join(d, "RELOAD")):
+        return False
+    w = np.load(os.path.join(d, "windows.npy")); am = np.load(os.path.join(d, "amask.npy"))
+    c["inputs"]["kl"] = dict(groups=[(w, w != c["tok"].pad_token_id)], amask=am)
+    stale = os.path.join(out, "kl_stale"); os.makedirs(stale, exist_ok=True)
+    for f in os.listdir(os.path.join(out, "kl")):
+        os.replace(os.path.join(out, "kl", f), os.path.join(stale, f))
+    os.remove(os.path.join(d, "RELOAD"))
+    print("kl windows reloaded; old kl outputs moved to kl_stale", flush=True)
+    return True
+
+
 def setup(c):
     """Build device-side groups and jitted functions once per (re)load."""
     importlib.reload(G)
+    redo_ref = _reload_kl_windows(c)
     su, tpu = c["su"], c["tpu"]
     groups = []  # dicts: task, gi, tokens, positions, attn, valid(np), n_tokens
     for t in c["TASKS"]:
@@ -56,6 +74,8 @@ def setup(c):
         h = jnp.take_along_axis(x, last[:, None, None], 1)[:, 0]
         return logits_of(es, ns, h[:, None])[:, 0][:, letters]
     c["last_letter_logits"] = last_letter_logits
+    if redo_ref:
+        run_line("ref | kl", c)
 
 def layer_fn(c, i, gdef, st):
     key = (c["model"].layers[i].attn.attn_type, tuple((x.shape, str(x.dtype)) for x in jax.tree_util.tree_leaves(st)))
