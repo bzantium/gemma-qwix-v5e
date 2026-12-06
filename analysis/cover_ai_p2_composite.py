@@ -27,7 +27,7 @@ TITLE = "A Few Loud Channels: Why Rotation Fixes 4-bit Gemma 4 Only With GPTQ"
 S = 2752 / 800  # plate pixels per preview pixel (positions below were read on an 800 px preview)
 
 
-def console():
+def console(even=False):
     img = np.asarray(Image.open(AI / "p2-plate-console-1.png").convert("RGB")).astype(float) / 255
     H, W = img.shape[:2]
     light = Image.new("RGB", (W, H), (0, 0, 0))
@@ -36,7 +36,7 @@ def console():
     nseg, y0, y1, ww = 22, 34 * S, 120 * S, 9 * S
     for i in range(16):
         cx = (128.5 + 36.3 * i) * S
-        lit = nseg if i in loud else 4
+        lit = 6 if even else nseg if i in loud else 4  # even: about the same lit total (2*22+14*4 = 100 ~ 16*6)
         for k in range(lit):
             yb = y1 - (y1 - y0) * k / nseg
             yt = yb - (y1 - y0) / nseg * 0.62
@@ -69,20 +69,33 @@ def ice():
     return Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
 
 
+def diptych():
+    """The same console's meter bridge twice, stacked: two meters pinned (top), all sixteen even (bottom)."""
+    a, b = console(), console(even=True)
+    x0, x1 = int(98 * S), int(702 * S)
+    cw = x1 - x0
+    gap = int(cw * 0.012)
+    sh = (int(cw * 9 / 16) - gap) // 2
+    y0 = int(4 * S)
+    out = Image.new("RGB", (cw, 2 * sh + gap), (12, 10, 9))
+    out.paste(a.crop((x0, y0, x1, y0 + sh)), (0, 0)); out.paste(b.crop((x0, y0, x1, y0 + sh)), (0, sh + gap))
+    return out
+
+
 def sand():
     return Image.open(AI / "p2-plate-sand-3.png").convert("RGB")
 
 
-def frame(im, msg, ink, out, bg="#000000", y=80, box=False):
+def frame(im, msg, ink, out, bg="#000000", y=80, box=False, size=24):
     W, H = im.size
-    cw = int(H * 16 / 9); x0 = (W - cw) // 2
-    photo = np.asarray(im.crop((x0, 0, x0 + cw, H)).resize((1600, 900), Image.LANCZOS))
+    cw = min(W, int(H * 16 / 9)); ch = int(cw * 9 / 16); x0 = (W - cw) // 2; y0 = (H - ch) // 2
+    photo = np.asarray(im.crop((x0, y0, x0 + cw, y0 + ch)).resize((1600, 900), Image.LANCZOS))
     s = pk.Surface("photo", bg=bg, ink=ink, ink2=ink, line=ink, accent=ink, accent2=ink, glow=None, note="")
     fig, ax, s = pk.cover_canvas(s)
     ax.imshow(photo, extent=(0, 160, 0, 90), origin="upper", zorder=0, interpolation="bilinear")
     ax.set_xlim(0, 160); ax.set_ylim(0, 90)
     if msg:
-        pk.cover_message(ax, s, 10, y, msg, box=box)
+        pk.cover_message(ax, s, 10, y, msg, box=box, size=size)
     return pk.save_cover(fig, out)
 
 
@@ -91,7 +104,7 @@ def main():
     plain, lined = [], []
     # message per plate: boxed on the console's busy desk and the garden's dark wall, plain on concrete
     for name, f, ink, bg, y, box in (("console", console, "#f4efe6", "#141210", 10, True),
-                                      ("ice", ice, "#1d2830", "#c9d3d8", 80, False),
+                                      ("console-split", diptych, "#f4efe6", "#141210", 10, True),
                                       ("sand", sand, "#1f2224", "#ece9e2", 80, True)):
         im = f()
         plain.append(frame(im, None, ink, OUT / f"cover6-{name}.png"))
