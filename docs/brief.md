@@ -162,6 +162,16 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
 
 ## Series arc (2026-12-06, independent arc review; owner-approved with changes)
 
+- **Autonomy rule (owner, 2026-12-06):** run Parts 2 -> 3 -> 4 in sequence without stopping at
+  each gate for approval. Part 3's design is revised from Part 2's results and Part 4's from Parts 2
+  and 3; each gate still gets its plan review, then proceeds on the recommended design. Ask the
+  owner (through the coordinator) only when a decision would change something already decided: a
+  part's promise or main question, dropping or swapping a part, a result that makes a headline
+  claim false, the vLLM-vs-JAX ending if it changes the agreed plan, or anything else that reverses
+  an owner decision. Also ask for: compute beyond the remaining Colab balance (84.17 units at the
+  start of Part 2; Part 2 within 70), buying units, and anything public (repo visibility, blog PR
+  merges, upstream PRs, posts). Progress reports at milestones only. Part 1's publication steps on
+  2026-12-12 go through the coordinator.
 - **Working rule (owner, 2026-12-06):** feasibility first, cheaply: `docs/feasibility.md` keeps,
   per part, the riskiest assumptions, what was checked with zero-unit probes (docs, source, tiny
   local runs under `scripts/capped.sh`, existing data) and a go / risk / blocker verdict. Execution
