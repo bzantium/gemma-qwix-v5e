@@ -969,3 +969,33 @@ and asks what a kernel wins back and what the online rotation costs. Next: previ
 - History scrub (scheduled, tell the coordinator first): also remove the home path in 70eac7d
   (results/probe/p6_cpu_gptq_awq.log, p6c_tiny_gptq_awq.log) and the private project name in 966ba1d
   (docs/brief.md, docs/journal.md, analysis/cover_ai.py).
+
+## Announcement drafts (Part 2, not posted; the owner approves and posts)
+
+LinkedIn:
+
+```
+The standard fix for outliers in 4-bit models made one of my two formats worse.
+
+I quantized Gemma 4 12B into two 4-bit formats that hardware already ships, int4 with groups of 128 and MXFP4, on a single TPU chip, and traced where the quality goes.
+
+It goes into a few input channels whose activations are far larger than the rest; rounding error on the weights that meet them dominates everything. The textbook answer is a Hadamard rotation that spreads those channels out. On its own it barely helped one format and hurt the other.
+
+The same rotation became the best fix in both formats once GPTQ was underneath. Why that pairing works, and what to do if you can't run GPTQ, is in the post.
+
+The full story, the per-tensor evidence and the code to rerun it:
+📝 https://bzantium.github.io/posts/gemma4-4bit-outliers-rotation/
+💻 https://github.com/bzantium/gemma-qwix-v5e
+
+#Quantization #JAX #TPU #Gemma
+```
+
+X (214 characters with the link at 23):
+
+```
+The standard outlier fix for 4-bit LLMs, a Hadamard rotation, barely helped Gemma 4 in int4 and hurt it in MXFP4.
+
+Then GPTQ went underneath, and the same rotation won in both formats.
+
+Why: https://bzantium.github.io/posts/gemma4-4bit-outliers-rotation/
+```
