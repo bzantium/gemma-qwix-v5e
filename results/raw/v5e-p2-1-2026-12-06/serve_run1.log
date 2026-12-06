@@ -1,0 +1,31 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1809.23it/s]
+mmlu 2500 items in 22 groups, padded tokens 694528
+WARNING:absl:Skipped loading 11 keys because they could not be mapped to model weights. This may be expected, for example when loading only text weights from a multimodal checkpoint. Missing keys: [model.embed_audio.embedding_projection.weight, model.embed_vision.embedding_projection.weight, model.vision_embedder.patch_dense.bias, model.vision_embedder.patch_dense.weight, model.vision_embedder.patch_ln1.bias, model.vision_embedder.patch_ln1.weight, model.vision_embedder.patch_ln2.bias, model.vision_embedder.patch_ln2.weight, model.vision_embedder.pos_embedding, model.vision_embedder.pos_norm.bias, model.vision_embedder.pos_norm.weight]
+loaded on host in 662 s
+linear params by type {'attn_vec_einsum': 880803840, 'kv_einsum': 629145600, 'q_einsum': 880803840, 'down_proj': 2831155200, 'gate_proj': 2831155200, 'up_proj': 2831155200, 'k_einsum': 15728640}
+kl ref {'nll_mean': 3.39865, 'top128_mass_mean': 0.96388, 'stream_s': 111.05048, 'eff_bits': 16.0, 'total_s': 138.34911}
+mmlu ref {'acc': 0.5788, 'stream_s': 111.05048, 'eff_bits': 16.0, 'total_s': 138.37238}
+kl g:int4a/128/bf16 {'kl_mean': 1.15584, 'nll_mean': 3.81299, 'stream_s': 112.1267, 'eff_bits': 4.15625, 'total_s': 113.546}
+mmlu g:int4a/128/bf16 {'acc': 0.5192, 'stream_s': 112.1267, 'eff_bits': 4.15625, 'letter_kl_mean': 0.61572, 'agree_with_ref': 0.7224, 'total_s': 113.5502}
+kl g:e2m1/32/e8m0ocp {'kl_mean': 0.96715, 'nll_mean': 3.40636, 'stream_s': 110.84909, 'eff_bits': 4.25, 'total_s': 111.49953}
+mmlu g:e2m1/32/e8m0ocp {'acc': 0.5284, 'stream_s': 110.84909, 'eff_bits': 4.25, 'letter_kl_mean': 0.67018, 'agree_with_ref': 0.6924, 'total_s': 111.50369}
+ptq rtn g:int4a/128/bf16 layer 0 15.9s total 16s
+ptq rtn g:int4a/128/bf16 layer 8 2.9s total 49s
+ptq rtn g:int4a/128/bf16 layer 16 2.9s total 72s
+ptq rtn g:int4a/128/bf16 layer 24 2.8s total 96s
+ptq rtn g:int4a/128/bf16 layer 32 2.9s total 119s
+ptq rtn g:int4a/128/bf16 layer 40 2.9s total 142s
+ptq rtn g:int4a/128/bf16 layer 47 3.2s total 163s
+kl ptq:rtn:g:int4a/128/bf16 {'kl_mean': 1.15584, 'nll_mean': 3.81299, 'stream_s': 9.52689, 'eff_bits': 4.15625, 'total_s': 10.17734}
+kl windows reloaded; old kl outputs moved to kl_stale
+kl ref {'nll_mean': 1.54961, 'top128_mass_mean': 0.99915, 'stream_s': 5.24869, 'eff_bits': 16.0, 'total_s': 24.42355}
+reloaded serve_core
+ptq gptq g:int4a/128/bf16 layer 0 35.5s total 35s
+ptq gptq g:int4a/128/bf16 layer 8 16.4s total 164s
+ptq gptq g:int4a/128/bf16 layer 16 15.1s total 288s
+ptq gptq g:int4a/128/bf16 layer 24 14.9s total 414s
+ptq gptq g:int4a/128/bf16 layer 32 15.9s total 539s
+ptq gptq g:int4a/128/bf16 layer 40 14.8s total 663s

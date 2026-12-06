@@ -1,0 +1,65 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1865.68it/s]
+mmlu 2500 items in 22 groups, padded tokens 694528
+WARNING:absl:Skipped loading 11 keys because they could not be mapped to model weights. This may be expected, for example when loading only text weights from a multimodal checkpoint. Missing keys: [model.embed_audio.embedding_projection.weight, model.embed_vision.embedding_projection.weight, model.vision_embedder.patch_dense.bias, model.vision_embedder.patch_dense.weight, model.vision_embedder.patch_ln1.bias, model.vision_embedder.patch_ln1.weight, model.vision_embedder.patch_ln2.bias, model.vision_embedder.patch_ln2.weight, model.vision_embedder.pos_embedding, model.vision_embedder.pos_norm.bias, model.vision_embedder.pos_norm.weight]
+loaded on host in 698 s
+linear params by type {'attn_vec_einsum': 880803840, 'kv_einsum': 629145600, 'q_einsum': 880803840, 'down_proj': 2831155200, 'gate_proj': 2831155200, 'up_proj': 2831155200, 'k_einsum': 15728640}
+kl ref {'nll_mean': 1.54961, 'top128_mass_mean': 0.99915, 'stream_s': 141.29894, 'eff_bits': 16.0, 'total_s': 160.67789}
+mmlu ref {'acc': 0.5788, 'stream_s': 141.29894, 'eff_bits': 16.0, 'total_s': 160.68072}
+kl g:int4a/128/bf16 {'kl_mean': 0.17352, 'nll_mean': 1.65693, 'stream_s': 111.15154, 'eff_bits': 4.15625, 'total_s': 112.56434}
+mmlu g:int4a/128/bf16 {'acc': 0.5192, 'stream_s': 111.15154, 'eff_bits': 4.15625, 'letter_kl_mean': 0.61572, 'agree_with_ref': 0.7224, 'total_s': 112.56843}
+kl g:e2m1/32/e8m0ocp {'kl_mean': 0.15887, 'nll_mean': 1.60941, 'stream_s': 101.27548, 'eff_bits': 4.25, 'total_s': 101.92623}
+mmlu g:e2m1/32/e8m0ocp {'acc': 0.5284, 'stream_s': 101.27548, 'eff_bits': 4.25, 'letter_kl_mean': 0.67018, 'agree_with_ref': 0.6924, 'total_s': 101.9304}
+ptq rtn g:int4a/128/bf16 layer 0 11.0s total 11s
+ptq rtn g:int4a/128/bf16 layer 8 2.9s total 40s
+ptq rtn g:int4a/128/bf16 layer 16 2.9s total 63s
+ptq rtn g:int4a/128/bf16 layer 24 3.0s total 87s
+ptq rtn g:int4a/128/bf16 layer 32 2.9s total 111s
+ptq rtn g:int4a/128/bf16 layer 40 2.9s total 136s
+ptq rtn g:int4a/128/bf16 layer 47 3.3s total 157s
+kl ptq:rtn:g:int4a/128/bf16 {'kl_mean': 0.17352, 'nll_mean': 1.65693, 'stream_s': 29.38088, 'eff_bits': 4.15625, 'total_s': 30.03276}
+ptq gptq g:int4a/128/bf16 layer 0 27.6s total 28s
+ptq gptq g:int4a/128/bf16 layer 8 15.5s total 162s
+ptq gptq g:int4a/128/bf16 layer 16 14.8s total 287s
+ptq gptq g:int4a/128/bf16 layer 24 15.0s total 413s
+ptq gptq g:int4a/128/bf16 layer 32 15.9s total 538s
+ptq gptq g:int4a/128/bf16 layer 40 15.1s total 663s
+ptq gptq g:int4a/128/bf16 layer 47 18.3s total 774s
+kl ptq:gptq:g:int4a/128/bf16 {'kl_mean': 0.08157, 'nll_mean': 1.52827, 'stream_s': 187.2196, 'eff_bits': 4.15625, 'total_s': 189.21684}
+mmlu ptq:gptq:g:int4a/128/bf16 {'acc': 0.5504, 'stream_s': 187.2196, 'eff_bits': 4.15625, 'letter_kl_mean': 0.51501, 'agree_with_ref': 0.7688, 'total_s': 189.59329}
+ptq gptq g:e2m1/32/e8m0ocp layer 0 24.4s total 24s
+ptq gptq g:e2m1/32/e8m0ocp layer 8 14.8s total 151s
+ptq gptq g:e2m1/32/e8m0ocp layer 16 15.3s total 276s
+ptq gptq g:e2m1/32/e8m0ocp layer 24 15.6s total 415s
+ptq gptq g:e2m1/32/e8m0ocp layer 32 15.5s total 540s
+ptq gptq g:e2m1/32/e8m0ocp layer 40 15.0s total 666s
+ptq gptq g:e2m1/32/e8m0ocp layer 47 17.6s total 779s
+kl ptq:gptq:g:e2m1/32/e8m0ocp {'kl_mean': 0.09628, 'nll_mean': 1.50391, 'stream_s': 613.09295, 'eff_bits': 4.25, 'total_s': 618.51697}
+mmlu ptq:gptq:g:e2m1/32/e8m0ocp {'acc': 0.5488, 'stream_s': 613.09295, 'eff_bits': 4.25, 'letter_kl_mean': 0.50316, 'agree_with_ref': 0.7752, 'total_s': 618.82703}
+mem after setup: {'RssAnon': 29338, 'RssFile': 27} MB; live cpu arrays 0 0.00 GB
+reloaded serve_core
+ptq awq g:int4a/128/bf16 layer 0 23.5s total 23s
+ptq awq g:int4a/128/bf16 layer 8 3.9s total 65s
+ptq awq g:int4a/128/bf16 layer 16 3.9s total 96s
+ptq awq g:int4a/128/bf16 layer 24 3.9s total 128s
+ptq awq g:int4a/128/bf16 layer 32 4.0s total 160s
+ptq awq g:int4a/128/bf16 layer 40 8.7s total 224s
+ptq awq g:int4a/128/bf16 layer 47 9.5s total 287s
+kl ptq:awq:g:int4a/128/bf16 {'kl_mean': 0.09323, 'nll_mean': 1.60951, 'stream_s': 525.92879, 'eff_bits': 4.15625, 'total_s': 529.70172}
+mmlu ptq:awq:g:int4a/128/bf16 {'acc': 0.556, 'stream_s': 525.92879, 'eff_bits': 4.15625, 'letter_kl_mean': 0.52077, 'agree_with_ref': 0.7728, 'total_s': 529.94133}
+mem after ptq:awq:g:int4a/128/bf16: {'RssAnon': 29206, 'RssFile': 67} MB; live cpu arrays 0 0.00 GB
+ptq awq g:e2m1/32/e8m0ocp layer 0 9.0s total 9s
+ptq awq g:e2m1/32/e8m0ocp layer 8 3.8s total 43s
+ptq awq g:e2m1/32/e8m0ocp layer 16 3.8s total 75s
+ptq awq g:e2m1/32/e8m0ocp layer 24 8.1s total 131s
+ptq awq g:e2m1/32/e8m0ocp layer 32 8.5s total 202s
+ptq awq g:e2m1/32/e8m0ocp layer 40 9.0s total 273s
+ptq awq g:e2m1/32/e8m0ocp layer 47 10.5s total 337s
+kl ptq:awq:g:e2m1/32/e8m0ocp {'kl_mean': 0.13401, 'nll_mean': 1.60741, 'stream_s': 318.96863, 'eff_bits': 4.25, 'total_s': 321.10541}
+mmlu ptq:awq:g:e2m1/32/e8m0ocp {'acc': 0.5604, 'stream_s': 318.96863, 'eff_bits': 4.25, 'letter_kl_mean': 0.50021, 'agree_with_ref': 0.7688, 'total_s': 321.28382}
+mem after ptq:awq:g:e2m1/32/e8m0ocp: {'RssAnon': 29311, 'RssFile': 28} MB; live cpu arrays 0 0.00 GB
+mem after setup: {'RssAnon': 29310, 'RssFile': 29} MB; live cpu arrays 0 0.00 GB
+reloaded serve_core
+h5 stats layer 0 69s

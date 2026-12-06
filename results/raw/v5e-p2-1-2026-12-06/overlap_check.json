@@ -1,0 +1,22 @@
+{
+ "n": 13,
+ "calib_shape": [
+  128,
+  2048
+ ],
+ "kl_shape": [
+  64,
+  512
+ ],
+ "mmlu_items": 2500,
+ "calib_token_ngrams": 257985,
+ "calib_word_ngrams": 202982,
+ "kl_token_hits_total": 1,
+ "kl_windows_with_token_hit": 1,
+ "kl_word_hits_total": 0,
+ "kl_windows_with_word_hit": 0,
+ "mmlu_word_hits_total": 0,
+ "mmlu_items_with_word_hit": 0,
+ "examples_kl": [],
+ "examples_mmlu": []
+}

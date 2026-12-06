@@ -444,3 +444,34 @@ Dial and tile positions were measured by hand on each plate.
   55.60 (GPTQ 55.04; difference within noise until the paired test), letter KL 0.521, agreement
   0.773. Build 287 s. RssAnon after the line 29.2 GB, flat. Eval stream 526 s (disk-backed codes;
   P2-5/H7 store lines should pack codes to 4 bits in RAM instead, about 6 GB).
+
+## Round 17: P2-1, RTN vs GPTQ vs AWQ (2026-12-06)
+
+Raw: `results/raw/v5e-p2-1-2026-12-06/` (run 2; KL windows sha256 recorded, equal on the runtime).
+Tables: `results/p2/p2_1_rows.tsv`, `results/p2/p2_1_mmlu_pairs.tsv` (`scripts/analyze_p2_1.py`).
+Calibration C4 128 x 2048, sequential (quantized-prefix inputs), clip search on, same formats as
+Part 1.
+
+| format | method | KL all | KL score [95%] | MMLU-Pro |
+|---|---|---:|---:|---:|
+| int4 g128 asym | RTN | 0.174 | 0.181 [0.165, 0.200] | 51.92 |
+| int4 g128 asym | GPTQ | 0.082 | 0.085 [0.075, 0.095] | 55.04 |
+| int4 g128 asym | AWQ | 0.093 | 0.097 [0.085, 0.112] | 55.60 |
+| MXFP4 | RTN | 0.159 | 0.165 [0.148, 0.186] | 52.84 |
+| MXFP4 | GPTQ | 0.096 | 0.099 [0.088, 0.111] | 54.88 |
+| MXFP4 | AWQ | 0.134 | 0.139 [0.124, 0.158] | 56.04 |
+| bf16 | | | | 57.88 |
+
+- Both methods resolve on MMLU-Pro against RTN (paired, 95%): int4 GPTQ +3.1 [1.5, 4.7], AWQ
+  +3.7 [2.1, 5.3]; MXFP4 GPTQ +2.0 [0.6, 3.5], AWQ +3.2 [1.5, 4.9]. GPTQ vs AWQ is not resolved
+  in either format (+0.6 and +1.2, intervals cross 0). GPTQ still sits about 3 points below bf16
+  (int4 2.8 [1.5, 4.2], MXFP4 3.0 [1.6, 4.4]).
+- On KL, GPTQ halves int4's RTN error (0.47x) and cuts MXFP4's by 0.61x; AWQ helps int4 (0.54x)
+  much more than MXFP4 (0.84x). So the format ranking flips: under RTN MXFP4 is ahead (0.159 vs
+  0.174), under GPTQ int4 g128 is ahead (0.082 vs 0.096, intervals touch), but MMLU-Pro does not
+  separate the two formats under either method (-0.2 and +0.4 points).
+- KL and MMLU-Pro disagree on AWQ + MXFP4 (KL only 0.84x of RTN, MMLU-Pro the highest 4-bit
+  row): MMLU-Pro is a letter-choice task, KL scores whole next-token distributions on chat text;
+  letter KL (0.500) is in line with the other GPTQ/AWQ rows. Read as: AWQ preserves the
+  answer-letter decision but not the full distribution in MXFP4. KL stays primary.
+- Units at 04:05: runtime up since 00:51, about 3.2 h, about 16 units at 5 units/h.

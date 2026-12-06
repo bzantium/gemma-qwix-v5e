@@ -1,0 +1,36 @@
+# Run 2 (02:35, after the run-1 server was OOM-killed in the GPTQ build): same lines, store on disk.
+# P2-1 queue for q.serve (--tasks kl,mmlu --calib runs/c4_calib/windows.npy): base reference, the
+# Part 1 RTN rows rerun in the same process, the RTN store as a consistency check (must equal the
+# on-the-fly RTN row), then GPTQ and AWQ for both coarse formats (AWQ + MXFP4 is a repo row).
+ref
+g:int4a/128/bf16
+g:e2m1/32/e8m0ocp
+ptq:rtn:g:int4a/128/bf16 | kl
+ptq:gptq:g:int4a/128/bf16
+ptq:gptq:g:e2m1/32/e8m0ocp
+ptq:awq:g:int4a/128/bf16
+ptq:awq:g:e2m1/32/e8m0ocp
+# P2-2 (H5, H6): local errors and interventions, then bf16 restore rows on KL
+h5stats:g:int4a/128/bf16,g:e2m1/32/e8m0ocp
+keep:g:int4a/128/bf16:top:0.02 | kl
+keep:g:int4a/128/bf16:top:0.05 | kl
+keep:g:int4a/128/bf16:rand:0.02:0 | kl
+keep:g:int4a/128/bf16:rand:0.02:1 | kl
+keep:g:int4a/128/bf16:rand:0.02:2 | kl
+keep:g:int4a/128/bf16:rand:0.05:0 | kl
+keep:g:int4a/128/bf16:rand:0.05:1 | kl
+keep:g:int4a/128/bf16:rand:0.05:2 | kl
+g:int4a/128/bf16@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj | kl
+g:int4a/128/bf16@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj | kl
+g:int4a/128/bf16@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj | kl
+keep:g:e2m1/32/e8m0ocp:top:0.02 | kl
+keep:g:e2m1/32/e8m0ocp:top:0.05 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.02:0 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.02:1 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.02:2 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.05:0 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.05:1 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.05:2 | kl
+g:e2m1/32/e8m0ocp@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj | kl
+g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj | kl
+g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj | kl
