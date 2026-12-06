@@ -373,3 +373,4 @@ above (Parts table, eval suite, P2-* plan row), this section wins.
   owner quotes are paraphrased; the public history is rewritten (scrubbed) and force-pushed just
   before the repo goes public, with a fresh scan reported first. No upstream PR (fork PR and
   review only).
+- **Series revision (owner, 2026-12-07):** rotation plus GPTQ is described as closest to bf16 (lowest KL), never best or a win; MMLU-Pro noise gets equal weight; no "not run" or "did not time" asides in posts (repo only).

@@ -1032,3 +1032,11 @@ Why: https://bzantium.github.io/posts/gemma4-4bit-outliers-rotation/
 - Post: cell filled (55.56); TL;DR parenthetical now notes GPTQ plus the targeted fix scores slightly
   higher on MXFP4; the MMLU-Pro paragraph adds that its 0.8-point lead over the rotation is not
   resolved. No headline or recommendation changes (it rests on KL).
+
+## Round 40: series revision, Parts 1 and 2 (2026-12-07)
+
+Owner approved the coordinator's revision plan ("진행"): fewer numbers, more story, no new runs.
+Part 1 revised in a worktree (~/project/bzantium.github.io-p1, PR #83), merged into Part 2 (PR #84).
+Three rendered-page readers per post, notes in docs/reviews/F5/. README: int4 GPTQ MMLU-Pro typo
+fixed (55.16) and headline wording matched to the post. Part 3's agent merged Part 2 up (04404df)
+and was told of the later heads.
