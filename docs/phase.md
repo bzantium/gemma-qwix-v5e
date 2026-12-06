@@ -11,7 +11,7 @@
 - [x] exp-review-1: Phase 2 round 1 ran and was reviewed | evidence: docs/reviews/E9/
 - [ ] exp-review-2 (optional): round 2 ran and was reviewed | evidence: docs/reviews/E<n>/
 - [x] draft-review-1: Phase 3 draft written and reviewed, round 1 | evidence: docs/reviews/D10/
-- [ ] draft-review-2 (optional): draft review, round 2 | evidence: docs/reviews/D<n>/
+- [x] draft-review-2 (optional): draft review, round 2 | evidence: docs/reviews/D11/
 - [ ] cover-loop: fresh readers on the rendered page, cover included | evidence: docs/reviews/F<n>/
 - [ ] repo-review: Phase 4 repo review, fix mode | evidence: docs/reviews/R<n>/
 - [ ] blog-pr: preview checked, blog PR open, not merged | evidence: <PR URL>, preview <URL or folder>

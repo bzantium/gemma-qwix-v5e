@@ -136,3 +136,11 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | D10-15 | draft | text | low | body | role-like headings | unverified | "A benchmark that saw a wall at 1.12x" | done |
 | D10-16 | draft | figure | low | body | unpack told four times (TL;DR, prose, figure, code) | unverified | TL;DR bullet shortened; figure and code kept (diagram for readers, code as runnable evidence) | partly |
 | D10-17 | draft | text | low | repo | rotation paired-rebuild detail in the story | unverified | moved to the measurement note | done |
+| D11-1 | draft | text | medium | body | TL;DR tied the batch 8 1.47x to the bytes ratio | yes | bytes-ratio sentence limited to batch 1; body: both models +4 ms at batch 8, more than the cache reads, so below the bytes; arithmetic in results.md | done |
+| D11-2 | draft | text | low | body | 8-bit zero point "costs nothing" | yes | "as Part 2's recipe does ... gained less than the spread; I kept it" | done |
+| D11-3 | draft | text | low | body | projection for the final kernel is 1.10x (1.12x was step s2) | yes | wall section and closing bullet use 1.10x; "a seventh" | done |
+| D11-4 | draft | scope | medium | body | blocks section: six numbers, unpadded batch-1 per-channel number | yes | section cut to one paragraph: XLA per channel 16.47 at batch 8, KL 0.064 vs 0.046, kernel per channel 1.5% faster; 21.19 removed (reverses part of D10-5) | done |
+| D11-5 | draft | text | low | body | benchmark caveat said three times | yes | kept in the wall section; short clause in the kernel section; ending's measured/inferred clause trimmed | done |
+| D11-6 | draft | text | low | body | method note after the results | yes | "How I measured" moved to the end of the explainer | done |
+| D11-7 | draft | figure | low | body | cover message "half the bytes" not drawn | yes | message "unpacked inside the compute, not before it" | done |
+| F11-1 | cover-loop | text | low | body | reader 1: why int8 is the bar; undefined spread, transposed product, diagnostic; scale-slab step; 3,840 / 4,096 untied | yes | each glossed in place | done |

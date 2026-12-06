@@ -426,6 +426,12 @@ Free HBM / KV predicts int8 (15.75 - 12.04) / 0.4375 = 8.5, so 8: matches. The k
 (15.75 - 7.21) / 0.4375 = 19.5, so 19, against 16 measured (fails at 18): H12's "within one
 sequence" fails for the kernel by 2 to 3 sequences. The 4.8 GiB saving and twice int8's batch hold.
 
+Batch 8 vs batch 1: both models take about 4 ms more per step (int8 +3.94, kernel +4.44 ms). The
+cache at 512 positions holds 40 x 512 x 8 x 256 x 2 x 2 B + 8 x 512 x 1 x 512 x 2 x 2 B = 176 MB
+per sequence, 1.41 GB for 8, about 2.2 ms at 626 GB/s if the dense masked attention reads it
+whole; the rest of the extra time is not separated. So the batch 8 ratio (1.47x) sits below the
+bytes ratio.
+
 Effective rate: int8 12.93 GB in 20.66 ms and the kernel 7.74 GB in 12.31 ms both come to about
 626 GB/s (77% of 819). The bytes are HBM in use after load (the tied bf16 embedding / head
 included); only the KV cache reads are left out.

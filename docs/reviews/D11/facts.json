@@ -1,0 +1,31 @@
+{
+ "gaps": [
+  {
+   "kind": "text",
+   "severity": "medium",
+   "claim": "TL;DR: \"A fused Pallas kernel makes it 1.68x faster than int8 at batch 1 (12.31 ms) and 1.47x at batch 8. That is the ratio of the bytes each step reads: the kernel reads HBM as fast as int8 does.\" The body then says only \"At batch 8 the kernel is 1.47x int8.\"",
+   "evidence": "The bytes ratio is 1.67 (results.md P33: 12.03 / 7.19 GiB), and the 626 GB/s effective-rate check is done at batch 1 only (results.md P3-1 'Effective rate': 20.66 and 12.31 ms). At batch 8, 1.47x is well below 1.67. Adding batch 8's KV reads does not close the gap. By the H12 per-sequence arithmetic at cache 512, the KV cache is about 0.09 GiB per sequence, so about 0.7 GiB for 8 sequences, and the ratio would be (12.04+0.7)/(7.21+0.7), about 1.61. From batch 1 to batch 8 both models gain about 4 ms (int8 20.66 to 24.60, kernel 12.31 to 16.75), more than 0.7 GiB at 819 GB/s would take (about 0.9 ms). So something other than bytes sets the batch 8 time, and no file explains it. As written, the TL;DR sentence makes 1.47x look like the bytes ratio too.",
+   "action": "Limit the bytes-ratio sentence to batch 1 (\"At batch 1 that is the ratio of the bytes each step reads\"). Add one clause or one repo sentence saying the batch 8 ratio is lower and the cause is not separated. Optionally give the batch 8 effective-rate arithmetic in results.md.",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "text",
+   "severity": "low",
+   "claim": "\"storing the zero point as 8 bits, which I kept because it costs nothing, gained less than the 8% spread between processes\"",
+   "evidence": "The 8-bit zero point does cost bytes. results.md P33 gives 7.15 GiB with a 4-bit zero point and 7.19 GiB with the int8 zero point (bytes ratio 1.68 vs 1.67), about 0.5% more read per step. The recorded reason for keeping it is different: journal Round 41 s5 calls it 'true Part 2 storage', the format Part 2's recipe uses, not zero cost. The measured effect was '3 to 5% on some shapes' (results.md P3-2 s5), not a cost of zero.",
+   "action": "Give the recorded reason (it matches Part 2's storage and its gain was inside the spread), or say it costs about 0.5% more bytes. Drop \"costs nothing\".",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "text",
+   "severity": "low",
+   "claim": "Heading \"A benchmark that saw a wall at 1.12x\", the body's \"1.12x int8, against an ideal of 1.67x\" and the closing bullet \"Mine projected 1.12x for a kernel that runs at 1.68x\".",
+   "evidence": "1.12x is the s2 step ratio (results.md P3-2; journal Round 41 records it as 1.11x, and E9-9 notes it was 1.118 before rounding). The kernel that was actually timed is the final s5 config with the int8 zero point. The final 3-process per-shape table puts that kernel at 1.10x int8 (journal Round 41: kernel g128 21.3 vs int8 23.4), and so does the P3-7 scan row (21.0 vs 23.1, 'ratio 1.10'). So the projection for the kernel that runs at 1.68x is 1.10x, not 1.12x. The 'a sixth' sentence holds either way.",
+   "action": "Use 1.10x for 'the kernel that runs at 1.68x' (closing bullet and the wall paragraph), or say 1.12x was the step before the final config.",
+   "cost": "",
+   "where": "repo"
+  }
+ ]
+}

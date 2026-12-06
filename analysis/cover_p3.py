@@ -52,7 +52,7 @@ def conveyor():
     pk.cover_label(ax, s, 82.5, y + 9.8, "unpack", size=8, ha="center", color=s.ink2)
     for i in range(3):
         parcel(ax, 106 + i * 15, y, 8.4, 8.4, out)
-    pk.cover_message(ax, s, 10, 80, "half the bytes, unpacked on the way")
+    pk.cover_message(ax, s, 10, 80, "unpacked inside the compute, not before it")
     return fig
 
 
