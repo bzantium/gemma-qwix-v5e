@@ -353,11 +353,14 @@ above (Parts table, eval suite, P2-* plan row), this section wins.
 - **Title candidates:** "The Format Is Fixed: Where Gemma 4 Breaks at 4 Bits"; "Five Points
   Lost: Tracing Gemma 4's 4-bit Failure to Its Cause"; "When You Can't Change the Format: Fixing
   Gemma 4 for Coarse 4-bit Scales".
-- **Title candidates after the results (draft, 2026-12-06):** the cure is rotation plus GPTQ, not
-  rotation (rotation alone made both formats worse), so: "A Few Loud Channels: Why Rotation Helps
-  4-bit Gemma 4 Only With GPTQ" (in the draft; "Fixes" overclaimed, review D6); "Rotation Alone Made It Worse: Fixing Gemma 4's
-  4-bit Outliers With GPTQ"; "Where Gemma 4 Breaks at 4 Bits, and Why Rotation Needs GPTQ to Fix
-  It". Settled at Gate B.
+- **Title candidates after the results (draft, 2026-12-06, revised after review D7):** rotation
+  alone helps int4 slightly end to end (KL 0.181 to 0.171, resolved) and hurts MXFP4 (0.165 to
+  0.226); with GPTQ it is the lowest-KL row in both (int4 0.087 to 0.046, MXFP4 0.101 to 0.074).
+  So "only with GPTQ" overstates int4 and was dropped. Candidates: (1) "A Few Loud Channels: Why
+  Rotation Helps 4-bit Gemma 4 Most With GPTQ" (in the draft); (2) "A Few Loud Channels: Why
+  Rotation Pays Off for 4-bit Gemma 4 Once GPTQ Joins It". Earlier candidates "Only With GPTQ",
+  "Rotation Alone Made It Worse" and "Rotation Needs GPTQ to Fix It" overclaim for int4. Settled
+  at Gate B.
 - **Cover (owner's choice for this post, 2026-12-06):** B of the photoreal round, the console's
   meter bridge twice (two of sixteen meters pinned above, all sixteen even below), without the
   message line; meter lights drawn in code (`analysis/cover_ai_p2_composite.py`). A per-post
