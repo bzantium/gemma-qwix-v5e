@@ -1241,3 +1241,4 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
 - Batch 1 / 8 ms per token: int8pc 20.65 / 24.58, k128 12.34 / 16.77, gmm 17.70 / 21.32, gmmz
   18.09 / 21.65. Host RAM fell to 1-2 GiB available by the fourth kind (p3_1_decode holds each
   model copy until gc); finished, results pulled before the last row as a precaution.
+- Runtime gqv5e-p38a deleted at 21:56 UTC by the qwix probe agent after its probe (list_runtimes empty).
