@@ -351,6 +351,11 @@ above (Parts table, eval suite, P2-* plan row), this section wins.
 - **Title candidates:** "The Format Is Fixed: Where Gemma 4 Breaks at 4 Bits"; "Five Points
   Lost: Tracing Gemma 4's 4-bit Failure to Its Cause"; "When You Can't Change the Format: Fixing
   Gemma 4 for Coarse 4-bit Scales".
+- **Title candidates after the results (draft, 2026-12-06):** the cure is rotation plus GPTQ, not
+  rotation (rotation alone made both formats worse), so: "A Few Loud Channels: Why Rotation Fixes
+  4-bit Gemma 4 Only With GPTQ" (in the draft); "Rotation Alone Made It Worse: Fixing Gemma 4's
+  4-bit Outliers With GPTQ"; "Where Gemma 4 Breaks at 4 Bits, and Why Rotation Needs GPTQ to Fix
+  It". Settled at Gate B.
 - **Gate A (Part 2) approved:** 2026-12-06, by the owner (relayed by the coordinator), as written
   above: scope 1 (trace and fix the coarse formats), compute A (one training method), estimate
   about 62 units, cap 70. Also approved: the Part 1 title stays; state files may be public once
