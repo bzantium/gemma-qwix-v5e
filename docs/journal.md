@@ -1051,3 +1051,15 @@ and asks what a kernel wins back and what the online rotation costs. Next: previ
   next (`copy=True` now, test added). Rerun after P3-0.
 - 15:39 UTC: P3-0 server started (runs/p3_0, Part 2's KL windows and reference copied; one 12B
   process). Units since 14:52: about 2.7.
+
+## Round 42: P3-0 result (2026-12-06, 16:15 UTC)
+
+- P3-0 (results/p3/p3_0.tsv; raw results/raw/v5e-p3-0-2026-12-06), score windows 16-63, window
+  bootstrap 95%: RTN per channel 0.360 [0.324, 0.405]; GPTQ + Hadamard per channel 0.0641
+  [0.0565, 0.0730], +0.0184 [+0.0148, +0.0224] over the recipe (GPTQ + Hadamard g128, 0.0457
+  [0.0400, 0.0521]). Above the recipe's interval: g128 earns its cost, the stop-and-ask rule does
+  not fire, the kernel story stands. GPTQ build 1144 s, host load 720 s.
+- What it means for the result table: per channel through XLA decodes at 19.8 ms per token-sum
+  (1.18x int8) for 40% more KL than the recipe; the g128 kernel gives 21.3 (1.10x) at the recipe's
+  quality. Full-model numbers (P3-1 rerun, started 16:15) decide the final row.
+- Units since 14:52: about 4.8 (rate 3.4/h).
