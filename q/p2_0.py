@@ -204,9 +204,11 @@ def linears(st):
 if args.method == "blockap":
     params = [{k: w.astype(jnp.float32) for k, w in linears(st).items()} for st in states]
 
-    def eff_states(params):
+    base = states
+
+    def eff_states(params, base):
         return [with_linears(st, lambda k, w, pr=pr: ste(pr[k], type_of(k)).astype(jnp.bfloat16))
-                for st, pr in zip(states, params)]
+                for st, pr in zip(base, params)]
 else:
     _fq = {}
 
@@ -224,15 +226,18 @@ else:
             d[k] = (jax.random.normal(sub, (K, args.rank), jnp.float32) / np.sqrt(K), jnp.zeros((args.rank, N), jnp.float32))
         params.append(d)
 
-    def eff_states(params):
+    base = frozen  # passed to the jitted step as an argument: closed over, the frozen weights became
+    # about 0.9 GB of constants in the program (29.6 s per step, 18 GB host RSS)
+
+    def eff_states(params, base):
         def f(k, w, pr):
             A, B = pr[k]
             return (w.astype(jnp.float32) + from_kn(A @ B, type_of(k), w.shape)).astype(jnp.bfloat16)
-        return [with_linears(st, lambda k, w, pr=pr: f(k, w, pr)) for st, pr in zip(frozen, params)]
+        return [with_linears(st, lambda k, w, pr=pr: f(k, w, pr)) for st, pr in zip(base, params)]
 
 
-def loss_fn(params, x, y, pos, am, v):
-    for gdef, st in zip(gdefs, eff_states(params)):
+def loss_fn(params, base, x, y, pos, am, v):
+    for gdef, st in zip(gdefs, eff_states(params, base)):
         x = jax.checkpoint(lambda st, x, gdef=gdef: nnx.merge(gdef, st)(x, pos, None, am)[1])(st, x)
     e = jnp.sum((x.astype(jnp.float32) - y.astype(jnp.float32)) ** 2, -1)
     return jnp.sum(e * v) / jnp.maximum(jnp.sum(v), 1)
@@ -243,8 +248,8 @@ ost = opt.init(params)
 
 
 @jax.jit
-def step(params, ost, x, y, pos, am, v):
-    l, g = jax.value_and_grad(loss_fn)(params, x, y, pos, am, v)
+def step(params, ost, base, x, y, pos, am, v):
+    l, g = jax.value_and_grad(loss_fn)(params, base, x, y, pos, am, v)
     u, ost = opt.update(g, ost, params)
     return optax.apply_updates(params, u), ost, l
 
@@ -253,7 +258,7 @@ times, losses = [], []
 for s in range(args.steps):
     b0 = (s * args.batch) % n; b = slice(b0, b0 + args.batch)
     t0 = time.time()
-    params, ost, l = step(params, ost, x_in[b], y_out[b], pos[b], am[b], vd[b])
+    params, ost, l = step(params, ost, base, x_in[b], y_out[b], pos[b], am[b], vd[b])
     l = float(l); times.append(time.time() - t0); losses.append(l)
 n_train = sum(int(np.prod(a.shape)) for a in jax.tree_util.tree_leaves(params))
 pk, lim = peak_gb()
