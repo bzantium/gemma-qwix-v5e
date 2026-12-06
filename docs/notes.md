@@ -42,3 +42,11 @@ Interesting questions that don't serve this post's promise. One entry each:
 ### Per-layer 16-entry codebook (SqueezeLLM-style) as a fifth format
 
 - **Why parked:** a method more than a number format; Part 1 keeps four element formats (P2-7).
+
+### Block-AP on MXFP4 (parked 2026-12-06, review P5)
+
+- **Seen so far:** nothing run. H8 trains int4 g128 only (brief); `q/blockap.py` keeps 16-level
+  integer windows, so MXFP4 needs an E2M1 straight-through grid and power-of-two scale learning.
+- **Next experiment:** Block-AP on MXFP4 GPTQ + Hadamard (score KL 0.074), same stop rule.
+- **Why parked:** H8 is int4 only; story A is decided by PTQ rows.
+- **Own post?** no; a repo row if a later part needs it.

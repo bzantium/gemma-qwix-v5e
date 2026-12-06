@@ -135,9 +135,12 @@ Same setup as Part 1 (KL on the 64 chat windows, pick 0-15, score 16-63, 2,000 w
 resamples; MMLU-Pro on the same 2,500 items), runtime `gqv5e-p2a3`, 2026-12-06. Two fixed formats:
 int4 g128 asym (4.156 bits) and MXFP4 (E2M1, block 32, OCP E8M0 scale, 4.25 bits). Calibration for
 GPTQ, AWQ and the H6 statistics: C4 `en` validation, 128 windows x 2,048 tokens, disjoint from both
-eval sets (`results/raw/v5e-p2-1-2026-12-06/overlap_check.json`). Quantization math runs at
+eval sets apart from one token (one 13-gram shared with one KL window, none with MMLU-Pro;
+`results/raw/v5e-p2-1-2026-12-06/overlap_check.json`). Quantization math runs at
 `Precision.HIGHEST` (journal Round 21: the TPU default runs f32 matmuls as bf16 passes; the
-low-precision rows are kept in `results/raw/v5e-p2-4-lowprec-2026-12-06/` and used nowhere).
+low-precision rows are kept in `results/raw/v5e-p2-4-lowprec-2026-12-06/` and used nowhere; two
+files there are not low-precision rows: the MXFP4 Hadamard q/kv/k file is a full-precision run
+identical to the used row, and the int4 GPTQ + Hadamard file is the NaN run of journal Round 22).
 
 Raw folders:
 
@@ -152,11 +155,12 @@ Raw folders:
 Tables (`results/p2/`):
 
     python scripts/analyze_p2_1.py results/raw/v5e-p2-4-2026-12-06 results/p2
-    python scripts/analyze_p2_2.py results/raw/v5e-p2-1-2026-12-06 results/p2
+    python scripts/analyze_p2_1_qat.py results/raw/v5e-p2-1-qat-2026-12-06 results/raw/v5e-p2-4-2026-12-06 results/p2
+    python scripts/analyze_p2_2.py results/raw/v5e-p2-1-2026-12-06 results/p2 results/raw/v5e-p2-4-2026-12-06
     python scripts/analyze_p2_4.py results/p2 results/raw/v5e-p2-1-2026-12-06 results/raw/v5e-p2-4-2026-12-06
     python scripts/analyze_p2_8.py results/p2 results/raw/v5e-p2-1-2026-12-06 results/raw/v5e-p2-4-2026-12-06
 
-## P2-1. Baselines (`p2_1_rows.tsv`, `p2_1_mmlu_pairs.tsv`)
+## P2-1. Baselines (`p2_1_rows.tsv`, `p2_1_mmlu_pairs.tsv`, `p2_1_qat.tsv`)
 
 | format | method | bits | KL score [95%] | MMLU-Pro |
 |---|---|---:|---:|---:|
@@ -166,9 +170,9 @@ Tables (`results/p2/`):
 | MXFP4 | RTN | 4.25 | 0.165 [0.148, 0.186] | 52.84 |
 | MXFP4 | GPTQ | 4.25 | 0.101 [0.090, 0.114] | 54.60 |
 | MXFP4 | AWQ | 4.25 | 0.126 [0.113, 0.142] | 54.24 |
-| QAT checkpoint as stored | | 16 | 0.027 | 57.04 |
-| QAT re-quantized, int4 g128 asym RTN | | 4.156 | 0.074 | 55.08 |
-| QAT re-quantized, int4 g32 sym RTN | | 4.5 | 0.039 | 56.00 |
+| QAT checkpoint as stored | | 16 | 0.027 [0.023, 0.031] | 57.04 |
+| QAT re-quantized, int4 g128 asym RTN | | 4.156 | 0.074 [0.066, 0.082] | 55.08 |
+| QAT re-quantized, int4 g32 sym RTN | | 4.5 | 0.039 [0.034, 0.044] | 56.00 |
 | bf16 | | 16 | 0 | 57.88 |
 
 - MMLU-Pro paired differences against RTN: int4 GPTQ +3.2 [1.7, 4.8], AWQ +4.8 [3.2, 6.4];
@@ -176,6 +180,11 @@ Tables (`results/p2/`):
 - QAT KL rows are scored against the base model's bf16 reference (`kl/ref.npz` copied from P2-1),
   so they include the QAT model's own drift from the base (0.027 as stored). QAT MMLU-Pro is from
   `mmlu/` (the `serve.log` there names the QAT checkpoint itself "ref"; journal Round 16).
+  Paired against the H8 start row (int4 GPTQ + Hadamard, 0.046): QAT g128 +0.028 [0.024, 0.032],
+  QAT g32 (4.5 bits) -0.007 [-0.010, -0.003]; against GPTQ: QAT g128 -0.013 [-0.019, -0.008].
+- The `nll` column of `p2_1_rows.tsv` is the mean over all 64 windows (Part 1's `p1_configs.tsv`
+  uses the score windows). Intervals in different tables for the same row differ in the third
+  digit: each script draws its own shared resample.
 - GPTQ and AWQ are checked against PyTorch references in P2-7.
 
 ## P2-2. Where and why (`p2_2_restore.tsv`, `p2_2_cause.tsv`, `p2_2_types.tsv`)
@@ -189,11 +198,27 @@ H5 (restore the top tensors by local error per parameter to bf16):
 | MXFP4 | 2.3% | 7.1% | 3.1x | 0.3x to 1.5x |
 | MXFP4 | 5.0% | 13.3% | 2.6x | |
 
-Whole types at their byte share (int4 / MXFP4): all kv (k=v global included, 5.9%) 37% / 25%;
-all o 22% / 20% (8.1%); all down 27% / 21% (26%). Local error share per type (int4): q 36% from 8%
-of parameters, kv 29% from 5.8%, down 0.7x its share, gate, up and o about 0.3x.
+Verdict (H5: at least 3x the byte share and outside the random control): int4 true at both shares;
+MXFP4 true at 2% (3.1x), false at 5% (2.6x).
 
-H6 (share of local error removed at equal parameters, all 288 tensors):
+Whole types, end to end (int4 / MXFP4, KL gap recovered, recovery / byte share):
+
+| restored to bf16 | byte share | int4 | MXFP4 |
+|---|---:|---:|---:|
+| all kv (k=v global included) | 5.9% | 37% (6.3x) | 25% (4.3x) |
+| all o | 8.1% | 22% (2.7x) | 20% (2.4x) |
+| all q | 8.1% | 4.7% (0.6x) | 7.9% (1.0x) |
+| all down | 26% | 27% (1.0x) | 21% (0.8x) |
+
+Local error (only that tensor quantized, bf16 inputs) ranks the types differently: q carries 36% of
+the int4 local error from 8% of parameters (4.5x), kv 29% from 5.8% (5.0x), down 0.7x, gate, up
+and o about 0.3x. End to end, q recovers no more than its byte share and o 2.7x: local error
+overweights q and underweights o. The selection by local error still beats random (above), but the
+per-type map the post shows comes from the end-to-end rows. The Spearman check of local error
+against single-layer KL (P2-2b) was not run; the type rows answer it.
+
+H6 (share of local error removed at equal parameters, all 288 tensors; it explains local error,
+and the targeted rows in P2-4 test the same cause end to end):
 
 | format | (a) top 1% input channels | (b) top-max blocks | (c) exact block scale | (a) wins |
 |---|---:|---:|---:|---:|
@@ -216,9 +241,12 @@ Each family picks its knob on windows 0-15 (journal Round 19). Score-window KL, 
 | GPTQ + targeted 1% | 0.055 (4.27) | 0.083 (4.37) |
 | GPTQ + Hadamard | 0.046 (4.156) | 0.074 (4.25) |
 
-- Under RTN the targeted pick (2% in both formats) beats Hadamard, AWQ and keep-k with paired
-  intervals entirely on its side, and against GPTQ in int4 (-0.023 [-0.028, -0.019]); in MXFP4
-  against GPTQ: 0.5% loses (+0.009 [+0.002, +0.015]), 1% and 2% are not resolved. Half-gap rule
+- Under RTN the windows 0-15 pick takes the largest f (2%, 4.39 / 4.49 bits), since KL falls as
+  rows are added. Read at the smallest f (0.5%, +0.06 bits): int4 targeted beats GPTQ (-0.009
+  [-0.014, -0.005]), AWQ (-0.021) and Hadamard; MXFP4 targeted beats AWQ (-0.016 [-0.022, -0.011])
+  and Hadamard but loses to GPTQ (+0.009 [+0.002, +0.015]); at 1% and 2% MXFP4 against GPTQ is not
+  resolved. The keep-k front interpolated at the pick's bits is behind by 0.095 / 0.056 KL (no
+  interval: interpolated). Half-gap rule
   (reference rows int4 g16 E4M3 0.1217, NVFP4-like 0.0854): int4 closes 1.99 of the gap, MXFP4 0.83.
 - Stacked: GPTQ + Hadamard beats GPTQ + targeted 1% at fewer bits in both formats: int4 by 0.009
   [0.006, 0.013], MXFP4 by 0.009 [0.005, 0.012]. Under RTN, Hadamard makes MXFP4 worse (0.270 vs

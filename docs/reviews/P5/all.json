@@ -1,0 +1,123 @@
+[
+ {
+  "kind": "experiment",
+  "severity": "high",
+  "claim": "'Where the points go' and 'Why there' rest on local output error per tensor, which the repo's own end-to-end restore rows show misranks types: a local-error map points at q_einsum (barely moves KL) and misses o.",
+  "evidence": "p2_2_types.tsv int4 q 36% of local error from 8.1% (4.47x), o 0.29x; p2_4_arms.tsv keep-k type q_einsum 0.18082 -> 0.17241 (4.6% recovered, 0.58x share; MXFP4 0.97x); all o 22% (2.7x); journal Round 18 (local error misranks o); P2-2b not run; results.md omits the q row.",
+  "action": "Build the post's map from end-to-end KL (type-restore rows q, kv, o, down; add gate/up if needed) or run P2-2b; state in results.md that local error ranks q first while end-to-end q is below its byte share; H6 explains local error, backed end-to-end by the targeted rows.",
+  "cost": "0 TPU to rewrite; about 3 units for P2-2b or about 15 min for gate/up restore rows",
+  "where": "body",
+  "lens": "method",
+  "idx": 0
+ },
+ {
+  "kind": "experiment",
+  "severity": "high",
+  "claim": "Story A's headline ('the diagnosis explains why rotation works') has no measured link from the H6 cause to rotation's gain; under RTN rotation does nothing (int4) or hurts (MXFP4), and only one rotation design (256/1024 blocks, not 32) was tried.",
+  "evidence": "p2_4_arms.tsv hadamard rows vs gptq+had 0.04572 / 0.07406; q/gptq_awq.py had_block; journal Round 25 'an inference ... not a measured mechanism'; Round 23 prediction D.",
+  "action": "Per-tensor local test on cached calibration inputs: local error GPTQ vs GPTQ+had (and RTN vs RTN+had) against act_max_over_median (h5_stats.jsonl); add one MXFP4 RTN+had row with a 32-wide Hadamard. If unsupported, state rotation+GPTQ as the empirical winner without the causal link.",
+  "cost": "about 0.5 h TPU, about 3 units",
+  "where": "body",
+  "lens": "method",
+  "idx": 1
+ },
+ {
+  "kind": "text",
+  "severity": "medium",
+  "claim": "The H7 verdict under RTN compares 4.39/4.49-bit targeted picks with 4.156/4.25-bit arms; the windows 0-15 pick always takes the largest f; at the smallest f MXFP4 targeted loses to GPTQ.",
+  "evidence": "p2_4_verdict.tsv picks orow0.02; MXFP4 orow0.005 vs GPTQ +0.00853 [+0.00231, +0.01469]; int4 orow0.005 still beats GPTQ -0.0091 [-0.0137, -0.0048]; brief 'Equal bytes'.",
+  "action": "State the H7 verdict at the smallest f or against GPTQ/AWQ given the same extra bytes; bits next to each claim; say MXFP4 targeted ties or loses to GPTQ near equal bytes.",
+  "cost": "0",
+  "where": "repo",
+  "lens": "method",
+  "idx": 2
+ },
+ {
+  "kind": "text",
+  "severity": "medium",
+  "claim": "P2-2 ranks q as the biggest per-parameter carrier (local error) and the H5 table has no verdict, but the end-to-end all-q restore row contradicts the ranking and is missing from P2-2 and p2_2_restore.tsv.",
+  "evidence": "p2_4_arms.tsv keep-k type q_einsum: int4 0.18082 -> 0.17241 (4.7%, 0.58x), MXFP4 0.16542 -> 0.15241 (7.9%, 0.97x), vs kv 6.3x/4.3x, o 2.7x/2.4x; file only in the p2-4 folder, analyze_p2_2 reads only p2-1; 4 of 10 top-2% tensors are q in h5_stats.jsonl; journal Round 18 verdict MXFP4 false at 5% not in results.md; Spearman check not run.",
+  "action": "analyze_p2_2 reads the p2-4 kl folder too; add all q 4.7%/7.9% (0.6x/1.0x) to the whole-type line; state the H5 verdict per format; reword local-error share as overweighting q and underweighting o.",
+  "cost": "CPU only",
+  "where": "body",
+  "lens": "repro",
+  "idx": 3
+ },
+ {
+  "kind": "code",
+  "severity": "medium",
+  "claim": "QAT rows in the P2-1 table come from no analysis script or TSV and have no interval, though the H8 branch is decided on them.",
+  "evidence": "all documented analyze commands reproduce results/p2/*.tsv byte-identical; no script reads results/raw/v5e-p2-1-qat-2026-12-06; hand recompute rule___ 0.02657, g128 0.07366, g32 0.03900; journal Round 22 uses them for H8.",
+  "action": "Script writes p2_1_qat.tsv: score KL, bootstrap CI, MMLU-Pro, paired difference against the H8 start row; add the command to results.md.",
+  "cost": "CPU, under 1 h",
+  "where": "repo",
+  "lens": "repro",
+  "idx": 4
+ },
+ {
+  "kind": "code",
+  "severity": "low",
+  "claim": "Lowprec folder 'used nowhere': one file there is full precision and identical to a used row, another is NaN; result JSONs record no precision, commit or run tag.",
+  "evidence": "lowprec kl/ptq_rtn+had@q_einsum_kv_einsum_k_einsum_g_e2m1_32_e8m0ocp.json bit-identical to the used row; ptq_gptq+had_g_int4a_128_bf16.json kl_mean NaN; journal line 570.",
+  "action": "One-line note on the two files; record precision and commit in serve's result JSON from now on.",
+  "cost": "minutes",
+  "where": "repo",
+  "lens": "repro",
+  "idx": 5
+ },
+ {
+  "kind": "text",
+  "severity": "low",
+  "claim": "'paired intervals entirely on its side' includes keep-k, which has no interval.",
+  "evidence": "p2_4_verdict.tsv keep-k rows have empty lo/hi; interpolated 0.15835 / 0.15505.",
+  "action": "Say keep-k is beaten by 0.095 / 0.056 KL, no interval (interpolated).",
+  "cost": "one sentence",
+  "where": "repo",
+  "lens": "repro",
+  "idx": 6
+ },
+ {
+  "kind": "text",
+  "severity": "low",
+  "claim": "'disjoint' calibration is slightly too strong; same configs carry different CIs across tables; nll column is all-window here, score-window in Part 1.",
+  "evidence": "overlap_check.json kl_token_hits_total 1; p2_1_rows vs p2_4_arms GPTQ CI [0.07643, 0.0972] vs [0.07654, 0.09796]; p2_1 nll 1.6569 vs p1 1.6945.",
+  "action": "Say one 13-gram token hit in one KL window; seed bootstrap per config or share draws; label nll as all-window.",
+  "cost": "CPU minutes",
+  "where": "repo",
+  "lens": "repro",
+  "idx": 7
+ },
+ {
+  "kind": "scope",
+  "severity": "medium",
+  "claim": "The secondary H8 line ptq:gptq+bap:g:int4a/128/bf16 | kl,mmlu no longer serves any hypothesis or post sentence: H8's start row moved to GPTQ + Hadamard, so Block-AP on plain GPTQ is a third-level follow-up; only Round 22's side prediction uses it.",
+  "evidence": "scripts/p2_1_queue.txt last lines; journal Round 22 (start row now GPTQ + Hadamard, GPTQ Block-AP line 'now a secondary row'); Round 20 cost about 5 units; about 50 of 70 units used by Round 25.",
+  "action": "Remove the line from the queue before the server reaches it; run it only if the +had+bap row fails the windows 0-15 pick, as a repo fallback. Record in plan.md P2-5.",
+  "cost": "saves about 4 to 5 units",
+  "where": "repo",
+  "lens": "scope",
+  "idx": 8
+ },
+ {
+  "kind": "text",
+  "severity": "medium",
+  "claim": "Story A changes what the Fix section needs, but brief and plan still weight the RTN-level H7 contest and list the stacked GPTQ rows as repo-only, though story A's headline rests on them. RTN-level knob detail (Hadamard all vs q/kv/k, keep-k interpolation, f grid, half-gap rule) belongs in the repo.",
+  "evidence": "brief.md line 198 and plan.md line 94 'P2-2b and the stacked-GPTQ rows are repo-only'; journal Round 25; results.md P2-4 9-arm table.",
+  "action": "Fix section: four rows per format (RTN, targeted under RTN, GPTQ + targeted, GPTQ + Hadamard) with bits; one sentence on the RTN contest linking the repo table; knob grid, keep-k interpolation and half-gap to results.md only; update the repo-only note.",
+  "cost": "0",
+  "where": "body",
+  "lens": "scope",
+  "idx": 9
+ },
+ {
+  "kind": "scope",
+  "severity": "low",
+  "claim": "P2-2b (Spearman local error vs single-layer KL) and MXFP4 Block-AP are still open with no remaining purpose.",
+  "evidence": "plan.md P2-2b 'open (repo only, runs if margin remains)'; journal Round 18; plan.md P2-5 MXFP4 training only if margin; brief H8 int4 only.",
+  "action": "Close P2-2b as not run citing the type rows; mark MXFP4 training not run and park in notes.md.",
+  "cost": "0",
+  "where": "repo",
+  "lens": "scope",
+  "idx": 10
+ }
+]

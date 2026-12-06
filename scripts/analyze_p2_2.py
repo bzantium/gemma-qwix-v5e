@@ -1,6 +1,6 @@
 """P2-2 tables (H5 localization, H6 cause) from one P2-1/P2-2 run.
 
-  python scripts/analyze_p2_2.py results/raw/v5e-p2-1-2026-12-06 results/p2
+  python scripts/analyze_p2_2.py results/raw/v5e-p2-1-2026-12-06 results/p2 results/raw/v5e-p2-4-2026-12-06
 
 p2_2_restore.tsv  KL on score windows 16-63 for every bf16-restore row (top tensors by local error
                   per parameter, random tensors at matched share with 3 seeds, whole types), the
@@ -14,13 +14,13 @@ p2_2_types.tsv    local error share vs parameter share per tensor type.
 import json, os, sys, glob
 import numpy as np
 
-run, outd = sys.argv[1], sys.argv[2]
+run, outd, extra = sys.argv[1], sys.argv[2], sys.argv[3:]   # extra: later run dirs, KL rows only (the q whole-type row is in P2-4)
 os.makedirs(outd, exist_ok=True)
 SC = slice(16, 64)
 FMTS = {"g:int4a/128/bf16": "int4 g128 asym", "g:e2m1/32/e8m0ocp": "MXFP4"}
 fn = lambda n: n.replace(":", "_").replace("/", "_")
 kl = {}
-for f in glob.glob(os.path.join(run, "kl", "*.json")):
+for f in [g for r in [run] + extra for g in sorted(glob.glob(os.path.join(r, "kl", "*.json")))]:
     d = json.load(open(f))
     if "kl_per_window" in d:
         kl[d["config"]] = d

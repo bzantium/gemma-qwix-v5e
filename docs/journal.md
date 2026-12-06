@@ -756,3 +756,34 @@ parameters restored to bf16.
 - Raw copied: `results/raw/v5e-p2-4-2026-12-06/` (kl, mmlu, run-3/4 logs, queue) and the QAT KL
   rows into `results/raw/v5e-p2-1-qat-2026-12-06/kl/`. `docs/results.md` gets its Part 2 section.
 - Next: review round P5 (stage experiments) now, without waiting for the Block-AP lines.
+
+## Round 26: review P5 (stage experiments) and what it changed (2026-12-06, about 11:25 UTC)
+
+- Ran right after the story-A verdict, as subagents (no Workflow tool): lenses method, repro, scope;
+  skeptics on the high and medium findings. 11 gaps, none refuted: 1 high, 5 medium, 5 low (after
+  the skeptics: idx 0 high -> medium, idx 2 medium -> low). Saved in `docs/reviews/P5/`; ledger
+  P5-1..P5-11.
+- **P5-1 (high, experiment, body):** story A's causal sentence is untested. Would the post change?
+  Yes: with support it says the rotation works because it spreads the outlier channels GPTQ has to
+  compensate; without, it says rotation + GPTQ is the empirical winner and the causal reading is
+  untested. Two levels deep (surprise: rotation wins once stacked; cause: where its gain comes
+  from), so allowed. New queue line `h6rot:` (`q/h6rot.py`, tiny CPU test passed on the host
+  through `scripts/guarded_test.sh`): bf16 model, GPTQ fitted on the C4 calibration Hessian
+  (bf16 prefix, not the build's quantized prefix), local error on the KL pick windows 0-15, layers
+  1, 5, ..., 45 (4 of the 8 global layers), both formats, five variants (RTN, RTN + build
+  Hadamard, RTN + 32-wide Hadamard, GPTQ, GPTQ + Hadamard). Decision rule, fixed now: the causal
+  sentence stays only if the per-tensor gain log(err_gptq / err_gptq_had) has Spearman >= 0.3
+  with act_max_over_median in both formats and the summed GPTQ + Hadamard local error is below
+  GPTQ's; otherwise the post states the empirical result only. The 32-wide RTN row says whether
+  MXFP4's RTN loss under rotation comes from mixing across its scale blocks (a repo line).
+  Queued before the H8 Block-AP line; about 20 min, about 2 units.
+- **P5-6 (scope):** the secondary GPTQ Block-AP line left the queue (runtime and repo); it runs only
+  if the +had+bap row fails its windows 0-15 pick.
+- Fixed now: q whole-type row and H5 verdict in results.md (P5-3), the post's map from end-to-end
+  type rows (P5-2), Fix section restructured in brief and plan (P5-4), `scripts/analyze_p2_1_qat.py`
+  (P5-5), H7 read at the smallest f with bits (P5-7), P2-2b closed and MXFP4 Block-AP parked
+  (P5-8), wording fixes (P5-9..P5-11).
+- Units: runtime up since 00:51, about 10.6 h, about 53 units; queue left (GPTQ + Hadamard MMLU,
+  h6rot, +had+bap) about 1.5 h, about 61 units projected against the 70 cap.
+- P6: only if P5 leaves an open high or medium body gap after the h6rot line; P5-1 is the only
+  open one and closes on its result either way, so no P6 is planned.

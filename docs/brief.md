@@ -195,7 +195,9 @@ This section wins over older text above where they differ.
   (0.165), so format alone does not close the gap; the next post looks inside the model.
 - **Part 2** ends on the hand-off question: fixed models and fine scales still lose 30 to 60% of
   the decode gain at XLA level; can a kernel remove that cost? P2-6 (fix cost on v5e, resident
-  run) moves to the start of Part 3 as its baseline. P2-2b and the stacked-GPTQ rows are repo-only.
+  run) moves to the start of Part 3 as its baseline. P2-2b is closed (not run; the end-to-end type
+  rows answer it). The stacked-GPTQ rows moved into the body after the Round 23 rule and story A
+  (review P5).
   The training section stays short.
 - **Part 3** targets int4 g128, NVFP4-like, and the Part 2 fix paths (mixed int8/int4, online
   rotation). W8A8/W4A8 prefill and speculative decoding are parked (notes.md). Owner decision: a
@@ -288,7 +290,7 @@ above (Parts table, eval suite, P2-* plan row), this section wins.
   | Two coarse formats, five and six points lost | the hook, Part 1 numbers, why the format is fixed in practice |
   | Where the points go | per-layer x per-type error map for both formats; the few places that carry most of it |
   | Why there | the cause: weight or activation outliers, scale rounding, which layers and why (Gemma 4 architecture) |
-  | A fix aimed at the cause, against two that aren't | targeted fix vs AWQ, Hadamard and keep-k at equal bytes, with RTN, GPTQ and Google's QAT checkpoint as baseline columns; predicted winner written down first |
+  | A fix aimed at the cause, against two that aren't | story A (Round 25, review P5): per format four rows with bits, RTN, targeted under RTN, GPTQ + targeted, GPTQ + Hadamard; one sentence that under RTN the targeted fix beats AWQ, Hadamard and keep-k (repo table linked); then rotation + GPTQ wins in both formats, and why as far as the data shows (h6rot check); QAT and GPTQ as baseline columns; predicted winner written down first. Knob grid, keep-k interpolation and half-gap rule stay in the repo |
   | A little training | int4 g128 only: one method (Block-AP or LoRA, chosen by the memory dry run and the cause), KL to the bf16 teacher, against QAT re-quantized to g128 |
   | What the fix costs on the chip | one paragraph: each fix's decode-time cost on v5e (table in the repo), and the final model resident on the chip: HBM, tokens/s, a profiler trace |
   | (ending) | measured vs inferred; what a format designer and a model owner should each take away |

@@ -20,7 +20,8 @@ ptq:gptq+orow0.01:g:e2m1/32/e8m0ocp | kl
 # and the GPTQ Block-AP line hit a TPU program OOM (teacher streams now on the host). H8 primary row first.
 # H8 start row by the 0-15 rule is GPTQ + Hadamard (journal Round 22)
 ptq:gptq+had:g:int4a/128/bf16 | mmlu
+# review P5 (journal Round 26): does rotation help GPTQ where H6 found the cause? local errors, 12 layers
+h6rot:1,5,9,13,17,21,25,29,33,37,41,45@g:int4a/128/bf16,g:e2m1/32/e8m0ocp
 ptq:gptq+had+bap:g:int4a/128/bf16 | kl,mmlu
-# P2-5 (H8): Block-AP on the GPTQ int4 g128 row (journal Round 20), secondary
-ptq:gptq+bap:g:int4a/128/bf16 | kl,mmlu
+# P2-5 secondary GPTQ Block-AP line: conditional on the +had+bap pick (review P5, journal Round 26)
 STOP

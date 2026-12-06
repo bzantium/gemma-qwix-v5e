@@ -241,6 +241,17 @@ def run_line(line, c):
         except Exception:
             traceback.print_exc()
         return
+    if name.startswith("h6rot:"):   # h6rot:<layer>,<layer>@<fmt>,<fmt>  (q/h6rot.py; OUT/h6rot/h6rot.jsonl)
+        from q import calib, gptq_awq, h5, h6rot
+        for m in (calib, gptq_awq, h5, h6rot):
+            importlib.reload(m)
+        try:
+            ly, fm = name.split(":", 1)[1].split("@")
+            h6rot.stats(c, fm.split(","), [int(x) for x in ly.split(",")], log=lambda m: print(m, flush=True))
+            print("h6rot done", flush=True)
+        except Exception:
+            traceback.print_exc()
+        return
     want = [t for t in (tsel.split(",") if tsel else c["TASKS"]) if t in c["TASKS"]]
     todo = [t for t in want if not os.path.exists(os.path.join(out_dir, t, safe(name) + ".json"))]
     if not todo:
