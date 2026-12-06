@@ -1,0 +1,23 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1136.58it/s]
+mmlu 2500 items in 22 groups, padded tokens 694528
+WARNING:absl:Skipped loading 11 keys because they could not be mapped to model weights. This may be expected, for example when loading only text weights from a multimodal checkpoint. Missing keys: [model.embed_audio.embedding_projection.weight, model.embed_vision.embedding_projection.weight, model.vision_embedder.patch_dense.bias, model.vision_embedder.patch_dense.weight, model.vision_embedder.patch_ln1.bias, model.vision_embedder.patch_ln1.weight, model.vision_embedder.patch_ln2.bias, model.vision_embedder.patch_ln2.weight, model.vision_embedder.pos_embedding, model.vision_embedder.pos_norm.bias, model.vision_embedder.pos_norm.weight]
+loaded on host in 802 s
+linear params by type {'attn_vec_einsum': 880803840, 'kv_einsum': 629145600, 'q_einsum': 880803840, 'down_proj': 2831155200, 'gate_proj': 2831155200, 'up_proj': 2831155200, 'k_einsum': 15728640}
+mem after setup: {'RssAnon': 25560, 'RssFile': 11500} MB; live cpu arrays 0 0.00 GB
+bap layer 0 held 7.574 -> 7.45 (0.984) checks [7.5741, 7.4505, 7.4788, 7.5822] train [7.5521, 7.4801, 7.5851] steps 168 18.8s
+ptq gptq+had+bap g:int4a/128/bf16 layer 0 54.1s total 54s
+bap layer 8 held 16.03 -> 15.65 (0.976) checks [16.0264, 15.7682, 15.6847, 15.6569, 15.6477] train [16.3625, 15.5912, 16.1975, 15.4671] steps 224 16.6s
+ptq gptq+had+bap g:int4a/128/bf16 layer 8 39.1s total 404s
+bap layer 16 held 6.651 -> 6.601 (0.992) checks [6.6512, 6.6154, 6.6292, 6.6007] train [6.9791, 4.0048, 5.9116] steps 168 12.2s
+ptq gptq+had+bap g:int4a/128/bf16 layer 16 34.7s total 757s
+bap layer 24 held 318.1 -> 299.4 (0.941) checks [318.1435, 313.6758, 311.4201, 309.1369, 306.4605, 303.8872, 301.8679, 300.4963, 299.4401] train [301.0166, 300.2253, 307.6662, 283.3976, 287.2029, 292.9656, 272.5882, 300.0457] steps 448 32.5s
+ptq gptq+had+bap g:int4a/128/bf16 layer 24 55.1s total 1093s
+bap layer 32 held 580.3 -> 548 (0.944) checks [580.3401, 568.1194, 560.9858, 556.6099, 552.8905, 550.2976, 547.9884] train [561.7161, 561.9286, 521.9612, 575.9747, 555.3449, 529.5655] steps 336 24.5s
+ptq gptq+had+bap g:int4a/128/bf16 layer 32 46.9s total 1486s
+bap layer 40 held 443.8 -> 414.8 (0.935) checks [443.822, 431.1443, 424.5731, 420.9659, 418.207, 416.2854, 414.8219] train [419.4005, 450.77, 422.8119, 421.445, 418.6564, 413.9382] steps 336 24.5s
+ptq gptq+had+bap g:int4a/128/bf16 layer 40 47.7s total 1841s
+bap layer 47 held 4.236 -> 3.834 (0.905) checks [4.2364, 3.9965, 3.9497, 3.9112, 3.8867, 3.879, 3.8493, 3.8338, 3.8533] train [4.0677, 3.72, 3.842, 3.7503, 3.5638, 3.9239, 3.8345, 3.5863] steps 448 35.3s
+ptq gptq+had+bap g:int4a/128/bf16 layer 47 61.2s total 2200s

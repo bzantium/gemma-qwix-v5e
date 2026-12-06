@@ -46,3 +46,14 @@ for lab, _, _ in ROWS[1:]:
     print(lab, "kept a trained copy:", sum(x["rel"] < 1 for x in kl[lab]["bap"]), "of", len(kl[lab]["bap"]))
 open(os.path.join(outd, "p2_5_layers.tsv"), "w").write("\n".join(rows) + "\n")
 print("\n".join(out))
+
+# NLL of the eval text on the score windows, each row paired against the bf16 reference (ref.json)
+ref = np.array(json.load(open(os.path.join(run, "kl", "ref.json")))["nll_per_window"])[SCORE]
+nl = ["row\tnll_score\tvs_bf16\tlo\thi\ttop1_agree"]
+nl.append(f"bf16 reference\t{ref.mean():.4f}\t+0.0000\t+0.0000\t+0.0000\t1.0000")
+for lab, _, _ in ROWS:
+    n = np.array(kl[lab]["nll_per_window"])[SCORE]; d = (n - ref)[IDX].mean(1)
+    ag = np.mean(np.array(kl[lab]["top1_agree_per_window"])[SCORE])
+    nl.append(f"{lab}\t{n.mean():.4f}\t{(n - ref).mean():+.4f}\t{np.percentile(d, 2.5):+.4f}\t{np.percentile(d, 97.5):+.4f}\t{ag:.4f}")
+open(os.path.join(outd, "p2_5_nll.tsv"), "w").write("\n".join(nl) + "\n")
+print("\n".join(nl))

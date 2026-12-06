@@ -922,3 +922,18 @@ parameters restored to bf16.
   `runs/p2_1/bap_lr2e-5_1e-4/` on the runtime and `results/raw/v5e-p2-4-2026-12-06/bap_lr2e-5_1e-4/`
   here; queue `bap2_queue.txt` = the one `ptq:gptq+had+bap:g:int4a/128/bf16 | kl,mmlu` line, log
   `serve_bap2.log`. Same pick/score windows; `analyze_p2_5.py` pairs both runs with GPTQ + Hadamard.
+
+## Round 35 (H8 rerun result) (2026-12-06, about 13:40 UTC)
+
+- Rerun at W 2e-6 / S 1e-6 (build 12:52-13:30, eval 4 min): all 48 layers kept a trained copy
+  (held-out ratio 0.81-0.99, median 0.97). KL 0.0723 against GPTQ + Hadamard 0.0457: +0.027
+  [+0.021, +0.033], still worse; MMLU-Pro 56.04, -0.36 [-1.56, +0.84], not resolved.
+- So the learning rate explained why the first run's early layers kept their start, but not the
+  harm: with every layer training and every held-out loss down, the KL to bf16 still rose. The
+  objective reading (layer-output MSE on C4 is not the model's fidelity) now stands with the
+  learning rate ruled out as the only cause.
+- New observation: the rerun's NLL of the eval text on the score windows is 0.072 [0.059, 0.085]
+  below bf16's (1.507 vs 1.578), with top-1 agreement down 0.929 -> 0.911. Measured, not
+  explained; reported as an observation. `p2_5_nll.tsv`.
+- Single rerun as approved; no further Block-AP lines. Runtime kept up (owner has not answered on
+  stopping it); server finished its queue ("done").

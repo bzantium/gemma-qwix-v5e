@@ -292,33 +292,38 @@ calibration Hessian (bf16 prefix), local error tr(D^T H D) on the KL pick window
 - Local error, not end-to-end KL; the end-to-end rows in P2-4 agree in sign (RTN + Hadamard worse
   or flat, GPTQ + Hadamard best).
 
-## P2-5. Block-AP on top of GPTQ + Hadamard (H8; `p2_5.tsv`, `p2_5_layers.tsv`)
+## P2-5. Block-AP on top of GPTQ + Hadamard (H8; `p2_5.tsv`, `p2_5_layers.tsv`, `p2_5_nll.tsv`)
 
 `python scripts/analyze_p2_5.py results/raw/v5e-p2-4-2026-12-06 results/p2`. Int4 g128 asym, layer by
 layer from the GPTQ + Hadamard weights and scales (W and block scales trained through the
-straight-through quantizer, Adam W 2e-5, S 1e-4, one window per step, C4 calibration windows, 1/8
-held out, patience 2, keep the start if held-out loss never improves).
+straight-through quantizer, Adam, one window per step, C4 calibration windows, 1/8 held out,
+patience 2, keep the start if held-out loss never improves). Two runs: the planned rates (W 2e-5,
+S 1e-4; files in `bap_lr2e-5_1e-4/`) and the single owner-approved rerun at W 2e-6, S 1e-6 (journal
+Round 34; files in `kl/`, `mmlu/`, log `serve_run5_bap2.log`).
 
-| row | eff bits | KL (16-63) [95%] | MMLU-Pro |
-|---|---|---|---|
-| GPTQ + Hadamard | 4.156 | 0.0457 [0.0400, 0.0521] | 56.40 |
-| GPTQ + Hadamard + Block-AP | 4.156 | 0.1542 [0.1370, 0.1769] | 54.60 |
+| row | eff bits | KL (16-63) [95%] | MMLU-Pro | layers trained |
+|---|---|---|---|---|
+| GPTQ + Hadamard | 4.156 | 0.0457 [0.0400, 0.0521] | 56.40 | |
+| + Block-AP, W 2e-5 / S 1e-4 | 4.156 | 0.1542 [0.1370, 0.1769] | 54.60 | 29 of 48 |
+| + Block-AP, W 2e-6 / S 1e-6 | 4.156 | 0.0723 [0.0636, 0.0831] | 56.04 | 48 of 48 |
 
-- Paired (+Block-AP minus start): KL +0.108 [+0.096, +0.126]; MMLU-Pro -1.80 [-3.24, -0.48] points.
-  **Block-AP makes the model worse**, outside both intervals.
-- 29 of 48 layers kept a trained copy: layers 0-19 kept the start except layer 14 (their held-out
-  loss rises at every check), layers 20-46 cut it by 2-32% (layer 46 0.678). The trained layers are
-  the ones whose block-output loss is in the hundreds (127 to 738, against 1 to 60 before layer 20).
-  Read (not measured further): the summed squared error of the residual-stream output is dominated
-  by the large-norm layers, and lowering it does not lower the chat KL.
+- Paired against GPTQ + Hadamard: planned rates KL +0.108 [+0.096, +0.126], MMLU-Pro -1.80
+  [-3.24, -0.48]; lower rates KL +0.027 [+0.021, +0.033], MMLU-Pro -0.36 [-1.56, +0.84] (not
+  resolved). **Block-AP makes the KL worse at both rates.**
+- Planned rates: layers 0-19 kept the start except layer 14 (held-out loss rises at every check);
+  layers 20-46 cut it by 2-32%. Lower rates: every layer kept a trained copy (held-out ratio 0.81 to
+  0.99, median 0.97), and the KL still rose. So the learning rate decided which layers trained, but
+  lowering the layer loss on the calibration windows did not lower the KL to bf16 at either rate.
+- NLL of the eval text on the score windows (`p2_5_nll.tsv`, paired with the bf16 reference):
+  GPTQ + Hadamard -0.011 [-0.024, +0.001]; lower-rate Block-AP **-0.072 [-0.085, -0.059]**, below
+  bf16, with top-1 agreement with bf16 down from 0.929 to 0.911. The tuned model moves away from
+  bf16's distribution while assigning the text higher probability; why is not measured here.
 - Not a write-back bug: `tests/test_blockap_consistency.py` (zero learning rates store the start
   codes and scales exactly; the served layer gives the trained student's loss).
 - `bapdiag` (layers 0-2, `results/raw/v5e-p2-4-2026-12-06/bapdiag/bapdiag.jsonl`), held-out ratio of the
-  kept copy per layer: W 2e-5 / S 1e-4 (the run) 1.000, 1.000, 1.000; 2e-5 / 1e-5 1.000, 1.000,
-  0.995; 2e-6 / 1e-5 1.000, 1.000, 0.994; 2e-6 / 1e-6 0.984, 0.988, 0.971. The two accumulation
-  settings ran out of TPU memory. So at the run's rates the early layers cannot train, and the
-  scale rate decides it: the result above is Block-AP at one (too high) setting, and the objective
-  reading is not separated from the learning rate.
+  kept copy per layer: W 2e-5 / S 1e-4 1.000, 1.000, 1.000; 2e-5 / 1e-5 1.000, 1.000, 0.995;
+  2e-6 / 1e-5 1.000, 1.000, 0.994; 2e-6 / 1e-6 0.984, 0.988, 0.971 (the rerun's rates). The two
+  accumulation settings ran out of TPU memory.
 
 ## P2-7. GPTQ and AWQ against PyTorch references (`results/raw/v5e-p2-7-2026-12-06/l2.json`)
 
