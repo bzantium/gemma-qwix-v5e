@@ -144,3 +144,4 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | D11-6 | draft | text | low | body | method note after the results | yes | "How I measured" moved to the end of the explainer | done |
 | D11-7 | draft | figure | low | body | cover message "half the bytes" not drawn | yes | message "unpacked inside the compute, not before it" | done |
 | F11-1 | cover-loop | text | low | body | reader 1: why int8 is the bar; undefined spread, transposed product, diagnostic; scale-slab step; 3,840 / 4,096 untied | yes | each glossed in place | done |
+| F11-2 | cover-loop | text | low | body | reader 2: 1.12x then 1.10x reads as a regression; transposed-operand jargon; dense scale-slab step; side checks in the method note; "recipe's confidence interval" undefined | yes | 1.12x dropped (final 1.10x from the 3-process table); slab step simplified; method note keeps one sentence on the kernel = XLA check; "95% interval of the recipe's KL" | done |
