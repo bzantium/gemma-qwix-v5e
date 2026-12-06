@@ -342,3 +342,110 @@ codes identical. AWQ: the searched ratio equals the llm-awq port in 11 of 12 gro
 
 Over every pair of saved prediction sets (78 pairs), the gap resolvable at 95% is 1.15 to 1.75
 points (median 1.5). Differences between 4-bit fixes under 1.5 points are reported as not resolved.
+
+# Results (Part 3)
+
+TPU v5e-1 (15.75 GiB HBM, 819 GB/s), runtime `gqv5e-p2a3`, jax 0.11.2, 2026-12-06, Gemma 4 12B
+(`google/gemma-4-12B-it`, text only). Speed runs use RTN codes (no clip search) of the real
+weights: code values do not change speed (brief, Gate A). The only GPTQ build is P3-0's.
+
+Raw folders:
+
+| run | folder | what |
+|---|---|---|
+| P3-0 | `results/raw/v5e-p3-0-2026-12-06/` | KL of int4 per channel, RTN and GPTQ + Hadamard (Part 2 harness, windows and reference copied from P2-1) |
+| P3-1 | `results/raw/v5e-p3-1-2026-12-06/` | full-model resident decode, every format (`p3_1.jsonl`; `p3_1_try1.jsonl` = the run ended by two harness bugs, journal Round 42) |
+| P3-4, P3-6 | `results/raw/v5e-p3-4-6-2026-12-06/` | paired rotation runs, kernel at batch 8 with 8k context, kernel vs XLA end to end |
+| P3-2 | `results/probe/p3_2/p3_2.jsonl` | kernel steps on the scan harness, one `step` label per row |
+| P3-5, P3-7 | `results/probe/p3_5/p3_5.jsonl` | final per-shape table, 3 processes (`p3_5_run.sh`) |
+| P3-7 | `results/probe/p3_7/p3_7.jsonl` | scan vs unrolled harness |
+
+Tables (`results/p3/`, `results/probe/`):
+
+    python scripts/analyze_p3_0.py results/p3 results/raw/v5e-p2-1-2026-12-06 results/raw/v5e-p2-4-2026-12-06 results/raw/v5e-p3-0-2026-12-06
+    python scripts/analyze_p3_1.py results/p3 results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl results/raw/v5e-p3-4-6-2026-12-06/p3_4_6.jsonl
+    python results/probe/p3_2_summary.py results/probe/p3_2/p3_2.jsonl
+    python results/probe/p3_5_summary.py results/probe/p3_5/p3_5.jsonl
+
+## P3-1. The whole model (`p3_1_decode.tsv`, `p3_1_maxbatch.tsv`)
+
+Resident decode, Tunix's Gemma 4 with `use_sliding_window_kv_cache=True` (window 1024), every
+linear layer in one format, the tied bf16 embedding / head unchanged (2 GB). 256-token random
+prompt filled through the decode step, 128 greedy tokens, median of 3 runs after a warm-up
+(spread under 0.1%), cache 512. HBM = `bytes_in_use` after load.
+
+| format | b1 ms/token | b8 ms/token | vs int8 (b1 / b8) | HBM GiB |
+|---|---|---|---|---|
+| int8 per channel (XLA) | 20.66 | 24.60 | 1.00 / 1.00 | 12.04 |
+| int4 per channel (XLA) | 21.19 | 16.47 | 0.97 / 1.49 | 6.97 |
+| int4 g128 asym (XLA, best path per shape) | 35.54 | 35.21 | 0.58 / 0.70 | 7.29 |
+| int4 g128 asym, kernel | 12.31 | 16.75 | 1.68 / 1.47 | 7.21 |
+| int4 g128 asym + online rotation, kernel | 12.45 | 16.69 | 1.66 / 1.47 | 7.22 |
+| int4 per channel, kernel | 12.12 | 16.53 | 1.70 / 1.49 | 6.98 |
+| int4 g32 sym, kernel | 16.70 | 20.86 | 1.24 / 1.18 | 7.92 |
+
+8k context (cache 8192; largest batch by doubling then bisecting until allocation fails): int8
+fits batch 8 (fails at 9), 31.02 ms per token, 258 tokens/s; the g128 kernel fits 16 (fails at 18),
+32.42 ms, 494 tokens/s; at batch 8 the kernel takes 22.73 ms (352 tokens/s), 1.36x int8.
+
+Effective rate: int8 12.93 GB in 20.66 ms and the kernel 7.74 GB in 12.31 ms both come to about
+626 GB/s (77% of 819), embedding and KV reads included in neither byte count.
+
+## P3-0. Does g128 earn its speed cost? (`p3_0.tsv`)
+
+Score windows 16-63, window bootstrap 95%, paired difference to the recipe:
+
+| row | bits | KL | 95% | minus recipe [95%] |
+|---|---|---|---|---|
+| RTN g128 (Part 2) | 4.156 | 0.181 | [0.165, 0.200] | +0.135 [+0.123, +0.149] |
+| GPTQ + Hadamard g128 (the recipe) | 4.156 | 0.0457 | [0.0400, 0.0521] | |
+| RTN per channel | 4.0 | 0.360 | [0.324, 0.405] | +0.314 [+0.283, +0.355] |
+| GPTQ + Hadamard per channel | 4.0 | 0.0641 | [0.0565, 0.0730] | +0.0184 [+0.0148, +0.0224] |
+
+Rule fixed in the plan: per channel inside the recipe's interval would change the promise. It is
+above it; g128 stays. Per channel through the kernel is 1.5% faster than g128 at batch 1 (12.12 vs
+12.31 ms), for 40% more KL.
+
+## P3-2. Kernel steps (`results/probe/p3_2/`, scan harness)
+
+One change per step, each kept if it was faster; per-token sums over the 48 layers at batch 1
+(scan harness, see P3-7 for why these sums understate the kernel):
+
+| step | change | sum ms (b1) | int8 / kernel |
+|---|---|---|---|
+| v0 (P32 v2) | f32 converts, 1024/2048 tiles | about 29.2 | 0.80 |
+| s1 (a) | magic-number unpack: bf16 bits 0x4300 + q = 128 + q, 128 folded into the zero term | 24.4 | 0.96 |
+| s2 (b) | scales stored per grid step, whole-K tiles | 21.0 | 1.11 |
+| s5 (c) | zero point as int8, s * (z + 128) in the kernel | 3 to 5% on some shapes, under the 8% process spread | |
+| (d) | three-deep weight buffering | not supported by this Mosaic (only 1 or 2 buffers) | |
+
+Stop rule (2) ended the steps (two in a row under the spread). Tried and dropped: transposed dot
+(slower on every shape).
+
+## P3-4. Rotation cost (`p3_4_rotation.tsv`)
+
+Three paired rebuilds, kernel g128 with and without Part 2's online block Hadamard on the four
+rotated inputs per layer: +1.10% at batch 1 (12.33 to 12.47 ms), -0.35% at batch 8. Under the 5%
+bar, so no fused prologue.
+
+## P3-6. Kernel = XLA path (`p3_6.tsv`)
+
+Same RTN codes, full-sequence log-probs on the 64 chat windows (24,954 valid tokens), KL over the
+XLA run's top 64 tokens plus a tail bucket: XLA vs its own rebuild (a second jitted graph) KL
+0.00179, greedy agreement 98.71%; XLA vs kernel KL 0.00207, agreement 98.77%. Pass rule (fixed in
+the plan): KL under 5% of the recipe's 0.046 and agreement at least the rebuild's. Passed.
+
+## P3-5 / P3-7. Per-shape table and the harness (`results/probe/p3_5/`, `p3_7/`)
+
+Seven shapes x {bf16, int8 pc, int4 pc, XLA g128 best-of, kernel g128 / per channel / g32,
+rotation, noop} x batch {1, 8}, 3 processes, median and spread (`p3_5_summary.txt`; kernel g32 at
+down missing: VMEM overflow at tn 3840). The per-token sums do not predict the whole model:
+
+| harness | int8 sum | kernel sum | ratio | full model ratio |
+|---|---|---|---|---|
+| scan (stacked weights) | 23.1 | 21.0 | 1.10 | 1.68 |
+| unrolled (separate arrays) | 31.5 | 20.9 | 1.51 | 1.68 |
+
+Both harnesses carry a per-op floor of 0.02 to 0.04 ms (`noop`) that the model's fused step does
+not pay; subtracting it does not fix the ranking either. Part 4 gate (2), additivity within 15%,
+fails (brief). Speed claims in the post come from the whole model only.
