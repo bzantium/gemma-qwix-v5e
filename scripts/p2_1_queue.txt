@@ -48,3 +48,10 @@ ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp | kl
 ptq:rtn+orow0.02:g:e2m1/32/e8m0ocp | kl
 g:e2m1/32/e8m0ocp@kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj | kl
 ptq:gptq+had:g:int4a/128/bf16 | kl
+# requeued (04:45): these failed with a TPU program OOM in the 4-bit decode (fixed in ptq.py)
+ptq:rtn+orow0.02:g:int4a/128/bf16 |kl
+ptq:rtn+had:g:e2m1/32/e8m0ocp |kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:e2m1/32/e8m0ocp |kl
+ptq:rtn+orow0.005:g:e2m1/32/e8m0ocp |kl
+ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp |kl
+ptq:rtn+orow0.02:g:e2m1/32/e8m0ocp |kl
