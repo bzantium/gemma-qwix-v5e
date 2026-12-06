@@ -256,7 +256,9 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
             elif store_dir:
                 f = os.path.join(store_dir, f"{i}_{len(lay)}.npy"); np.save(f, code)
                 code = np.load(f, mmap_mode="r")
-            lay[k] = (code, np.asarray(S),
+            S16 = np.asarray(jnp.asarray(S, jnp.bfloat16))   # grid scales are bf16, E8M0 or E4M3: exact
+            Sn = S16 if np.array_equal(S16.astype(np.float32), np.asarray(S)) else np.asarray(S)
+            lay[k] = (code, Sn,
                       None if cs is None else np.asarray(cs), type_of(k), tuple(lins[k].shape), extra.get(k))
         store.append(lay)
         st_q = apply_layer(st_dev, lay, b)

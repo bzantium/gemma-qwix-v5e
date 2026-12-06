@@ -1,0 +1,79 @@
+# Run 2 (02:35, after the run-1 server was OOM-killed in the GPTQ build): same lines, store on disk.
+# P2-1 queue for q.serve (--tasks kl,mmlu --calib runs/c4_calib/windows.npy): base reference, the
+# Part 1 RTN rows rerun in the same process, the RTN store as a consistency check (must equal the
+# on-the-fly RTN row), then GPTQ and AWQ for both coarse formats (AWQ + MXFP4 is a repo row).
+ref
+g:int4a/128/bf16
+g:e2m1/32/e8m0ocp
+ptq:rtn:g:int4a/128/bf16 | kl
+ptq:gptq:g:int4a/128/bf16
+ptq:gptq:g:e2m1/32/e8m0ocp
+ptq:awq:g:int4a/128/bf16
+ptq:awq:g:e2m1/32/e8m0ocp
+# P2-2 (H5, H6): local errors and interventions, then bf16 restore rows on KL
+h5stats:g:int4a/128/bf16,g:e2m1/32/e8m0ocp
+keep:g:int4a/128/bf16:top:0.02 | kl
+keep:g:int4a/128/bf16:top:0.05 | kl
+keep:g:int4a/128/bf16:rand:0.02:0 | kl
+keep:g:int4a/128/bf16:rand:0.02:1 | kl
+keep:g:int4a/128/bf16:rand:0.02:2 | kl
+keep:g:int4a/128/bf16:rand:0.05:0 | kl
+keep:g:int4a/128/bf16:rand:0.05:1 | kl
+keep:g:int4a/128/bf16:rand:0.05:2 | kl
+g:int4a/128/bf16@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj | kl
+g:int4a/128/bf16@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj | kl
+g:int4a/128/bf16@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj | kl
+keep:g:e2m1/32/e8m0ocp:top:0.02 | kl
+keep:g:e2m1/32/e8m0ocp:top:0.05 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.02:0 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.02:1 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.02:2 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.05:0 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.05:1 | kl
+keep:g:e2m1/32/e8m0ocp:rand:0.05:2 | kl
+g:e2m1/32/e8m0ocp@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj | kl
+g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj | kl
+g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj | kl
+# P2-4 (H7), queued about 04:15 UTC after the design was journaled (Round 19)
+ptq:rtn+had:g:int4a/128/bf16 | kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:int4a/128/bf16 | kl
+ptq:rtn+orow0.005:g:int4a/128/bf16 | kl
+ptq:rtn+orow0.01:g:int4a/128/bf16 | kl
+ptq:rtn+orow0.02:g:int4a/128/bf16 | kl
+g:int4a/128/bf16@kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj | kl
+ptq:rtn+had:g:e2m1/32/e8m0ocp | kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:e2m1/32/e8m0ocp | kl
+ptq:rtn+orow0.005:g:e2m1/32/e8m0ocp | kl
+ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp | kl
+ptq:rtn+orow0.02:g:e2m1/32/e8m0ocp | kl
+g:e2m1/32/e8m0ocp@kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj | kl
+ptq:gptq+had:g:int4a/128/bf16 | kl
+# requeued (04:45): these failed with a TPU program OOM in the 4-bit decode (fixed in ptq.py)
+ptq:rtn+orow0.02:g:int4a/128/bf16 |kl
+ptq:rtn+had:g:e2m1/32/e8m0ocp |kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:e2m1/32/e8m0ocp |kl
+ptq:rtn+orow0.005:g:e2m1/32/e8m0ocp |kl
+ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp |kl
+ptq:rtn+orow0.02:g:e2m1/32/e8m0ocp |kl
+# 05:07 full-precision f32 matmuls in ptq builds (rotation, Hessians, GPTQ/AWQ): rerun the rows built before.
+# Extra spaces before the task list only make the queue lines distinct; results overwrite the old files (old ones are in the repo raw dir).
+ptq:rtn+had:g:int4a/128/bf16 |  kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:int4a/128/bf16 |  kl
+ptq:rtn+had:g:e2m1/32/e8m0ocp |  kl
+ptq:gptq+had:g:int4a/128/bf16 |  kl
+ptq:gptq:g:int4a/128/bf16 | kl,mmlu
+ptq:gptq:g:e2m1/32/e8m0ocp | kl,mmlu
+ptq:awq:g:int4a/128/bf16 | kl,mmlu
+ptq:awq:g:e2m1/32/e8m0ocp | kl,mmlu
+# 05:15 Part 1 int4_t64_had rerun with full-precision rotation (repo-only row; Part 1 all-window KL to compare)
+int4_t64_had | kl
+# 06:05 the 05:07 reruns were skipped (result files existed); old files moved to p2_1/lowprec/, queued again
+ptq:rtn+had:g:int4a/128/bf16 |   kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:int4a/128/bf16 |   kl
+ptq:rtn+had:g:e2m1/32/e8m0ocp |   kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:e2m1/32/e8m0ocp |   kl
+ptq:gptq+had:g:int4a/128/bf16 |   kl
+ptq:gptq:g:int4a/128/bf16 |  kl,mmlu
+ptq:gptq:g:e2m1/32/e8m0ocp |  kl,mmlu
+ptq:awq:g:int4a/128/bf16 |  kl,mmlu
+ptq:awq:g:e2m1/32/e8m0ocp |  kl,mmlu

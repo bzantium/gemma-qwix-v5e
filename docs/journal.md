@@ -578,3 +578,12 @@ parameters restored to bf16.
 - 06:02 the 05:07 reruns were all skipped: `run_line` skips a config whose result file exists.
   Old files moved to `p2_1/lowprec/` (copied to `results/raw/v5e-p2-4-lowprec-2026-12-06/`),
   queued again at 06:05, plus MXFP4 Hadamard-flagged.
+- **06:20 run-2 server OOM-killed** in the MXFP4 + Hadamard rerun build (layer 40+): host RSS had
+  crept from 29 GB to 34 GB across lines (compiled programs of FORMATS rows and keep lines), plus
+  the 4-bit store (0.5 B per weight) and f32 block scales (0.125 B per weight at block 32).
+  Run 3 started 06:24: block scales stored as bf16 (exact for bf16, E8M0 and E4M3 scales; checked
+  per tensor, falls back to f32), `jax.clear_caches()` between lines, `MALLOC_ARENA_MAX=2`. Queue
+  `scripts/p2_1_queue.txt` (run-2 queue kept as `p2_1_queue_run2.txt`): the full-precision GPTQ and
+  AWQ reruns first, then MXFP4 Hadamard, GPTQ + Hadamard, the stacked targeted fix + GPTQ at f = 1%,
+  and MMLU-Pro on the f = 1% targeted rows. Existing result files are skipped, the ref comes from
+  disk. Cost of the loss: host reload (about 12 min) and one MXFP4 build.
