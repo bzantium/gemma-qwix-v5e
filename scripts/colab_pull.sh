@@ -11,6 +11,7 @@ while true; do
 import json, os, sys, urllib.request
 out = sys.argv[1]; url = os.environ.get("COLAB_URL") or open(".cache/colab.env").read().split("COLAB_URL=")[1].split()[0]
 tok = open(".cache/colab.env").read().split("COLAB_TOKEN=")[1].split()[0]
+import datetime
 def get(path, raw=False):
     u = f"{url}/files/{path}" if raw else f"{url}/api/contents/{path}?content=1"
     req = urllib.request.Request(u, headers={"X-Colab-Runtime-Proxy-Token": tok})
@@ -25,9 +26,13 @@ def walk(path):
             dst = os.path.join(out, os.path.relpath(p, os.environ.get("REMOTE_DIR", "content/rl/runs")))
             size = it.get("size")
             if size is None or size > 200 * 2**20: continue
-            if os.path.exists(dst) and os.path.getsize(dst) == size: continue
+            # Same size is not enough: a regenerated file of the same shape kept its stale copy once
+            # (2026-12-06, KL windows). Also fetch when the remote file is newer than the local one.
+            lm = it.get("last_modified")
+            rt = datetime.datetime.fromisoformat(lm.replace("Z", "+00:00")).timestamp() if lm else None
+            if os.path.exists(dst) and os.path.getsize(dst) == size and (rt is None or os.path.getmtime(dst) >= rt): continue
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            open(dst, "wb").write(get(p, raw=True))
+            open(dst + ".tmp", "wb").write(get(p, raw=True)); os.replace(dst + ".tmp", dst)
 try:
     walk(os.environ.get("REMOTE_DIR", "content/rl/runs")); print("pulled", out, flush=True)
 except Exception as e:
