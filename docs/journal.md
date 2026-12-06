@@ -669,3 +669,9 @@ parameters restored to bf16.
 - Rule amendment (coordinator check, 09:18): next to a 12B server, only tiny CPU-only tests under
   1 GB RSS, and only through `scripts/guarded_test.sh` (kills the side job when host MemAvailable
   drops under 6 GB). The +had Block-AP tests ran that way (RSS 0.5 GB, 10 passed).
+- **Targeted + GPTQ (f = 1%), 09:33:** all-window KL 0.0532, pick 0.0477, score 0.0550, 4.274
+  bits, MMLU-Pro 55.52. Against GPTQ + Hadamard (score 0.0457 at 4.156 bits): +0.0093, paired
+  window-bootstrap 95% interval [0.0062, 0.0134]. The generic rotation wins in the stack, at fewer
+  bits. H7 holds under RTN and fails once GPTQ is stacked; raised with the coordinator as an owner
+  question (options: keep the question and change the answer, recommended; narrow H7 to RTN;
+  change the promise). The draft follows the recommended option until the owner decides.
