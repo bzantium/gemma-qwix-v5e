@@ -1113,3 +1113,8 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
   128 rows into chunks (CPU test). Rerun started 17:31 with the kernel at batch 8 and 8k context
   added (int8's largest 8k batch, for an equal-batch comparison).
 - Units since 14:52: about 9.1.
+- 17:31 rerun: P3-6 kernel forward overflowed VMEM again at down's tiles with 128-row chunks; the
+  8k batch-8 kernel row ran out of HBM because the P3-6 reference model's device state was still
+  referenced (`run_topk` returned it). Fixed: 32-row chunks in a `lax.map` loop, no state returned,
+  8k row first. 17:53 a first restart ran on stale files (proxy token expired 17:51, uploads failed
+  silently); killed, token refreshed, files checked on the runtime, restarted 17:53:26.
