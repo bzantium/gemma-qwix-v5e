@@ -381,14 +381,16 @@ Tables (`results/p3/`, `results/probe/`):
   results/probe/p32/p32_v2.jsonl`; scan harness, sums over the 48 layers at batch 1): bf16 37.6
   ms, int8 per channel 23.2, int4 per channel 19.4, XLA int4 g128 asym best of {unpadded, padded
   to 8} x {dequantize, per-block dot} 42.2 (unpadded only: 116.6), first-cut kernel (f32 converts)
-  about 29.2. Microbenchmark sums; see P3-7 for why they do not predict the model.
+  about 29.2 (P32 v2 has no first-cut row for k_global; the other shapes sum to
+  29.0, and k_global at int8's time gives 29.2; `p32_summary.py` prints null for it). Microbenchmark sums; see P3-7 for why they do not predict the model.
 
 ## P3-1. The whole model (`p3_1_decode.tsv`, `p3_1_maxbatch.tsv`)
 
 Resident decode, Tunix's Gemma 4 with `use_sliding_window_kv_cache=True` (window 1024), every
 linear layer in one format, the tied bf16 embedding / head unchanged (2 GB). 256-token random
 prompt filled through the decode step, 128 greedy tokens, median of 3 runs after a warm-up
-(spread under 0.2%), cache 512. HBM = `bytes_in_use` after load. Batch 1 is padded to 8 rows
+(spread under 0.2%), cache 512. HBM = `bytes_in_use` after load. The raw `linear_GiB` field counts XLA int4 arrays at 1 byte per code (their
+itemsize); only the kernel rows give packed bytes. Batch 1 is padded to 8 rows
 only on the XLA g128 path (best of padded and unpadded per shape) and in the kernel; int8 and int4
 per channel through XLA run unpadded at batch 1. The XLA g128 path per shape (`XLA_BEST` in `q/decode.py`: dequantize or
 per-block dot, padded or not) was picked on P32 v2's per-matmul benchmark at batch 1 and reused at
@@ -433,7 +435,7 @@ whole; the rest of the extra time is not separated. So the batch 8 ratio (1.47x)
 bytes ratio.
 
 Effective rate: int8 12.93 GB in 20.66 ms and the kernel 7.74 GB in 12.31 ms both come to about
-626 GB/s (77% of 819). The bytes are HBM in use after load (the tied bf16 embedding / head
+626 GB/s (76 to 77% of 819). The bytes are HBM in use after load (the tied bf16 embedding / head
 included); only the KV cache reads are left out.
 
 ## P3-0. Does g128 earn its speed cost? (`p3_0.tsv`)

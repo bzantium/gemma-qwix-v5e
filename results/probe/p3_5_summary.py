@@ -1,4 +1,4 @@
-"""P3-5 / P3-7: per-shape table from the final 3-process run (runs/p3_5/p3_2.jsonl): median over the
+"""P3-5 / P3-7: per-shape table from the final 3-process run (results/probe/p3_5/p3_5.jsonl; written as runs/p3_5/p3_2.jsonl on the runtime): median over the
 3 processes of each row's ms per weight (each itself a median of 3 x 20 calls), spread = (max - min)
 / median across processes, and per-token sums over the 48 layers, raw and minus the scan floor."""
 import json, sys, collections

@@ -1,0 +1,44 @@
+{
+ "gaps": [
+  {
+   "kind": "publish",
+   "severity": "high",
+   "claim": "A home path came back into history with Part 3, after the pre-public cleanup had removed the earlier ones.",
+   "evidence": "The string 'README.md' is in docs/reviews/D10/craft.json line 7 and docs/reviews/D10/all.json line 116. `git log --all --oneline -S '<home>'` lists e993bb7 (Part 3 draft review D10, which added it), de3b567 (the pre-public cleanup, which removed earlier paths) and 70eac7d (series plan, Parts 1/2). So the path from 70eac7d is also still in history, even though de3b567 took it out of the tree. Nothing else turned up. The secret scan (check_secrets.sh pattern over all history and the working tree, untracked files included) found no secret values: the only hits are code that reads COLAB_TOKEN from the gitignored .cache/colab.env (scripts/colab_pull.sh:13, colab_put.sh:6, colab_put_tar.sh:18, refresh_token.py:5) and the 'ms_per_token'/'tokens_per_s' keys. .cache/ was never committed. There are no host names or IPs in the Part 3 results, raw files, logs, docs/results.md or README. The /content/q/... paths in the run logs are the Colab runtime's paths. No blob in history is over 5 MB. gitleaks is not installed.",
+   "action": "Replace the absolute path with a repo-relative 'README.md' in the two D10 JSON files, or leave them out when the trim archives docs/reviews. The history copies in e993bb7 and 70eac7d need the owner's history rewrite (filter-repo on that string) before the repo goes public.",
+   "where": "repo"
+  },
+  {
+   "kind": "code",
+   "severity": "medium",
+   "claim": "The README's CPU test command checks nothing as written, and the tests do not cover the XLA baseline paths behind the 0.58x headline or the timed decode function.",
+   "evidence": "README line 115 says `pytest tests/test_decode_tiny.py` (jax on CPU, Pallas interpret mode). With jax 0.11.2 + pytest + numpy the result is '1 skipped': tests/test_decode_tiny.py line 5 calls importorskip('tunix'). The README never says Tunix@29989b5 and flax are needed. With `--with flax --with git+https://github.com/google/tunix@29989b59...` added it gives 18 passed in 34 s on CPU, with 3597 DeprecationWarnings for `.value` access from q/decode.py lines 190-196 (flax is unpinned). The tiny model's shapes are not keys in XLA_BEST (q/decode.py lines 39-41), so test_kernel_equals_xla_path only runs the default ('bd', unpadded) branch of _g128x. The 'deq' variant and the pad-to-8 branch, which time the XLA int4 g128 baseline in the model, are never run. bench_decode and results/probe/p3_1_decode.py are not exercised either.",
+   "action": "Put the exact test install in the README (uv run --with jax==0.11.2 --with flax --with git+...tunix@29989b5 --with pytest pytest tests/test_decode_tiny.py). Add a per-matmul test that calls _g128x with a (K, N) key forced to ('deq', True) and to ('bd', True) and compares against ref. Optionally run a 1-rep bench_decode on the tiny model.",
+   "where": "repo"
+  },
+  {
+   "kind": "publish",
+   "severity": "medium",
+   "claim": "Template placeholders are still in LICENSE and pyproject.toml.",
+   "evidence": "LICENSE line 3 reads 'Copyright (c) YEAR bzantium'. pyproject.toml line 4 reads 'description = \"ONE LINE: what was measured, on what\"'. Both come unchanged from the scaffold commit 260a4b7 (`git log -- LICENSE pyproject.toml` shows only that commit). The README's License section says MIT, so the LICENSE file is the one that counts. Neither line is in the ledger. No third-party code is vendored in the Part 3 files: q/decode.py, q/w4kernel.py, the probes and the analysis scripts carry no foreign headers.",
+   "action": "Set the year (2026) in LICENSE and write a one-line description in pyproject.toml.",
+   "where": "repo"
+  },
+  {
+   "kind": "provenance",
+   "severity": "medium",
+   "claim": "P32 v2 has no command that produces it. It is the source of XLA_BEST (the XLA path behind the 0.58x int8 baseline) and of results.md's v0 row (about 29.2). Several Part 3 probe files are unlisted.",
+   "evidence": "docs/results.md lines 371-394 and 461 cite results/probe/p32/p32_v2.jsonl, and q/decode.py line 38 says XLA_BEST comes from 'P32 v2'. The script that made it, results/probe/p32_tpu_shapes.py, appears in neither README nor results.md. It writes OUT/p32.jsonl (line 24), not p32_v2.jsonl, so the file was renamed by hand. results/probe/p32/ also holds p32.jsonl, p32_try1.jsonl and p32_n3840.jsonl, which nothing explains. The CPU checks results/probe/p31_kernel_cpu.{py,json} (v0 kernel) and p34_kernel2_cpu.{py,json} (w4mm) are not referenced anywhere. The other Part 3 summaries rebuild exactly: analyze_p3_1 and analyze_p3_0 reproduce all five results/p3 TSVs byte for byte, and p3_5 and p3_7 match their summary.txt files.",
+   "action": "Add the P32 run line (venv/bin/python results/probe/p32_tpu_shapes.py runs/p32, then rename to p32_v2.jsonl) to the Part 3 Reproduce block or results.md. Add one line saying what p32.jsonl, p32_try1 and p32_n3840 are, or that they are superseded. List p31/p34 as CPU correctness probes in What's here or results.md.",
+   "where": "repo"
+  },
+  {
+   "kind": "code",
+   "severity": "low",
+   "claim": "The Part 3 summary and plot scripts crash on smaller data and hard-code numbers that should come from the data. Small leftovers remain.",
+   "evidence": "scripts/analyze_p3_1.py line 19 raises KeyError: 1 when a batch has no int8pc row (tested with int8pc lines dropped). Line 41 raises IndexError when the 8k max-batch run lacks int8pc (tested with a 2-row file). Line 52 is a leftover `if True:`, and p3_6.tsv is written with only a header when there are no P3-6 rows. analysis/plots_p3.py line 21 (rows[f]) raises KeyError if any of the four formats is missing. Its title (line 28), note (line 30) and alt (lines 90-91) hard-code 0.58x, 1.68x and 1.67x, while the bars and ms come from the TSV. These match the current data (20.66/35.54=0.58, 20.66/12.31=1.68) but will go stale on a rerun. In q/w4kernel.py, prepare2 computes zs at line 276 and throws it away at line 278 when z8=True, which is the path every timed kernel uses.",
+   "action": "Compute vs_int8 only when an int8pc row exists for that batch (else leave the cell empty). Skip the equal-batch line when there is no int8 max-batch row. Drop `if True:`. In plots_p3.py, skip missing formats and build the title, note and alt ratios from d. Compute the float zs only when not z8.",
+   "where": "repo"
+  }
+ ]
+}

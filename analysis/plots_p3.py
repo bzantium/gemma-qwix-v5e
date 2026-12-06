@@ -18,14 +18,16 @@ ROWS = [  # (tsv format, label, color)
 def decode_rows(batch=1):
     rows = {r["format"]: float(r["ms_per_token"]) for r in csv.DictReader(open(f"{RES}/p3_1_decode.tsv"), delimiter="\t")
             if int(r["batch"]) == batch}
-    return [(lab, rows[f], c) for f, lab, c in ROWS]
+    return [(lab, rows[f], c) for f, lab, c in ROWS if f in rows]
 
 
 def decode(size="blog"):
     t = pk.current()
     rows = decode_rows(1)
-    base = dict((l, v) for l, v, _ in rows)["int8 per channel, XLA"]
-    fig, ax = pk.figure(size, height=3.6, title="The kernel turns int4 from 0.58x int8 into 1.68x",
+    d = dict((l, v) for l, v, _ in rows)
+    base = d["int8 per channel, XLA"]
+    xla, ker = base / d["int4 group 128, XLA"], base / d["int4 group 128, Pallas kernel"]
+    fig, ax = pk.figure(size, height=3.6, title=f"The kernel turns int4 from {xla:.2f}x int8 into {ker:.2f}x",
                         subtitle="Gemma 4 12B decode on one TPU v5e, batch 1: ms per token (lower is faster)",
                         note="Every linear layer in one format; bf16 output head in all. int8 reads 1.67x the bytes of int4 group 128 per step.",
                         left=2.9, right=0.3, bottom=0.15)
@@ -87,8 +89,8 @@ if __name__ == "__main__":
     d = {l: v for l, v, _ in rows}
     r = pk.render_both(decode, "p3_decode", OUT,
                        alt=f"Decode time per token at batch 1 for Gemma 4 12B on one TPU v5e: int4 group 128 through XLA "
-                           f"{d['int4 group 128, XLA']:.2f} ms (0.58x int8), int8 per channel {d['int8 per channel, XLA']:.2f} ms, "
-                           f"int4 group 128 through the Pallas kernel {d['int4 group 128, Pallas kernel']:.2f} ms (1.68x int8, "
+                           f"{d['int4 group 128, XLA']:.2f} ms ({d['int8 per channel, XLA'] / d['int4 group 128, XLA']:.2f}x int8), int8 per channel {d['int8 per channel, XLA']:.2f} ms, "
+                           f"int4 group 128 through the Pallas kernel {d['int4 group 128, Pallas kernel']:.2f} ms ({d['int8 per channel, XLA'] / d['int4 group 128, Pallas kernel']:.2f}x int8, "
                            f"about the ratio of the bytes each reads), and {d['same + online rotation']:.2f} ms with Part 2's online rotation.")
     print(r.picture(OUT + "/"))
     r = pk.render_both(unpack, "p3_unpack", OUT,

@@ -110,4 +110,4 @@ if __name__ == "__main__":
     paths = []
     for name, f in (("cover-conveyor", conveyor), ("cover-bits", bits), ("cover-layers", layers)):
         fig = f(); paths.append(pk.save_cover(fig, OUT / f"{name}.png"))
-    print(pk.contact_sheet(paths, OUT / "sheet.png", title=TITLE))
+    print(pk.contact_sheet(paths, OUT / "sheet-p3.png", title=TITLE))

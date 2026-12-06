@@ -70,6 +70,20 @@ def test_kernel_per_matmul(kind, had):
         assert rel(yk, yx) < 1e-2      # same codes: kernel == XLA path up to rounding
 
 
+@pytest.mark.parametrize("variant", [("bd", False), ("bd", True), ("deq", False), ("deq", True)])
+def test_xla_g128_paths_agree(variant, monkeypatch):
+    """Every XLA int4 g128 path the whole-model baseline can pick (XLA_BEST: per-block dot or
+    dequantize, batch padded to 8 or not) gives the same output as the kernel on the same codes."""
+    K, N = 1024, 1024
+    monkeypatch.setitem(dq.XLA_BEST, (K, N), variant)
+    w = jax.random.normal(jax.random.key(1), (K, N), jnp.float32) / np.sqrt(K)
+    x = jax.random.normal(jax.random.key(2), (3, K), jnp.float32).astype(jnp.bfloat16)
+    yx = dq.qmatmul(dq.make_qw(w, "gate_proj", "g128x"), x).astype(jnp.float32)
+    yk = dq.qmatmul(dq.make_qw(w, "gate_proj", "k128"), x).astype(jnp.float32)
+    assert yx.shape == (3, N)
+    assert rel(yx, yk) < 1e-2
+
+
 @pytest.mark.parametrize("kind", ["int8pc", "int4pc", "k32", "kpc"])
 def test_other_kinds_run(kind):
     m = tiny(); nb = dq.quantize_model(m, kind)

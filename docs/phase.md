@@ -13,7 +13,7 @@
 - [x] draft-review-1: Phase 3 draft written and reviewed, round 1 | evidence: docs/reviews/D10/
 - [x] draft-review-2 (optional): draft review, round 2 | evidence: docs/reviews/D11/
 - [x] cover-loop: fresh readers on the rendered page, cover included | evidence: docs/reviews/F11/
-- [ ] repo-review: Phase 4 repo review, fix mode | evidence: docs/reviews/R<n>/
+- [x] repo-review: Phase 4 repo review, fix mode | evidence: docs/reviews/R12/
 - [ ] blog-pr: preview checked, blog PR open, not merged | evidence: <PR URL>, preview <URL or folder>
 - [ ] gate-b: Gate B report sent | evidence: docs/journal.md Gate B <YYYY-MM-DD>
 - [ ] repo-public (optional, owner): the owner approved going public | evidence: docs/brief.md going public <YYYY-MM-DD>
