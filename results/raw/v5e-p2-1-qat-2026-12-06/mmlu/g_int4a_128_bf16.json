@@ -1,0 +1,26 @@
+{
+ "acc": 0.5508,
+ "n": 2500,
+ "config": "g:int4a/128/bf16",
+ "spec": {
+  "q_einsum": "g:int4a/128/bf16",
+  "kv_einsum": "g:int4a/128/bf16",
+  "k_einsum": "g:int4a/128/bf16",
+  "attn_vec_einsum": "g:int4a/128/bf16",
+  "gate_proj": "g:int4a/128/bf16",
+  "up_proj": "g:int4a/128/bf16",
+  "down_proj": "g:int4a/128/bf16"
+ },
+ "clip": true,
+ "stream_s": 107.28570175170898,
+ "eff_bits": 4.15625,
+ "repo": "google/gemma-4-12B-it-qat-q4_0-unquantized",
+ "jax": "0.11.2",
+ "qwix": "0.1.10",
+ "host_load_s": 483.74921226501465,
+ "letter_kl_mean": 0.16542267799377441,
+ "agree_with_ref": 0.842,
+ "b_ref_only": 128,
+ "c_q_only": 79,
+ "total_s": 107.33065390586853
+}

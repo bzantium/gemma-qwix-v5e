@@ -1,0 +1,4 @@
+ref
+g:int4a/128/bf16
+g:int4/32/bf16
+STOP

@@ -377,3 +377,12 @@ Dial and tile positions were measured by hand on each plate.
   models take about 12 min plus streaming; the P2-1 estimate of 1.5 h holds.
 - QAT checkpoint: MMLU-Pro only (KL needs the base model's reference, run later in the P2-1 pass)
   on the Part 1 server, raw, re-quantized to int4 g128 asym, and int4 g32 (repo row): started 01:35.
+- **QAT column (MMLU-Pro, 2,500 items)**, `google/gemma-4-12B-it-qat-q4_0-unquantized` on the Part 1
+  server (`results/raw/v5e-p2-1-qat-2026-12-06/`): QAT weights as stored (bf16) 57.04; re-quantized
+  to int4 g128 asym (RTN, the Part 1 rule) 55.08; int4 g32 symmetric (repo row) 56.00. Against the
+  base model: bf16 57.88, base RTN int4 g128 asym 51.92 (Part 1). In this run "ref" is the QAT
+  checkpoint itself, so its letter_kl and agree_with_ref are relative to QAT bf16, not the base;
+  paired tests against the base use the saved predictions. KL for QAT needs the base reference
+  and runs in a later pass. First try failed on startup: the QAT repo ships `chat_template.jinja`
+  separately and the download filter skipped it (fixed).
+- P2-1 server started 01:56 by `scripts/chain_p2_1.sh` (queue `scripts/p2_1_queue.txt`).

@@ -1,0 +1,14 @@
+{
+ "acc": 0.5704,
+ "n": 2500,
+ "config": "ref",
+ "spec": {},
+ "clip": true,
+ "stream_s": 170.64482522010803,
+ "eff_bits": 16.0,
+ "repo": "google/gemma-4-12B-it-qat-q4_0-unquantized",
+ "jax": "0.11.2",
+ "qwix": "0.1.10",
+ "host_load_s": 483.74921226501465,
+ "total_s": 170.66501212120056
+}

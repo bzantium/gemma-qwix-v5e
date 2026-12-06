@@ -1,0 +1,13 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 60.23it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 60.01it/s]
+mmlu 2500 items in 22 groups, padded tokens 694528
+WARNING:absl:Skipped loading 11 keys because they could not be mapped to model weights. This may be expected, for example when loading only text weights from a multimodal checkpoint. Missing keys: [model.embed_audio.embedding_projection.weight, model.embed_vision.embedding_projection.weight, model.vision_embedder.patch_dense.bias, model.vision_embedder.patch_dense.weight, model.vision_embedder.patch_ln1.bias, model.vision_embedder.patch_ln1.weight, model.vision_embedder.patch_ln2.bias, model.vision_embedder.patch_ln2.weight, model.vision_embedder.pos_embedding, model.vision_embedder.pos_norm.bias, model.vision_embedder.pos_norm.weight]
+loaded on host in 484 s
+linear params by type {'attn_vec_einsum': 880803840, 'kv_einsum': 629145600, 'q_einsum': 880803840, 'down_proj': 2831155200, 'gate_proj': 2831155200, 'up_proj': 2831155200, 'k_einsum': 15728640}
+mmlu ref {'acc': 0.5704, 'stream_s': 170.64483, 'eff_bits': 16.0, 'total_s': 170.66501}
+mmlu g:int4a/128/bf16 {'acc': 0.5508, 'stream_s': 107.2857, 'eff_bits': 4.15625, 'letter_kl_mean': 0.16542, 'agree_with_ref': 0.842, 'total_s': 107.33065}
+mmlu g:int4/32/bf16 {'acc': 0.56, 'stream_s': 106.79212, 'eff_bits': 4.5, 'letter_kl_mean': 0.05158, 'agree_with_ref': 0.9064, 'total_s': 106.79602}
+done
