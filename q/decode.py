@@ -59,7 +59,7 @@ class QW:
 
     @property
     def nbytes(self):
-        return int(sum(a.size * a.dtype.itemsize for a in self.arrays))
+        return int(sum(a.size * (0.5 if a.dtype in (jnp.int4, jnp.uint4) else a.dtype.itemsize) for a in self.arrays))
 
 
 def to_kn(w, t):
