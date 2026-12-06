@@ -410,3 +410,10 @@ Dial and tile positions were measured by hand on each plate.
   Cost of the loss: about 25 min of runtime (host load plus 11 min of GPTQ).
 - **RTN gate passed (run 2, 02:50):** int4 g128 asym KL 0.17352, NLL 1.65693, MMLU-Pro 51.92,
   identical to Part 1 to the last printed digit. GPTQ/AWQ rows from this run can be recorded.
+- **GPTQ int4 g128 asym (run 2, 03:13):** KL 0.0816 (RTN 0.1735, so 0.47x), NLL 1.528 (below
+  the bf16 ref's 1.550; noted, to check: C4-calibrated GPTQ lowering NLL on assistant tokens),
+  MMLU-Pro 55.04 (RTN 51.92, QAT re-quantized to the same format 55.08), letter KL 0.515,
+  agreement with ref 0.769. Build 774 s.
+- Host memory in run 2: server RssAnon 36 GB at the start of the second GPTQ build (base model
+  about 24 GB), about 6 GB more than during the first. Added gc + malloc_trim at reload and after
+  each line, with a log of RssAnon and live CPU arrays, to find what is held.
