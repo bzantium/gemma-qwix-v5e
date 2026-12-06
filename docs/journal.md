@@ -572,3 +572,9 @@ parameters restored to bf16.
 - Hadamard check on synthetic weights: the rotation is correct (heavy-tailed weights: weight MSE
   drops 3.6x for int4 g128, 1.7x for MXFP4), and with outlier *inputs* it changes the output error
   by under 6%: a weight-only rotation does not touch the activation-outlier cause H6 found.
+- Part 1 `int4_t64_had` with a full-precision rotation (06:01): all-window KL 0.1652 vs 0.1658
+  at the default precision; NLL 1.6102 vs 1.6062. Negligible; the repo row stands (note added
+  to its provenance at the Part 1 repo refresh).
+- 06:02 the 05:07 reruns were all skipped: `run_line` skips a config whose result file exists.
+  Old files moved to `p2_1/lowprec/` (copied to `results/raw/v5e-p2-4-lowprec-2026-12-06/`),
+  queued again at 06:05, plus MXFP4 Hadamard-flagged.
