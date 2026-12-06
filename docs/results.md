@@ -366,13 +366,16 @@ Tables (`results/p3/`, `results/probe/`):
     python scripts/analyze_p3_1.py results/p3 results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl results/raw/v5e-p3-4-6-2026-12-06/p3_4_6.jsonl
     python results/probe/p3_2_summary.py results/probe/p3_2/p3_2.jsonl
     python results/probe/p3_5_summary.py results/probe/p3_5/p3_5.jsonl
+    python results/probe/p3_7_summary.py results/probe/p3_7/p3_7.jsonl
 
 ## P3-1. The whole model (`p3_1_decode.tsv`, `p3_1_maxbatch.tsv`)
 
 Resident decode, Tunix's Gemma 4 with `use_sliding_window_kv_cache=True` (window 1024), every
 linear layer in one format, the tied bf16 embedding / head unchanged (2 GB). 256-token random
 prompt filled through the decode step, 128 greedy tokens, median of 3 runs after a warm-up
-(spread under 0.1%), cache 512. HBM = `bytes_in_use` after load.
+(spread under 0.2%), cache 512. HBM = `bytes_in_use` after load. Batch 1 is padded to 8 rows
+only on the XLA g128 path (best of padded and unpadded per shape) and in the kernel; int8 and int4
+per channel through XLA run unpadded at batch 1.
 
 | format | b1 ms/token | b8 ms/token | vs int8 (b1 / b8) | HBM GiB |
 |---|---|---|---|---|
@@ -384,12 +387,31 @@ prompt filled through the decode step, 128 greedy tokens, median of 3 runs after
 | int4 per channel, kernel | 12.12 | 16.53 | 1.70 / 1.49 | 6.98 |
 | int4 g32 sym, kernel | 16.70 | 20.86 | 1.24 / 1.18 | 7.92 |
 
+XLA int4 per channel at batch 1 is unpadded, and XLA's matrix-vector path for int4 is the slow
+one: the same weights take 16.47 ms per step at batch 8, so a padded batch 1 would be at most about
+16.5 ms (at least about 1.25x int8; not timed). At batch 8 XLA int4 per channel already matches the
+kernel (16.47 vs 16.53 / 16.75 ms): there the kernel's gain is running g128 blocks, Part 2's quality,
+at per-channel speed, not speed over plain int4.
+
 8k context (cache 8192; largest batch by doubling then bisecting until allocation fails): int8
-fits batch 8 (fails at 9), 31.02 ms per token, 258 tokens/s; the g128 kernel fits 16 (fails at 18),
-32.42 ms, 494 tokens/s; at batch 8 the kernel takes 22.73 ms (352 tokens/s), 1.36x int8.
+fits batch 8 (fails at 9), 31.02 ms per token, 258 tokens/s; the g128 kernel fits 16 (fails at 18;
+17 not tried, the bisection stops at a step of 2), 32.42 ms, 494 tokens/s; at batch 8 the kernel
+takes 22.73 ms (352 tokens/s), 1.36x int8. Method differs from the table: the max-batch rows are one
+16-token run after a warm-up (`fits()` in `p3_1_decode.py`), the kernel batch 8 row is P3-4's median
+of 3 x 128 tokens, so the 1.36x mixes the two. About 270 of the 8192 global positions are filled;
+the decode step attends densely over the whole masked cache (no flash attention), so the step cost
+is the full-cache cost.
+
+H12 check (KV bytes per sequence from the cache shapes): 40 sliding layers x 1024 x 8 KV heads x 256
+x (K, V) x 2 B = 335.5 MB, plus 8 global layers x 8192 x 1 KV head x 512 (`global_key_size`) x
+(K, V) x 2 B = 134.2 MB, so 0.4375 GiB per sequence (P3-4's batch 8 peak minus load gives 0.443).
+Free HBM / KV predicts int8 (15.75 - 12.04) / 0.4375 = 8.5, so 8: matches. The kernel predicts
+(15.75 - 7.21) / 0.4375 = 19.5, so 19, against 16 measured (fails at 18): H12's "within one
+sequence" fails for the kernel by 2 to 3 sequences. The 4.8 GiB saving and twice int8's batch hold.
 
 Effective rate: int8 12.93 GB in 20.66 ms and the kernel 7.74 GB in 12.31 ms both come to about
-626 GB/s (77% of 819), embedding and KV reads included in neither byte count.
+626 GB/s (77% of 819). The bytes are HBM in use after load (the tied bf16 embedding / head
+included); only the KV cache reads are left out.
 
 ## P3-0. Does g128 earn its speed cost? (`p3_0.tsv`)
 
@@ -415,7 +437,7 @@ One change per step, each kept if it was faster; per-token sums over the 48 laye
 |---|---|---|---|
 | v0 (P32 v2) | f32 converts, 1024/2048 tiles | about 29.2 | 0.80 |
 | s1 (a) | magic-number unpack: bf16 bits 0x4300 + q = 128 + q, 128 folded into the zero term | 24.4 | 0.96 |
-| s2 (b) | scales stored per grid step, whole-K tiles | 21.0 | 1.11 |
+| s2 (b) | scales stored per grid step, whole-K tiles | 21.0 | 1.12 |
 | s5 (c) | zero point as int8, s * (z + 128) in the kernel | 3 to 5% on some shapes, under the 8% process spread | |
 | (d) | three-deep weight buffering | not supported by this Mosaic (only 1 or 2 buffers) | |
 
@@ -435,6 +457,13 @@ XLA run's top 64 tokens plus a tail bucket: XLA vs its own rebuild (a second jit
 0.00179, greedy agreement 98.71%; XLA vs kernel KL 0.00207, agreement 98.77%. Pass rule (fixed in
 the plan): KL under 5% of the recipe's 0.046 and agreement at least the rebuild's. Passed.
 
+Scope: this checks the full-sequence forward, where `w4mm` runs row chunks of 32 under `lax.map`;
+the timed decode step runs the batch padded to 8 rows, the same Pallas body on a different
+wrapper branch. That branch is checked against XLA only on CPU in interpret mode
+(`test_kernel_per_matmul`, 3 rows padded to 8, relative error under 1%), not on the chip. The P3-1 greedy tokens disagree between kernel
+and XLA from the first token (random-token prompts, near-flat logits); they are not an agreement
+test. Post wording: "the full-sequence forward matches the XLA path".
+
 ## P3-5 / P3-7. Per-shape table and the harness (`results/probe/p3_5/`, `p3_7/`)
 
 Seven shapes x {bf16, int8 pc, int4 pc, XLA g128 best-of, kernel g128 / per channel / g32,
@@ -445,6 +474,8 @@ down missing: VMEM overflow at tn 3840). The per-token sums do not predict the w
 |---|---|---|---|---|
 | scan (stacked weights) | 23.1 | 21.0 | 1.10 | 1.68 |
 | unrolled (separate arrays) | 31.5 | 20.9 | 1.51 | 1.68 |
+
+Batch 1; `p3_7_summary.txt` has batch 8 too (scan 1.13, unrolled 1.35, full model 1.47).
 
 Both harnesses carry a per-op floor of 0.02 to 0.04 ms (`noop`) that the model's fused step does
 not pay; subtracting it does not fix the ranking either. Part 4 gate (2), additivity within 15%,

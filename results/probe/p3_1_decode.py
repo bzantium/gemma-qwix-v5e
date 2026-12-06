@@ -7,7 +7,8 @@ KINDS: comma list of q/decode.py kinds, `+had` for Part 2's online rotation (e.g
 int8pc,int4pc,g128x,k128,k128+had,kpc,k32; a `!mb` suffix runs --maxbatch for that kind only). Per kind: weights from the host copy of the bf16 model,
 quantized with RTN on the chip (codes don't change speed; brief, Gate A), then batch 1 and 8, a
 256-token prompt, 128 greedy decoded tokens, median of 3 runs after a warm-up (ms per token), HBM in
-use and peak, bytes per linear type, and the greedy tokens (P3-6 agreement). --maxbatch adds P3-4's
+use and peak, bytes per linear type, and the first 32 greedy tokens (random-token prompts with near-flat logits, so
+not an agreement test; P3-6 is). --maxbatch adds P3-4's
 largest batch at 8k context (cache 8192, doubling then bisecting until allocation fails) and its
 tokens/s. One JSON line per (kind, batch) in OUT/p3_1.jsonl.
 """

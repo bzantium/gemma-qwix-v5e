@@ -511,6 +511,18 @@ Part 2's final title: "A Few Loud Channels: Why Rotation Alone Isn't Enough for 
   | result | The whole model on one v5e | tokens/s at batch 1 (and 8), HBM, largest batch at 8k context and its tokens/s: int8, int4 per channel (XLA, with its KL from P3-0), int4 g128 XLA, int4 kernel, int4 kernel + rotation (H10, H12); outputs match the XLA path | 450 |
   | ending | What int4 buys on a v5e | cumulative table, two or three bold lessons, measured vs inferred; hand-off to the next part only | 300 |
 
+  After exp-review-1 (E9, 2026-12-07): journey 1 and 2..n merge into about 500 to 600 words. The
+  two kept changes (magic-number unpack, scales per grid step with whole-K tiles) are told by
+  mechanism; the zero-point fold and three-deep buffering get one line. Only the final kernel was
+  timed in the whole model: step gains are named as per-shape microbenchmark sums that the model
+  need not reproduce (P3-7), and the numbers the journey lands on are the whole-model endpoints
+  (XLA g128 35.54 ms, kernel 12.31 ms, int8 20.66 ms). No per-step running chart, or one labelled as
+  microbenchmark. The XLA int4 per channel row is marked unpadded at batch 1 (padded at most about
+  16.5 ms, not timed); at batch 8 it matches the kernel, so the kernel's batch 8 gain is g128
+  quality at per-channel speed. "Outputs match the XLA path" narrows to the full-sequence forward.
+  The 8k numbers carry their method (one 16-token run) and H12's "within one sequence" is reported
+  as failed for the kernel (19 predicted, 16 measured).
+
 - **Title candidates:** (1) "Slower Than int8: Making 4-bit Gemma 4 Pay Off on a TPU v5e";
   (2) "Where int4's Speed Goes on a TPU v5e, and a Pallas Kernel That Wins It Back"; (3) "Half the
   Bytes, Not Half the Time: A 4-bit Decode Kernel for Gemma 4 on TPU v5e". Settled at Gate B.

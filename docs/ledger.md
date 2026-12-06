@@ -94,15 +94,28 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | D7-8 | draft | text | low | body | MMLU resolution clause scope; "every rotated layer" overstated | confirmed | scoped | done |
 | P8-1 | plan | experiment | high | body | XLA int4 g128 at batch 1 timed unpadded while the kernel pads to 8 rows; hook overstated | yes (P32 v2) | XLA baseline best of {M=1, padded 8} x {dequantize, per-block dot} + qwix library row | done (plan, brief) |
 | P8-2 | plan | code | high | repo | loop-invariant x let rotation and x-sums be hoisted in P32 | yes (P32 v2) | per-step activations; rotation claim restated | done (p32 v2) |
-| P8-3 | plan | scope | medium | repo | Part 4 gate needs kernel rows beyond g128 asym | yes | kernel parameterized (block, sym/asym); g128 asym, g32 sym, per channel kernel rows | open (P3-2/P3-5) |
-| P8-4 | plan | experiment | medium | repo | H12 arithmetic and set by Tunix's default full sliding KV cache | yes (config.py:199) | ring cache on; log free HBM, KV/seq; z stored 4-bit | open (P3-4) |
-| P8-5 | plan | experiment | low | repo | no pass threshold for kernel = XLA | unverified | KL < 5% of 0.046 and token agreement >= XLA self-agreement | open (P3-6) |
-| P8-6 | plan | experiment | high | body | int4 per channel XLA omitted end to end; why g128 blocks are worth it unstated | yes | per-channel XLA rows + KL of per-channel RTN and GPTQ + Hadamard | open (P3-0, P3-1) |
-| P8-7 | plan | experiment | medium | body | memory gain not shown as throughput | yes | tokens/s at 8k at each format's max batch | open (P3-4) |
-| P8-8 | plan | experiment | medium | repo | tokamax gmm_v2 not timed | yes | time gmm_v2 g32 at two shapes if <= 0.2 h | open (P3-5, optional) |
-| P8-9 | plan | code | low | repo | whole-model XLA may hoist dequantize | unverified | HBM vs packed size + HLO grep | open (P3-1) |
+| P8-3 | plan | scope | medium | repo | Part 4 gate needs kernel rows beyond g128 asym | yes | kernel parameterized (block, sym/asym); g128 asym, g32 sym, per channel kernel rows | done (P3-5 kernel g128/pc/g32 rows; g32 down missing) |
+| P8-4 | plan | experiment | medium | repo | H12 arithmetic and set by Tunix's default full sliding KV cache | yes (config.py:199) | ring cache on; log free HBM, KV/seq; z stored 4-bit | partly (ring cache used and stated; full-cache comparison and KV bytes per sequence not logged) |
+| P8-5 | plan | experiment | low | repo | no pass threshold for kernel = XLA | unverified | KL < 5% of 0.046 and token agreement >= XLA self-agreement | done (P3-6 passed) |
+| P8-6 | plan | experiment | high | body | int4 per channel XLA omitted end to end; why g128 blocks are worth it unstated | yes | per-channel XLA rows + KL of per-channel RTN and GPTQ + Hadamard | done (P3-0, P3-1) |
+| P8-7 | plan | experiment | medium | body | memory gain not shown as throughput | yes | tokens/s at 8k at each format's max batch | done (P3-4 max batch at 8k, equal-batch row) |
+| P8-8 | plan | experiment | medium | repo | tokamax gmm_v2 not timed | yes | time gmm_v2 g32 at two shapes if <= 0.2 h | dropped (first cut, plan) |
+| P8-9 | plan | code | low | repo | whole-model XLA may hoist dequantize | unverified | HBM vs packed size + HLO grep | partly (HBM after load matches packed sizes; no HLO dump) |
 | P8-10 | plan | scope | high | repo | P3-5 grid oversized | yes | trimmed grid | done (plan) |
 | P8-11 | plan | scope | medium | repo | kernel journey has no stop rule | yes | stop rule in plan | done (plan) |
 | P8-12 | plan | scope | medium | repo | fused rotation unconditional; P3-3/P3-4 duplicate | yes | merged; fused only if separate op > 5% | done (plan) |
 | P8-13 | plan | scope | low | repo | XLA + rotation row feeds nothing | unverified | dropped | done (plan) |
 | P8-14 | plan | scope | low | repo | NVFP4-like lookup is a side comparison | unverified | parked | done (notes) |
+| E9-1 | experiments | experiment | high | body | XLA int4 per channel at batch 1 timed unpadded (only XLA g128 pads); 0.97x overstated; at b8 XLA int4pc (16.47) matches the kernel | yes | text: row marked unpadded, padded b1 bounded at about 16.5 ms (>= 1.25x int8) from the b8 time; b8 framing: kernel = g128 quality at per-channel speed. Rerun (padded b1, about 0.5 h) declined: the bound answers the question | done (results.md P3-1, brief structure note) |
+| E9-2 | experiments | scope | high | body | journey planned at about 1350 words with a per-step running chart, but every step number is a scan-harness sum (P3-7: 1.10x vs 1.68x) | yes | journey merged to about 500-600 words, two kept changes by mechanism, (c)/(d) one line, numbers anchored to full-model endpoints; no running chart or labelled microbenchmark | done (brief structure note); applied in the draft |
+| E9-3 | experiments | experiment | medium | body | no journey step except the final kernel timed on the full model | yes | text: step gains named as per-shape microbenchmark sums; full-model v0 / s1 rerun (about 1 h) declined: the post makes no full-model claim per step | done (brief structure note) |
+| E9-4 | experiments | experiment | medium | repo | P3-6 checks the full-sequence chunked branch, not the timed pad-to-8 decode branch; random-prompt decode tokens disagree | yes | text: scope paragraph in results.md P3-6, post wording narrowed; decode-path chip check (about 0.4 h) declined | done (results.md P3-6) |
+| E9-5 | experiments | experiment | medium | repo | 8k rows are 1 run x 16 tokens; 1.36x mixes methods; spread 0.17% not under 0.1% | yes | text: method stated, spread corrected to under 0.2%; retime (about 10 min) declined | done (results.md P3-1) |
+| E9-6 | experiments | experiment | medium | repo | H12 "within one sequence" unreported; batch 17 untested | yes | KV per sequence from cache shapes 0.4375 GiB (raw peak 0.443); int8 predicted 8 = measured; kernel predicted 19 vs 16: fails; 17 marked untested | done (results.md P3-1) |
+| E9-7 | experiments | text | low | repo | 626 GB/s byte counts include the tied head (only KV excluded) | yes | sentence fixed | done (results.md P3-1) |
+| E9-8 | experiments | text | low | repo | p3_1_decode.py docstring calls greedy tokens a P3-6 agreement test | unverified | docstring fixed | done |
+| E9-9 | experiments | code | low | repo | no command for the P3-7 table; s2 ratio 1.118 printed as 1.11 | unverified | `results/probe/p3_7_summary.py` + Tables command; 1.12 | done |
+| E9-10 | experiments | scope | medium | repo | P3-5/P3-7 still open in plan; non-additivity and VPU idea not parked | yes | plan statuses closed (all P3 rows); two Parked threads entries | done (plan.md, notes.md) |
+| E9-11 | experiments | scope | medium | body | body table too wide (7 rows, b8, 8k, g32) | refuted | none (repo table; body plan already lists five formats) | closed |
+| E9-12 | experiments | scope | low | body | rotation does not need its own 300-word section | unverified | fold into the result section at drafting | open (draft) |
+| E9-13 | experiments | scope | low | repo | P3-6 / P3-0 verification stays in the repo | unverified | one "how it was measured" line in the post | open (draft) |

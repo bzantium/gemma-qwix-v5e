@@ -1,0 +1,156 @@
+[
+ {
+  "kind": "experiment",
+  "severity": "high",
+  "where": "body",
+  "claim": "The journey sections. The brief's optimization journey lists kernel steps \"each with its gain on the same chip\" and says which steps mattered: v0 29.2 ms, magic-number unpack 24.4, whole-K tiles 21.0 (results.md P3-2). The repo's own data says that harness ranks formats wrongly, and no step except the final kernel was ever timed in the whole model.",
+  "evidence": "results.md P3-2 says every step is a per-token sum on the scan harness. P3-5/P3-7 show the same harness predicts the kernel at 1.10x int8 (scan) or 1.51x (unrolled), while the full model gives 1.68x. Journal Round 44 says \"per-shape microbenchmarks of small decode matmuls on v5e misrank formats\" and withdraws notes.md's \"dot is the wall\". In the full model, int8 and the final kernel both read about 626 GB/s, so the model step looks bandwidth-bound. In the harness the kernel reads about 215-270 GB/s. So a v0 or s1 kernel might already be close to 1.68x end to end, and the 14% and 16% step gains could exist only in the harness. p3_1.jsonl has only the final config (magic unpack, pick_tiles, int8 z). q/decode.py make_qw already accepts conv='f32' and tiles=, but p3_1_decode.py exposes neither, so no full-model v0 or s1 row was run.",
+  "action": "Run full-model decode at batch 1 and 8 for v0 (conv=f32, 1024/2048 tiles) and s1 (magic unpack, old tiles) next to the final k128. Add a conv/tiles option to p3_1_decode.py for this. Then rewrite the journey from full-model step times. If no runtime is approved, the journey sections must say the per-step gains are microbenchmark-only and may not carry over to the model, and the running chart must not be presented as end-to-end gains.",
+  "cost": "TPU v5e-1, about 1 h (one host load of about 12 min, plus two quantize-and-decode builds of about 15 min each)",
+  "lens": "method",
+  "idx": 0
+ },
+ {
+  "kind": "experiment",
+  "severity": "high",
+  "where": "body",
+  "claim": "Result table row \"int4 per channel (XLA) 21.19 ms, 0.97x int8 at batch 1\", the reading that int4 is no faster than int8 through XLA even without blocks, and the kernel's gain over the best XLA int4 path (about 1.7x).",
+  "evidence": "q/decode.py qmatmul runs int8pc and int4pc as (x2 @ w.astype(bf16)) * s at M=1 with no padding. Only g128x pads to 8 rows (XLA_BEST). P32's padded variants are also g128 only (p32_tpu_shapes.py lines 95-97). The ledger fix P8-1 was applied to g128 alone. The data show the same M=1 penalty in the per-channel path: int4pc takes 21.19 ms per step at batch 1 but 16.47 at batch 8, so 8 rows cost less than 1. Padding batch 1 to 8 would therefore give at most about 16.5 ms, about 1.25x int8 rather than 0.97x. int8pc is not affected (24.60 at b8 > 20.66 at b1). Also at batch 8, XLA int4 per channel (16.47) already matches or beats the kernel (kpc 16.53, k128 16.75). So in the whole model the kernel's advantage over plain-XLA int4 shows up only at batch 1, and there it is overstated.",
+  "action": "Time int4pc (and int8pc, for symmetry) at batch 1 with the batch padded to 8, and report the best of the two, as was done for g128. Until then, say in the table that the int4 per channel XLA row is unpadded and that its batch 8 time bounds the padded batch 1 time. State in the result section that at batch 8 XLA int4 per channel runs as fast as the kernel, so there the kernel's job is to deliver g128 quality, not speed over int4.",
+  "cost": "TPU v5e-1, about 0.5 h (host load, plus two builds of 10-15 min)",
+  "lens": "method",
+  "idx": 1
+ },
+ {
+  "kind": "experiment",
+  "severity": "medium",
+  "where": "repo",
+  "claim": "\"Outputs match the XLA path\" (result section). P3-6 passed, but it checked a different code path from the one that was timed.",
+  "evidence": "P3-6 (p3_4_6.py) compares full-sequence log-probs. That path runs about 1024 rows per call through w4mm's M > 128 branch, in 32-row chunks under lax.map, with no KV cache (journal Rounds 44-45). The timed decode uses M = 1 padded to 8, inside Tunix's ring cache, and was never compared to XLA on real prompts. The only decode-path outputs are the greedy tokens in p3_1.jsonl. k128 and g128x use the same RTN codes (both call quantize(w2, 128, False)), yet greedy tokens agree 0% at batch 1 (first token 236761 vs 236779). At batch 8 they agree 61%, and the first token matches on only 4 of 8 rows. P3-6 reports 98.8% agreement. Batch 1 and row 0 of batch 8 use the same prompt (I checked the rng), and k128 gives different first tokens for it at batch 1 and batch 8. The prompts are random tokens and the outputs are mostly one repeated token, so near-ties may explain this. It is still unexplained.",
+  "action": "Run a decode-path check: the greedy tokens and last-step logits KL of k128 vs g128x through bench_decode, on the 64 chat prompts, at batch 1 and 8. Or narrow the post's sentence to say the full-sequence forward matches XLA, and add one repo line on why the random-prompt greedy tokens disagree.",
+  "cost": "TPU v5e-1, about 0.4 h",
+  "lens": "method",
+  "idx": 2
+ },
+ {
+  "kind": "text",
+  "severity": "low",
+  "where": "repo",
+  "claim": "results.md P3-1 says \"int8 12.93 GB in 20.66 ms and the kernel 7.74 GB in 12.31 ms both come to about 626 GB/s ... embedding and KV reads included in neither byte count\".",
+  "evidence": "12.93 GB is 12.04 GiB and 7.74 GB is 7.21 GiB, which are exactly the hbm_after_load figures in p3_1.jsonl. Those include the 2 GB tied bf16 embedding / lm_head (P33: lm_head is 26% of the int4 bytes). So the embedding head is in both byte counts. Only the KV reads are left out.",
+  "action": "Change the sentence to say the bytes are HBM in use after load, the tied bf16 head included, and that only KV reads are left out.",
+  "cost": "",
+  "lens": "method",
+  "idx": 3
+ },
+ {
+  "kind": "text",
+  "severity": "medium",
+  "claim": "P3-1 'Effective rate': 'int8 12.93 GB in 20.66 ms and the kernel 7.74 GB in 12.31 ms both come to about 626 GB/s (77% of 819), embedding and KV reads included in neither byte count.'",
+  "evidence": "results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl, batch-1 rows. 12.93 GB and 7.74 GB are hbm_after_load_GiB (12.0408 and 7.2132 GiB) converted to GB. The sum of linear_bytes is only 10.904 GB for int8pc and 5.705 GB for k128. The 2.02 to 2.04 GB difference is the tied bf16 embedding (p33_bytes_model.json: 1,006,632,960 params x 2 B). So the embedding is included in both byte counts. Only the KV reads are left out. 12.929/20.656 ms = 625.9 GB/s and 7.745/12.309 ms = 629.2 GB/s, so the rate itself is right.",
+  "action": "Change the caveat to say the counts are HBM after load: linear weights plus the bf16 embedding/head, KV cache excluded. If the post repeats the 'embedding excluded' wording, fix it there too.",
+  "cost": "one sentence",
+  "where": "repo",
+  "lens": "repro",
+  "idx": 4
+ },
+ {
+  "kind": "experiment",
+  "severity": "medium",
+  "claim": "8k context: int8 batch 8 at 31.02 ms (258 tokens/s), g128 kernel batch 16 at 32.42 ms (494 tokens/s), and kernel batch 8 at 22.73 ms = 1.36x int8. The section header says every number is the 'median of 3 runs after a warm-up (spread under 0.1%)' over 128 tokens.",
+  "evidence": "results/probe/p3_1_decode.py fits(): the max-batch rows come from dq.bench_decode(model, b, 256, n=16, 8192, reps=1). That is one timed run of 16 tokens, with no median and no spread (the maxbatch rows in p3_1.jsonl have no ms_runs). The 22.73 ms it is divided against comes from p3_4_6.py, a median of 3 x 128 tokens in a different process (run6b.log). The 1.36x therefore mixes the two methods. In every 8k row only positions 0..271 (or 0..383) of the 8192 cache are filled. The decode step does dense masked attention (use_flash_attention=False), so the cost should be full-cache, but this is not stated. The 'spread under 0.1%' line is also slightly off: k128+had b1 ms_runs are 12.4677/12.4456/12.4456, a 0.17% spread.",
+  "action": "State the method of the 8k rows (1 run, 16 tokens, cache 8192 with about 270 filled positions, attention over the whole masked cache). Or retime int8 b8 and kernel b16 at 8k with bench_decode reps=3, n=128 before quoting the 1.36x and the 494 vs 258.",
+  "cost": "text now, or about 10 min of TPU for two retimed rows",
+  "where": "repo",
+  "lens": "repro",
+  "idx": 5
+ },
+ {
+  "kind": "experiment",
+  "severity": "medium",
+  "claim": "H12 (brief, Part 3 Gate A) has a testable part: the largest 8k batch matches free HBM / measured KV bytes per sequence within one sequence for both formats. results.md reports only 'kernel fits 16 (fails at 18)' and 2x int8.",
+  "evidence": "No KV-bytes-per-sequence figure and no free-HBM prediction appear in results.md or results/p3/p3_1_maxbatch.tsv. From the raw data (p3_4_6.jsonl, k128 batch 8 ctx 8192): peak 10.756 GiB - 7.213 GiB after load = 3.54 GiB / 8 = about 0.44 GiB per sequence, peak temporaries included. Prediction: int8 (15.748-12.041)/0.44 = 8.4, measured 8, matches. Kernel (15.748-7.213)/0.44 = 19.3, measured 16, about 3 sequences short. The bisection in p3_1_decode.py stops when hi-lo <= lo//8 (= 2 at 16), so batch 17 was never tried, and 'largest batch 16' is a lower bound.",
+  "action": "Report KV bytes per sequence (measured, or from the cache shapes) and the predicted largest batch next to the measured one. Say whether H12's 'within one sequence' held, and mark 17 as untested, or drop that part of H12 explicitly.",
+  "cost": "CPU arithmetic from the existing raw data, plus one sentence",
+  "where": "repo",
+  "lens": "repro",
+  "idx": 6
+ },
+ {
+  "kind": "text",
+  "severity": "low",
+  "claim": "p3_1_decode.py records the greedy tokens 'for P3-6 agreement', implying the decode-path outputs of the kernel match the XLA path.",
+  "evidence": "results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl, greedy field, same RTN codes from quantize() and the same seed-0 prompt. k128 vs g128x: the first token differs at batch 1 (236761 vs 236779), 0% of the 32 tokens agree, and 4 of 8 rows differ from token 1 at batch 8. kpc vs int4pc: the first token differs at batch 1 and agrees on 3 of 8 rows at batch 8. P3-6 (full-sequence forward on chat windows) is the real check and it passes. The decode-step tokens on random-token prompts (near-flat logits, so near-ties are likely) are never mentioned.",
+  "action": "Add a line that the P3-1 greedy tokens come from random-token prompts and are not an agreement test (P3-6 is), or correct the docstring.",
+  "cost": "one sentence",
+  "where": "repo",
+  "lens": "repro",
+  "idx": 7
+ },
+ {
+  "kind": "code",
+  "severity": "low",
+  "claim": "P3-5/P3-7 harness table (scan 23.1 / 21.0 / 1.10, unrolled 31.5 / 20.9 / 1.51) and the P3-2 step row 's2 ... int8 / kernel 1.11'.",
+  "evidence": "The 'Tables' block in docs/results.md has no command that produces the P3-7 table. I recomputed it from results/probe/p3_7/p3_7.jsonl using the 40 sliding + 8 global layer mix from p3_5_summary.py: scan M1 23.12 / 21.00 = 1.101, unrolled M1 31.50 / 20.87 = 1.509. These match. results/probe/p3_2_summary.py gives s2-tiles M1 int8_over_kernel = 1.118, which rounds to 1.12, not 1.11. All other Part 3 TSVs (p3_0, p3_1_decode, p3_1_maxbatch, p3_4_rotation, p3_6) regenerate byte-identical from the raw files with the listed commands.",
+  "action": "Add a small summary for p3_7.jsonl (or a mode of p3_5_summary.py) to the Tables commands, and change 1.11 to 1.12.",
+  "cost": "15 min CPU",
+  "where": "repo",
+  "lens": "repro",
+  "idx": 8
+ },
+ {
+  "kind": "scope",
+  "severity": "high",
+  "claim": "The planned journey sections are now the biggest share of the post: 'journey 1' at 450 words plus 'journey 2..n' at 900 words, each step with 'a profile number and the per-shape gain (running chart)'. Every step number comes from the scan harness, and the harness check shows that harness misranks formats: its sums give 1.10x where the full model gives 1.68x. Step (c) landed under the spread and step (d) was unsupported. That leaves two real steps, the magic unpack and whole-K tiles, and their gains have no full-model counterpart. About 1350 words would rest on numbers the repo itself marks as non-predictive.",
+  "evidence": "brief.md:508-509 (journey rows, 450 + 900 words, running chart); results.md:409-423 (P3-2 table: s5 'under the 8% process spread', (d) 'not supported'); results.md:438-451 and journal.md:1099-1107 (scan 1.10 vs full 1.68; 'The journey chart in the post should use full-model steps where it can'); notes.md:77-80 (the 'dot is the wall' cause is retracted)",
+  "action": "Merge journey 1 and 2..n into one section of about 500 to 600 words. It names the two changes that stuck and why (32-bit vector unit: magic-number unpack; tiling: whole-K tiles with per-step scales). Its only numbers are the full-model endpoints: XLA g128 35.54 ms, kernel 12.31 ms, int8 20.66 ms. Put (c) and (d) in one sentence or move them to the repo. Drop the per-step running chart, or label it clearly as microbenchmark sums with no ratio claims. Do not run full-model rebuilds per step to rescue the chart.",
+  "cost": "0 units; a smaller drafting job. The post loses step-by-step speedup numbers, but they don't predict the model, so it loses nothing true.",
+  "where": "body",
+  "lens": "scope",
+  "idx": 9
+ },
+ {
+  "kind": "scope",
+  "severity": "medium",
+  "claim": "The P3-5/P3-7 per-shape table serves only the Part 4 gate, and that gate has failed and is recorded. Two loose ends are open and should be closed, not chased: the missing kernel g32 row at down (VMEM overflow), and why isolated decode matmuls are not additive (scan vs unrolled vs fused step). Going after either is a follow-up three levels deep (kernel, then harness, then harness artifact) and would change no sentence in the post, which already says speed claims come from the whole model only.",
+  "evidence": "plan.md:132 (P3-5 serves 'Part 4 (repo table), one line'); brief.md:220-228 (Part 4 gate result: fails on (2), g32 down missing); journal.md:1105-1107, 1135-1137; results.md:440-451",
+  "action": "Close P3-5 and P3-7 as they stand. In the post: one line under 'how it was measured' saying the per-shape sums don't predict the model, so all speed numbers are full-model numbers. Leave the g32 down row missing, with the VMEM note in the repo. Add a 'Parked threads' entry in notes.md: 'Why per-shape decode microbenchmarks on v5e are not additive', with what was seen (P3-7), the next experiment (an HLO/profile comparison of the fused step against the scan) and why it is parked (it is Part 4's call). Also move the VPU matrix-vector idea at notes.md:87 under 'Parked threads'.",
+  "cost": "0 units. The post loses nothing.",
+  "where": "repo",
+  "lens": "scope",
+  "idx": 10
+ },
+ {
+  "kind": "scope",
+  "severity": "medium",
+  "claim": "The P3-1 result table has 7 format rows, 2 batch columns and an HBM column, and a separate 8k paragraph gives max batch, equal-batch and max-batch throughput. Several rows answer no headline sentence. The int4 g32 sym kernel row has no body serves entry (g32 was only a P3-5 repo row). The int4 per channel kernel row repeats P3-0's one-sentence point. The XLA int4 per channel row carries the batch-8 reversal (1.49x), a side comparison. The owner wants fewer side comparisons.",
+  "evidence": "results.md:378-386 (7-row table); results.md:388-390 (8k paragraph); plan.md:128 (P3-0: 'one sentence and one row'); plan.md:132 (g32 only in the repo grid); brief.md:513 (result row lists 5 formats; no g32)",
+  "action": "Body table: int8 per channel, int4 g128 XLA, int4 g128 kernel, and kernel + rotation, with batch 1 tokens/s and HBM. Add one sentence for per channel (through XLA it is no faster than int8 at batch 1; with the kernel it is 1.5% faster for 40% more KL, from P3-0). Add one sentence for 8k: max batch 8 vs 16, 258 vs 494 tokens/s. Move the g32 row, the batch-8 column, the 352 tokens/s equal-batch row and the P3-0 RTN rows to the repo's results.md.",
+  "cost": "0 units. The post loses a few side rows, all kept in the repo.",
+  "where": "body",
+  "lens": "scope",
+  "idx": 11
+ },
+ {
+  "kind": "scope",
+  "severity": "low",
+  "claim": "The structure gives the rotation its own 300-word section. Its result is one number: +1.1% at batch 1, nothing at batch 8, under the 5% bar, so the fused prologue was never built. A standalone section is a lot of space for a null result. The P32 floor-timing detail and the paired-rebuild method belong in the repo.",
+  "evidence": "brief.md:510 (rotation section, 300 words); results.md:425-429; journal.md:1098-1099",
+  "action": "Fold the rotation into the result section as two or three sentences, keeping the 'kernel + rotation' row in the table. The paired-rebuild method and the batch-8 -0.35% go to the repo.",
+  "cost": "0 units; about 200 fewer words in the post. The post loses nothing.",
+  "where": "body",
+  "lens": "scope",
+  "idx": 12
+ },
+ {
+  "kind": "scope",
+  "severity": "low",
+  "claim": "The verification results, P3-6 (kernel = XLA path: KL 0.00207, 98.77% agreement, the rebuild baseline) and P3-0's bootstrap intervals, are complete. They should stay in the repo rather than grow into post paragraphs. The draft structure already places them in 'how it was measured' and in one result sentence. No further correctness or quality runs are needed.",
+  "evidence": "plan.md:133 (P3-6 serves 'how it was measured', repo); results.md:431-436; results.md:394-407",
+  "action": "In the post: one clause saying the kernel's outputs match the XLA path within the run-to-run noise, and one for the per-channel KL. Tables and intervals stay in results.md. Close P3-6 and P3-0.",
+  "cost": "0 units. The post loses nothing.",
+  "where": "repo",
+  "lens": "scope",
+  "idx": 13
+ }
+]

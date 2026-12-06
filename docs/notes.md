@@ -74,6 +74,28 @@ Interesting questions that don't serve this post's promise. One entry each:
 - **Why parked:** owner decision 2026-12-06; Part 3 stays in JAX.
 - **Own post?** maybe later, a serving post once the 12B boots on vLLM TPU.
 
+### Why per-shape decode microbenchmarks do not add up to the model step (parked 2026-12-07)
+
+- **Seen so far:** P3-5 / P3-7 (results.md). Summed over the 48 layers, the kernel / int8 ratio
+  is 1.10 with stacked weights in a scan and 1.51 with separate arrays, against 1.68 in the
+  whole model. Both harnesses carry a 0.02 to 0.04 ms per-op floor; subtracting it does not fix
+  the ranking. The whole model runs both paths at about 626 GB/s.
+- **Next experiment:** profile one decode step (xprof) for int8 and the kernel and compare each
+  fusion's time with its isolated microbenchmark; check whether int8's XLA dots fuse with their
+  neighbours differently in the scan harness.
+- **Why parked:** the post's speed claims use whole-model numbers only (brief, Part 4 gate
+  result); the cause does not change any post sentence. Part 4's fate is the owner's call.
+- **Own post?** maybe, for readers who tune kernels from microbenchmarks.
+
+### A VPU matrix-vector path for batch-1 decode (parked 2026-12-07)
+
+- **Seen so far:** nothing run; idea in "Part 3, P3-2 causes" below.
+- **Next experiment:** broadcast the x row, multiply and accumulate over sublanes without the MXU;
+  time at the four K values against the kernel.
+- **Why parked:** outside P3-2's (a)-(d) per the stop rule; the whole model is already at the
+  same effective bandwidth as int8.
+- **Own post?** no, a section of a kernel post at most.
+
 ## Part 3, P3-2 causes beyond (a)-(d) (2026-12-06)
 
 - RETRACTED (microbench artifact, journal Round 44; in the full model the kernel reads HBM at int8's rate): The kernel's wall at batch 1-8 is the dot, not HBM: on gate_up at M = 1 the full kernel takes

@@ -1,0 +1,40 @@
+{
+ "gaps": [
+  {
+   "kind": "experiment",
+   "severity": "high",
+   "where": "body",
+   "claim": "The journey sections. The brief's optimization journey lists kernel steps \"each with its gain on the same chip\" and says which steps mattered: v0 29.2 ms, magic-number unpack 24.4, whole-K tiles 21.0 (results.md P3-2). The repo's own data says that harness ranks formats wrongly, and no step except the final kernel was ever timed in the whole model.",
+   "evidence": "results.md P3-2 says every step is a per-token sum on the scan harness. P3-5/P3-7 show the same harness predicts the kernel at 1.10x int8 (scan) or 1.51x (unrolled), while the full model gives 1.68x. Journal Round 44 says \"per-shape microbenchmarks of small decode matmuls on v5e misrank formats\" and withdraws notes.md's \"dot is the wall\". In the full model, int8 and the final kernel both read about 626 GB/s, so the model step looks bandwidth-bound. In the harness the kernel reads about 215-270 GB/s. So a v0 or s1 kernel might already be close to 1.68x end to end, and the 14% and 16% step gains could exist only in the harness. p3_1.jsonl has only the final config (magic unpack, pick_tiles, int8 z). q/decode.py make_qw already accepts conv='f32' and tiles=, but p3_1_decode.py exposes neither, so no full-model v0 or s1 row was run.",
+   "action": "Run full-model decode at batch 1 and 8 for v0 (conv=f32, 1024/2048 tiles) and s1 (magic unpack, old tiles) next to the final k128. Add a conv/tiles option to p3_1_decode.py for this. Then rewrite the journey from full-model step times. If no runtime is approved, the journey sections must say the per-step gains are microbenchmark-only and may not carry over to the model, and the running chart must not be presented as end-to-end gains.",
+   "cost": "TPU v5e-1, about 1 h (one host load of about 12 min, plus two quantize-and-decode builds of about 15 min each)"
+  },
+  {
+   "kind": "experiment",
+   "severity": "high",
+   "where": "body",
+   "claim": "Result table row \"int4 per channel (XLA) 21.19 ms, 0.97x int8 at batch 1\", the reading that int4 is no faster than int8 through XLA even without blocks, and the kernel's gain over the best XLA int4 path (about 1.7x).",
+   "evidence": "q/decode.py qmatmul runs int8pc and int4pc as (x2 @ w.astype(bf16)) * s at M=1 with no padding. Only g128x pads to 8 rows (XLA_BEST). P32's padded variants are also g128 only (p32_tpu_shapes.py lines 95-97). The ledger fix P8-1 was applied to g128 alone. The data show the same M=1 penalty in the per-channel path: int4pc takes 21.19 ms per step at batch 1 but 16.47 at batch 8, so 8 rows cost less than 1. Padding batch 1 to 8 would therefore give at most about 16.5 ms, about 1.25x int8 rather than 0.97x. int8pc is not affected (24.60 at b8 > 20.66 at b1). Also at batch 8, XLA int4 per channel (16.47) already matches or beats the kernel (kpc 16.53, k128 16.75). So in the whole model the kernel's advantage over plain-XLA int4 shows up only at batch 1, and there it is overstated.",
+   "action": "Time int4pc (and int8pc, for symmetry) at batch 1 with the batch padded to 8, and report the best of the two, as was done for g128. Until then, say in the table that the int4 per channel XLA row is unpadded and that its batch 8 time bounds the padded batch 1 time. State in the result section that at batch 8 XLA int4 per channel runs as fast as the kernel, so there the kernel's job is to deliver g128 quality, not speed over int4.",
+   "cost": "TPU v5e-1, about 0.5 h (host load, plus two builds of 10-15 min)"
+  },
+  {
+   "kind": "experiment",
+   "severity": "medium",
+   "where": "repo",
+   "claim": "\"Outputs match the XLA path\" (result section). P3-6 passed, but it checked a different code path from the one that was timed.",
+   "evidence": "P3-6 (p3_4_6.py) compares full-sequence log-probs. That path runs about 1024 rows per call through w4mm's M > 128 branch, in 32-row chunks under lax.map, with no KV cache (journal Rounds 44-45). The timed decode uses M = 1 padded to 8, inside Tunix's ring cache, and was never compared to XLA on real prompts. The only decode-path outputs are the greedy tokens in p3_1.jsonl. k128 and g128x use the same RTN codes (both call quantize(w2, 128, False)), yet greedy tokens agree 0% at batch 1 (first token 236761 vs 236779). At batch 8 they agree 61%, and the first token matches on only 4 of 8 rows. P3-6 reports 98.8% agreement. Batch 1 and row 0 of batch 8 use the same prompt (I checked the rng), and k128 gives different first tokens for it at batch 1 and batch 8. The prompts are random tokens and the outputs are mostly one repeated token, so near-ties may explain this. It is still unexplained.",
+   "action": "Run a decode-path check: the greedy tokens and last-step logits KL of k128 vs g128x through bench_decode, on the 64 chat prompts, at batch 1 and 8. Or narrow the post's sentence to say the full-sequence forward matches XLA, and add one repo line on why the random-prompt greedy tokens disagree.",
+   "cost": "TPU v5e-1, about 0.4 h"
+  },
+  {
+   "kind": "text",
+   "severity": "low",
+   "where": "repo",
+   "claim": "results.md P3-1 says \"int8 12.93 GB in 20.66 ms and the kernel 7.74 GB in 12.31 ms both come to about 626 GB/s ... embedding and KV reads included in neither byte count\".",
+   "evidence": "12.93 GB is 12.04 GiB and 7.74 GB is 7.21 GiB, which are exactly the hbm_after_load figures in p3_1.jsonl. Those include the 2 GB tied bf16 embedding / lm_head (P33: lm_head is 26% of the int4 bytes). So the embedding head is in both byte counts. Only the KV reads are left out.",
+   "action": "Change the sentence to say the bytes are HBM in use after load, the tied bf16 head included, and that only KV reads are left out.",
+   "cost": ""
+  }
+ ]
+}

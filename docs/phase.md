@@ -8,7 +8,7 @@
 
 - [x] plan-review: Phase 1 plan review | evidence: docs/reviews/P8/
 - [x] gate-a: the owner approved brief, plan and cap | evidence: docs/brief.md approved 2026-12-06 (section "Gate A (Part 3)")
-- [ ] exp-review-1: Phase 2 round 1 ran and was reviewed | evidence: docs/reviews/E<n>/
+- [x] exp-review-1: Phase 2 round 1 ran and was reviewed | evidence: docs/reviews/E9/
 - [ ] exp-review-2 (optional): round 2 ran and was reviewed | evidence: docs/reviews/E<n>/
 - [ ] draft-review-1: Phase 3 draft written and reviewed, round 1 | evidence: docs/reviews/D<n>/
 - [ ] draft-review-2 (optional): draft review, round 2 | evidence: docs/reviews/D<n>/

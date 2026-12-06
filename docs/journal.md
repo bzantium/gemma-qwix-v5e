@@ -1141,3 +1141,25 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
   30-unit cap. Any new runtime needs the owner's OK through the coordinator.
 - Part 4 gate result recorded in brief.md (fails on additivity; Part 4 re-scoped at its gate; the
   owner decides what it becomes). Post speed claims use full-model numbers only.
+
+## Round 46: exp-review-1, round E9 (2026-12-07)
+
+- Three lenses (method, repro, scope) as independent subagents, skeptics on the high and medium
+  gaps by kind: 14 findings, 13 kept, 1 refuted (docs/reviews/E9/, ledger E9-1..E9-13).
+- The two high gaps: XLA int4 per channel at batch 1 was timed unpadded (E9-1), and the journey's
+  step numbers are all scan-harness sums while only the final kernel ran in the whole model
+  (E9-2, E9-3). Skeptics judged every experiment gap closable by an honest text fix; done: the
+  row is marked unpadded with a bound (padded batch 1 at most about 16.5 ms, from the batch 8 time),
+  the batch 8 framing says the kernel buys g128 quality at per-channel speed, the journey uses
+  full-model endpoints and names step gains as microbenchmark sums, P3-6 is narrowed to the
+  full-sequence forward, the 8k rows carry their method.
+- H12 checked on CPU from the cache shapes: KV 0.4375 GiB per sequence (raw peak 0.443). int8's
+  largest 8k batch matches the prediction (8); the kernel's does not (19 predicted, 16 measured,
+  17 untried). The "twice int8's batch" claim holds; "within one sequence" fails for the kernel.
+- No new run requested. Optional reruns, if the owner wants them at Gate B: full-model v0 / s1,
+  padded int4 per channel at batch 1, decode-path agreement, retimed 8k rows (about 1.9 h TPU,
+  about 6.5 units; 11.4 of 30 used). qwix's own int4 path as a library row stays not run (Round
+  45); the XLA best-of row stands for "the XLA path".
+- Repo fixes: results.md (P3-1 notes, H12, P3-6 scope, 1.12, 626 GB/s bytes), plan.md (all P3 rows
+  closed), notes.md (two Parked threads), `results/probe/p3_7_summary.py`, p3_1_decode.py docstring.
+- Next: Phase 3 draft with the blog-post skill, following the brief's structure note.
