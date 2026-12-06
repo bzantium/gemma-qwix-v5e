@@ -87,3 +87,11 @@ def test_decode_loop_matches_recompute(ring):
     seq = jnp.concatenate([T, tok[:, None], out[:, :-1]], 1)
     want = jnp.argmax(logits(m, seq)[:, T.shape[1]:], -1)
     assert float(jnp.mean(want == out)) >= 0.9, (want, out)
+
+
+def test_rebuild_from_one_host_state():
+    """Each build gets its own variables: quantizing one model must not change the host state."""
+    gdef, st = nnx.split(tiny())
+    a = nnx.merge(gdef, st, copy=True); dq.quantize_model(a, "int8pc")
+    b = nnx.merge(gdef, st, copy=True); dq.quantize_model(b, "k128")
+    assert np.isfinite(np.asarray(logits(b, T))).all()

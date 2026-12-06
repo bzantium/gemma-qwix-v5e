@@ -57,7 +57,7 @@ for spec in KINDS:
     spec = spec.removesuffix("!mb")
     kind, had = spec.split("+")[0], spec.endswith("+had")
     try:
-        model = nnx.merge(gdef, hstate)       # fresh modules over the host arrays
+        model = nnx.merge(gdef, hstate, copy=True)       # fresh modules over the host arrays
         t1 = time.time()
         nbytes = dq.quantize_model(model, kind, had=had, device=tpu)
         jax.block_until_ready(nnx.state(model))

@@ -231,15 +231,23 @@ def decode_fns(model, cache_size):
     from tunix.generate import utils as gu
     gdef, state = nnx.split(model)
 
-    @jax.jit
+    @functools.partial(jax.jit, donate_argnums=(2,))
     def prefill(state, tokens, cache):
+        """Fill the cache one position at a time with the decode step (memory stays at decode size;
+        a one-shot prefill of 8 x 256 tokens made XLA materialize dequantized weights and ran out of
+        HBM). Prompt processing time is not measured."""
         m = nnx.merge(gdef, state)
         B, T = tokens.shape
-        valid = jnp.ones((B, T), bool)
-        mask = gu.make_causal_attn_mask(valid, cache_size)
-        pos = jnp.broadcast_to(jnp.arange(T)[None], (B, T))
-        logits, cache = m(tokens, pos, cache, mask)
-        return logits[:, -1], cache
+        not_valid = jnp.zeros((B, cache_size), bool)
+
+        def body(p, carry):
+            cache, _ = carry
+            mask = gu.compute_attention_masks(p, cache_size, not_valid)
+            logits, cache = m(jax.lax.dynamic_slice_in_dim(tokens, p, 1, 1), jnp.full((B, 1), p), cache, mask)
+            return cache, logits[:, -1].astype(jnp.float32)
+
+        cache, last = jax.lax.fori_loop(0, T, body, (cache, jnp.zeros((B, m.config.num_embed), jnp.float32)))
+        return last, cache
 
     @functools.partial(jax.jit, static_argnames=("n",), donate_argnums=(1,))
     def steps(state, cache, tok, pos0, n):

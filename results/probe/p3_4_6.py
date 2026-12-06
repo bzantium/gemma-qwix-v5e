@@ -43,7 +43,7 @@ def row(**r):
 
 
 def build(kind, had=False):
-    m = nnx.merge(gdef, hstate)
+    m = nnx.merge(gdef, hstate, copy=True)
     nb = dq.quantize_model(m, kind, had=had, device=tpu)
     jax.block_until_ready(nnx.state(m))
     return m, nb
