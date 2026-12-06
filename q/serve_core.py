@@ -98,6 +98,8 @@ def quantize_layer(c, st_dev, spec, clip):
         if not m or m.group(1) not in spec:
             return w
         t = m.group(1); fm = spec[t]
+        if f"{c.get('_layer')}/{t}" in c.get("keep", ()):   # keep: lines (q/h5.py), this tensor stays bf16
+            return w
         key = (t, fm, clip, w.shape, str(w.dtype))
         if key not in jtr:
             if fm.startswith("g:"):
@@ -112,6 +114,7 @@ def stream_chunk(c, gs, spec, clip):
     xs = [c["embed"](c["emb_dev"], g["tokens"]) for g in gs]
     for i, (gdef, st) in enumerate(c["layer_defs"]):
         st_dev = jax.device_put(st, c["tpu"])
+        c["_layer"] = i
         if c.get("store") is not None:   # a ptq: line, weights from the store (q/ptq.py)
             from q import ptq
             st_dev = ptq.apply_layer(st_dev, c["store"][0][i], c["store"][1])
@@ -184,6 +187,15 @@ def finish_mmlu(c, name, ll, rc):
 def run_line(line, c):
     out_dir = c["args"].out
     name, _, tsel = [x.strip() for x in line.partition("|")]
+    if name.startswith("h5stats:"):   # h5stats:<fmt>,<fmt>  (q/h5.py; writes OUT/h5/h5_stats.jsonl)
+        from q import h5
+        importlib.reload(h5)
+        try:
+            h5.stats(c, name.split(":", 1)[1].split(","), log=lambda m: print(m, flush=True))
+            print("h5 stats done", flush=True)
+        except Exception:
+            traceback.print_exc()
+        return
     want = [t for t in (tsel.split(",") if tsel else c["TASKS"]) if t in c["TASKS"]]
     todo = [t for t in want if not os.path.exists(os.path.join(out_dir, t, safe(name) + ".json"))]
     if not todo:
@@ -191,8 +203,19 @@ def run_line(line, c):
     if name != "ref" and any(not os.path.exists(os.path.join(out_dir, t, "ref.npz")) for t in todo):
         print("no ref yet for", name, todo, flush=True); return
     try:
-        build_s = None
-        if name.startswith("ptq:"):   # ptq:<rtn|gptq|awq>:<grid format>, built on the C4 calibration windows
+        build_s = None; kept = None
+        if name.startswith("keep:"):   # keep:<fmt>:<top|rand>:<share>[:<seed>], selection from h5_stats.jsonl
+            from q import h5
+            importlib.reload(h5)
+            parts = name.split(":")
+            fmt, mode, share = ":".join(parts[1:3]), parts[3], float(parts[4])
+            seed = int(parts[5]) if len(parts) > 5 else 0
+            G.parse(fmt)
+            rows = [json.loads(l) for l in open(os.path.join(out_dir, "h5", "h5_stats.jsonl"))]
+            keep, kept = h5.select(rows, fmt, mode, share, seed)
+            c["keep"] = set(keep)
+            spec, clip = {t: fmt for t in ALL}, True
+        elif name.startswith("ptq:"):   # ptq:<rtn|gptq|awq>:<grid format>, built on the C4 calibration windows
             from q import ptq
             importlib.reload(ptq)
             _, method, fmt = name.split(":", 2)
@@ -220,6 +243,9 @@ def run_line(line, c):
         rc = dict(config=name, spec=spec, clip=clip, stream_s=t_stream, eff_bits=eff_bits_of(c, spec), **c["meta"])
         if build_s is not None:
             rc.update(build_s=build_s, calib_shape=list(c["calib"].shape))
+        if kept is not None:
+            rc.update(kept_share=kept, kept=sorted(c["keep"]),
+                      eff_bits=kept * 16 + (1 - kept) * G.eff_bits(spec["q_einsum"]))
         for t in todo:
             r = finish_mmlu(c, name, ll, rc) if t == "mmlu" else finish_windows(c, t, name, xs_win[t], rc)
             r["total_s"] = time.time() - t1
@@ -233,3 +259,4 @@ def run_line(line, c):
                   open(os.path.join(out_dir, "failed_" + safe(name) + ".json"), "w"))
     finally:
         c["store"] = None   # free the host copy of a ptq model before the next line
+        c["keep"] = ()
