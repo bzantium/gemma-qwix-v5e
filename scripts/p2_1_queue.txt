@@ -34,3 +34,17 @@ keep:g:e2m1/32/e8m0ocp:rand:0.05:2 | kl
 g:e2m1/32/e8m0ocp@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj | kl
 g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj | kl
 g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj | kl
+# P2-4 (H7), queued 04:27 after the design was journaled (Round 19)
+ptq:rtn+had:g:int4a/128/bf16 | kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:int4a/128/bf16 | kl
+ptq:rtn+orow0.005:g:int4a/128/bf16 | kl
+ptq:rtn+orow0.01:g:int4a/128/bf16 | kl
+ptq:rtn+orow0.02:g:int4a/128/bf16 | kl
+g:int4a/128/bf16@kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj | kl
+ptq:rtn+had:g:e2m1/32/e8m0ocp | kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:e2m1/32/e8m0ocp | kl
+ptq:rtn+orow0.005:g:e2m1/32/e8m0ocp | kl
+ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp | kl
+ptq:rtn+orow0.02:g:e2m1/32/e8m0ocp | kl
+g:e2m1/32/e8m0ocp@kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj | kl
+ptq:gptq+had:g:int4a/128/bf16 | kl
