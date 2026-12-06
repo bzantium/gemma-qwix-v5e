@@ -1,0 +1,283 @@
+"""Part 3: resident decode of Gemma 4 (Tunix NNX model) with every linear weight held in a chosen
+storage format, for decode speed (P3-1, P3-4) and the kernel-vs-XLA output check (P3-6).
+
+Each linear weight (q, kv, k, attn_vec einsums and the three MLP projections) is replaced by a
+`QW` pytree: the stored arrays plus static metadata (path, shapes, block, optional Hadamard block).
+`patch()` makes Tunix's `Einsum` and `nnx.Linear` dispatch to `qmatmul` when they hold a QW, so the
+model, its KV cache and its attention code are Tunix's own.
+
+Paths ("kind"):
+  bf16        x @ W
+  int8pc      (x @ int8.astype(bf16)) * s            (per output channel)
+  int4pc      (x @ int4.astype(bf16)) * s
+  g128x       int4 g128 asym through XLA: per shape the best of dequantize-then-dot and per-block
+              dot, unpadded or with the batch padded to 8 rows (from P32 v2, `XLA_BEST`)
+  k128 / k32 / kpc   the Pallas kernel (q/w4kernel.py w4mm): int4 g128 asym, g32 sym, per channel asym
+`had`: Part 2's online rotation: the weight is quantized as blockdiag(H_h) W and the activation is
+rotated by blockdiag(H_h) before the matmul (h = had_block(K): 256 for K = 3840, 1024 otherwise).
+Codes are RTN without clip search (speed does not depend on code values; brief, Gate A).
+"""
+from __future__ import annotations
+
+import dataclasses
+import functools
+import re
+import time
+
+import jax
+import jax.numpy as jnp
+import numpy as np
+from flax import nnx
+
+from q.gptq_awq import had_block, hadamard, rot_k
+from q.w4kernel import BLK, prepare2, quantize, w4mm
+
+INTERPRET = jax.default_backend() == "cpu"   # Pallas interpret mode for CPU tests
+LINEAR_RE = re.compile(r"(q_einsum|kv_einsum|k_einsum|attn_vec_einsum|gate_proj|up_proj|down_proj)")
+
+# P32 v2, batch 1: best XLA path for int4 g128 asym per (K, N): (variant, pad to 8 rows)
+XLA_BEST = {(3840, 4096): ("bd", False), (3840, 8192): ("bd", True), (3840, 15360): ("bd", True),
+            (4096, 3840): ("bd", False), (8192, 3840): ("deq", True), (15360, 3840): ("bd", True),
+            (3840, 512): ("bd", False)}
+
+
+@functools.partial(jax.tree_util.register_dataclass, data_fields=["arrays"],
+                   meta_fields=["kind", "t", "shape", "K", "N", "had", "tk", "tn", "conv", "dtype"])
+@dataclasses.dataclass
+class QW:
+    arrays: tuple
+    kind: str
+    t: str
+    shape: tuple
+    K: int
+    N: int
+    had: int
+    tk: int
+    tn: int
+    conv: str
+    dtype: str = "bfloat16"
+
+    @property
+    def nbytes(self):
+        return int(sum(a.size * a.dtype.itemsize for a in self.arrays))
+
+
+def to_kn(w, t):
+    if t in ("q_einsum", "k_einsum"):          # (N, D, H)
+        return jnp.transpose(w, (1, 0, 2)).reshape(w.shape[1], -1)
+    if t == "kv_einsum":                       # (2, K, D, H)
+        return jnp.transpose(w, (2, 0, 1, 3)).reshape(w.shape[2], -1)
+    if t == "attn_vec_einsum":                 # (N, H, D)
+        return w.reshape(-1, w.shape[-1])
+    return w
+
+
+def pick_tiles(K, N, b, conv):
+    """Tile sizes for w4mm: tk = K when K/b blocks don't split into multiples of 8, else 1024 or 2048;
+    tn the largest of 2048 / 1280 / 1024 / 768 / 512 / 256 dividing N (magic needs tn/2 % 128)."""
+    if b == 0 or b >= 128:
+        tk = next((t for t in (2048, 1024) if K % t == 0 and (t // (b or K) % 8 == 0 or b == 0)), K)
+    else:
+        tk = next((t for t in (1024, 512, 256) if K % t == 0), K)
+    tn = next((t for t in (2048, 1280, 1024, 768, 512, 256) if N % t == 0), N)
+    return tk, tn
+
+
+def make_qw(w, t, kind, had=False, conv="magic", tiles=None):
+    """w: the Tunix weight (any layout, float). Returns a QW on w's device."""
+    w2 = to_kn(w, t).astype(jnp.float32)
+    K, N = w2.shape
+    h = had_block(K) if had else 0
+    if h:
+        w2 = rot_k(w2, h)
+    tk = tn = 0
+    if kind == "bf16":
+        arrays = (w2.astype(jnp.bfloat16),)
+    elif kind in ("int8pc", "int4pc"):
+        qmax, dt = (127, jnp.int8) if kind == "int8pc" else (7, jnp.int4)
+        s = jnp.maximum(jnp.abs(w2).max(0, keepdims=True), 1e-8) / qmax
+        arrays = (jnp.clip(jnp.round(w2 / s), -qmax, qmax).astype(dt), s.astype(jnp.bfloat16))
+    elif kind == "g128x":
+        q, s, z = quantize(w2, 128, False)
+        arrays = (q.astype(jnp.uint4), s, z)
+    elif kind in ("k128", "k32", "kpc"):
+        b, sym = {"k128": (128, False), "k32": (32, True), "kpc": (0, False)}[kind]
+        q, s, z = quantize(w2, b, sym)
+        tk, tn = tiles or pick_tiles(K, N, b, conv)
+        arrays = prepare2(q, s, z, b, conv, tk, tn)
+    else:
+        raise ValueError(kind)
+    return QW(arrays=tuple(arrays), kind=kind, t=t, shape=tuple(w.shape), K=K, N=N, had=h, tk=tk, tn=tn, conv=conv)
+
+
+def _rot_x(x2, h):
+    M, K = x2.shape
+    H = hadamard(h).astype(jnp.bfloat16)
+    return jnp.einsum("mbi,ij->mbj", x2.reshape(M, K // h, h), H).reshape(M, K)
+
+
+def _g128x(x2, q, s, z, K, N):
+    variant, pad = XLA_BEST.get((K, N), ("bd", False))
+    M = x2.shape[0]
+    if pad and M < 8:
+        x2 = jnp.pad(x2, ((0, 8 - M), (0, 0)))
+    m, nb = x2.shape[0], K // BLK
+    if variant == "deq":
+        w = ((q.astype(jnp.bfloat16).reshape(nb, BLK, N) - z[:, None]) * s[:, None]).reshape(K, N)
+        y = x2 @ w
+    else:
+        cd = jnp.float32 if INTERPRET else jnp.bfloat16   # CPU XLA has no bf16 x bf16 -> f32 dot
+        part = jnp.einsum("mkb,kbn->mkn", x2.reshape(m, nb, BLK).astype(cd), q.astype(cd).reshape(nb, BLK, N),
+                          preferred_element_type=jnp.float32)
+        xs = x2.astype(jnp.float32).reshape(m, nb, BLK).sum(-1)
+        sf = s.astype(jnp.float32)
+        y = ((part * sf[None]).sum(1) - xs @ (sf * z.astype(jnp.float32))).astype(jnp.bfloat16)
+    return y[:M]
+
+
+def qmatmul(qw: QW, x2):
+    """x2 (M, K) bf16 -> (M, N) bf16."""
+    x2 = x2.astype(jnp.bfloat16)
+    if qw.had:
+        x2 = _rot_x(x2, qw.had)
+    a = qw.arrays
+    if qw.kind == "bf16":
+        return x2 @ a[0]
+    if qw.kind in ("int8pc", "int4pc"):
+        return ((x2 @ a[0].astype(jnp.bfloat16)) * a[1]).astype(jnp.bfloat16)
+    if qw.kind == "g128x":
+        return _g128x(x2, a[0], a[1], a[2], qw.K, qw.N)
+    b = {"k128": 128, "k32": 32, "kpc": 0}[qw.kind]
+    return w4mm(x2, a[0], a[1], a[2], b=b, conv=qw.conv, tk=qw.tk, tn=qw.tn, interpret=INTERPRET)
+
+
+def apply_qw(qw: QW, x):
+    """The Tunix einsum / Linear call for a QW, in the module's own input and output layout."""
+    t = qw.t
+    if t in ("q_einsum", "k_einsum"):            # BTD,NDH->BTNH
+        B, T, D = x.shape
+        N_, _, H = qw.shape
+        return qmatmul(qw, x.reshape(B * T, D)).reshape(B, T, N_, H)
+    if t == "kv_einsum":                         # BSD,CKDH->CBSKH
+        B, S, D = x.shape
+        C, Kh, _, H = qw.shape
+        y = qmatmul(qw, x.reshape(B * S, D)).reshape(B, S, C, Kh, H)
+        return jnp.transpose(y, (2, 0, 1, 3, 4))
+    if t == "attn_vec_einsum":                   # BTNH,NHD->BTD
+        B, T = x.shape[:2]
+        return qmatmul(qw, x.reshape(B * T, -1)).reshape(B, T, -1)
+    lead = x.shape[:-1]                          # nnx.Linear (in, out)
+    return qmatmul(qw, x.reshape(-1, x.shape[-1])).reshape(*lead, qw.N)
+
+
+_patched = False
+
+
+def patch():
+    """Route Tunix Einsum and nnx.Linear calls to apply_qw when their weight is a QW."""
+    global _patched
+    if _patched:
+        return
+    from tunix.models.gemma4 import layers as gl
+    e_call, l_call = gl.Einsum.__call__, nnx.Linear.__call__
+
+    def einsum_call(self, x):
+        if isinstance(self.w.value, QW):
+            return apply_qw(self.w.value, x)
+        return e_call(self, x)
+
+    def linear_call(self, x, *a, **k):
+        if isinstance(self.kernel.value, QW):
+            return apply_qw(self.kernel.value, x)
+        return l_call(self, x, *a, **k)
+
+    gl.Einsum.__call__ = einsum_call
+    nnx.Linear.__call__ = linear_call
+    _patched = True
+
+
+def quantize_model(model, kind, had=False, conv="magic", device=None, log=print):
+    """Replace every linear weight of `model` (weights anywhere, e.g. the host) by a QW on `device`;
+    move every other parameter there too. Returns {type: bytes}."""
+    device = device or jax.devices()[0]
+    patch()
+    nbytes = {}
+    for path, mod in model.iter_modules():
+        ps = "/".join(str(p) for p in path)
+        m = LINEAR_RE.search(ps)
+        if not m or not ps.endswith(m.group(1)):
+            continue
+        var = mod.w if hasattr(mod, "w") else mod.kernel
+        w = jax.device_put(var.value, device)
+        qw = make_qw(w, m.group(1), kind, had=had, conv=conv)
+        var.value = qw
+        nbytes[m.group(1)] = nbytes.get(m.group(1), 0) + qw.nbytes
+        del w
+    # everything else to the device
+    gdef, state = nnx.split(model)
+    state = jax.device_put(state, device)
+    nnx.update(model, state)
+    return nbytes
+
+
+def decode_fns(model, cache_size):
+    """(prefill(tokens) -> (logits_last, cache), steps(cache, tok, pos0, n) -> (tokens, cache)), jitted,
+    greedy, no padding (all prompt tokens valid)."""
+    from tunix.generate import utils as gu
+    gdef, state = nnx.split(model)
+
+    @jax.jit
+    def prefill(state, tokens, cache):
+        m = nnx.merge(gdef, state)
+        B, T = tokens.shape
+        valid = jnp.ones((B, T), bool)
+        mask = gu.make_causal_attn_mask(valid, cache_size)
+        pos = jnp.broadcast_to(jnp.arange(T)[None], (B, T))
+        logits, cache = m(tokens, pos, cache, mask)
+        return logits[:, -1], cache
+
+    @functools.partial(jax.jit, static_argnames=("n",), donate_argnums=(1,))
+    def steps(state, cache, tok, pos0, n):
+        m = nnx.merge(gdef, state)
+        B = tok.shape[0]
+        not_valid = jnp.zeros((B, cache_size), bool)
+
+        def body(i, carry):
+            cache, tok, out = carry
+            p = pos0 + i
+            mask = gu.compute_attention_masks(p, cache_size, not_valid)
+            logits, cache = m(tok[:, None], jnp.full((B, 1), p), cache, mask)
+            nxt = jnp.argmax(logits[:, -1], -1).astype(jnp.int32)
+            return cache, nxt, out.at[:, i].set(nxt)
+
+        cache, tok, out = jax.lax.fori_loop(0, n, body, (cache, tok, jnp.zeros((B, n), jnp.int32)))
+        return out, cache
+
+    return state, prefill, steps
+
+
+def bench_decode(model, batch, prompt_len, n_new, cache_size, reps=3, seed=0):
+    """Median ms per decoded token over `reps` runs of n_new steps after a warm-up run; also the
+    greedy tokens of the last run and the HBM in use."""
+    state, prefill, steps = decode_fns(model, cache_size)
+    rng = np.random.default_rng(seed)
+    tokens = jnp.asarray(rng.integers(10, 50000, (batch, prompt_len)), jnp.int32)
+    times, out = [], None
+    for r in range(reps + 1):
+        cache = model.init_cache(batch, cache_size, jnp.bfloat16)
+        last, cache = prefill(state, tokens, cache)
+        tok = jnp.argmax(last, -1).astype(jnp.int32)
+        jax.block_until_ready(tok)
+        t0 = time.perf_counter()
+        out, cache = steps(state, cache, tok, prompt_len, n_new)
+        jax.block_until_ready(out)
+        if r:
+            times.append((time.perf_counter() - t0) * 1e3 / n_new)
+        del cache
+    ms = dict(ms_per_token=float(np.median(times)), ms_runs=times)
+    try:
+        ms["hbm_in_use_GiB"] = jax.devices()[0].memory_stats()["bytes_in_use"] / 2**30
+        ms["hbm_peak_GiB"] = jax.devices()[0].memory_stats()["peak_bytes_in_use"] / 2**30
+    except Exception:
+        pass
+    return ms, np.asarray(out)
