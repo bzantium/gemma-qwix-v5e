@@ -5,7 +5,7 @@
 cd /content/q/code
 export HF_HUB_CACHE=/content/q/hf JAX_COMPILATION_CACHE_DIR=/content/q/.jax_cache PYTHONUNBUFFERED=1
 P=/content/q/venv/bin/python; D=/content/q/runs/p2_0; mkdir -p $D
-step() { local name=$1 lim=$2; shift 2; echo "== $(date -u +%T) $name"; timeout $lim "$@" > $D/$name.log 2>&1; echo "== $(date -u +%T) $name rc=$?"; }
+step() { local name=$1 lim=$2; shift 2; echo "== $(date -u +%T) $name"; timeout $lim "$@" > $D/$name.log 2>&1; local rc=$?; echo "== $(date -u +%T) $name rc=$rc"; }
 [ -f $D/slice.pkl ] || step prep 2400 $P -m q.p2_0 prep --dir $D --windows data/kl_windows/windows.npy --n 16
 step gptq 1800 $P -m q.p2_0 gptq --dir $D
 step blockap 1200 $P -m q.p2_0 train --method blockap --dir $D --batch 4 --steps 12

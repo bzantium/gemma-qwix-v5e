@@ -91,13 +91,30 @@ def _hinv_upper(H, percdamp):
     return jnp.linalg.cholesky(Hinv, upper=True), dead
 
 
+_hinv_jit = jax.jit(_hinv_upper)
+
+
+def hinv_upper(H, percdamp=0.01, device=None):
+    """Upper Cholesky factor of the damped inverse Hessian, and the dead-input mask. On TPU, XLA's
+    Cholesky and triangular solve need about 16 K x K float32 temporaries (54.8 GB at K = 15360,
+    down_proj; 1.1 GB at K = 4096), so large K goes to the host CPU, where XLA calls LAPACK.
+    device: where to compute it (default: the host CPU when K > 4096, else H's device)."""
+    H = jnp.asarray(H, jnp.float32)
+    if device is None and H.shape[0] > 4096:
+        device = jax.devices("cpu")[0]
+    if device is None:
+        return _hinv_jit(H, percdamp)
+    with jax.default_device(device):
+        U, dead = _hinv_jit(jax.device_put(H, device), percdamp)
+    return U, dead
+
+
 @functools.partial(jax.jit, static_argnames=("name", "blocksize", "clip_search"))
-def gptq(W, H, name, blocksize=128, percdamp=0.01, clip_search=True):
-    """W: (K, N) float32, H: (K, K) float32 -> dequantized (K, N) float32."""
+def gptq_core(W, U, dead, name, blocksize=128, clip_search=True):
+    """GPTQ sweep with a precomputed U = hinv_upper(H). W: (K, N) -> dequantized (K, N) float32."""
     elem, b, _ = parse(name)
     K, N = W.shape
     assert K % blocksize == 0 and blocksize % b == 0, (K, blocksize, b)
-    U, dead = _hinv_upper(H.astype(jnp.float32), percdamp)
     W = jnp.where(dead[:, None], 0.0, W.astype(jnp.float32))
     gmax = tensor_gmax(W, name)
     out = jnp.zeros_like(W)
@@ -133,6 +150,15 @@ def gptq(W, H, name, blocksize=128, percdamp=0.01, clip_search=True):
 
     W, out = jax.lax.fori_loop(0, K // blocksize, body, (W, out))
     return out
+
+
+def gptq(W, H, name, blocksize=128, percdamp=0.01, clip_search=True, hinv=None):
+    """W: (K, N), H: (K, K) -> dequantized (K, N) float32. hinv: a precomputed (U, dead) to reuse
+    across formats for the same H."""
+    U, dead = hinv if hinv is not None else hinv_upper(H, percdamp)
+    dev = W.devices().pop() if hasattr(W, "devices") else jax.devices()[0]
+    U, dead = jax.device_put(U, dev), jax.device_put(dead, dev)
+    return gptq_core(W, U, dead, name, blocksize=blocksize, clip_search=clip_search)
 
 
 def hessian(X):

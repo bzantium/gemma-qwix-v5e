@@ -17,7 +17,7 @@ def test_p2_0_tiny(tmp_path):
     run("gptq", "--formats", "g:int4a/128/bf16,g:e2m1/32/e8m0ocp", d=d)
     run("train", "--method", "blockap", "--steps", "4", d=d)
     run("train", "--method", "lora", "--rank", "4", "--steps", "4", d=d)
-    recs = [json.loads(l) for l in open(os.path.join(d, "p2_0.jsonl"))]
+    recs = [r for r in (json.loads(l) for l in open(os.path.join(d, "p2_0.jsonl"))) if not r.get("partial")]
     assert [r["mode"] for r in recs] == ["prep", "gptq", "train", "train"]
     g = recs[1]["gptq"]
     assert g and all(v["err_gptq_over_rtn"] < 1.0 for v in g.values()), g

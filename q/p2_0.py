@@ -21,7 +21,7 @@ from tunix.models.gemma4 import model as ml
 from tunix.sft import utils as su
 
 from q.calib import add_stats, capture_fn, from_kn, hessian_of, to_kn, type_of
-from q.gptq_awq import gptq
+from q.gptq_awq import gptq, hinv_upper
 from q.grid import fake_quant_grid
 from q.stream import CONTRACT_AXIS
 
@@ -155,21 +155,29 @@ if args.mode == "gptq":
         rec["cap"][str(i)] = dict(first_s=round(times[0], 2), s=round(times[1], 3),
                                   s_per_1k_tokens=round(1000 * times[1] / int(valid.sum()), 4))
         pure = jax.tree_util.tree_leaves_with_path(states[j].to_pure_dict())
-        for fmt in args.formats.split(","):
-            for path, w in pure:
-                t = type_of(path_str(path))
-                if t is None:
-                    continue
-                H = hessian_of(acc[t])[0]
-                w2 = to_kn(w, t).astype(jnp.float32)
+        for path, w in pure:
+            t = type_of(path_str(path))
+            if t is None:
+                continue
+            H = hessian_of(acc[t])[0]
+            th = []
+            for rep in range(2):  # first call includes compile
+                t0 = time.time(); hv = jax.block_until_ready(hinv_upper(H)); th.append(time.time() - t0)
+            w2 = to_kn(w, t).astype(jnp.float32)
+            for fmt in args.formats.split(","):
                 tt = []
                 for rep in range(2):
-                    t0 = time.time(); out = jax.block_until_ready(gptq(w2, H, fmt)); tt.append(time.time() - t0)
+                    t0 = time.time(); out = jax.block_until_ready(gptq(w2, H, fmt, hinv=hv)); tt.append(time.time() - t0)
                 rtn = to_kn(fake_quant_grid(w.astype(jnp.float32), fmt, CONTRACT_AXIS[t]), t)
-                Xe = lambda q: float(jnp.trace((q - w2).T @ H @ (q - w2)))  # output error, H-weighted
-                rec["gptq"][f"{i}/{t}/{fmt}"] = dict(K=int(w2.shape[0]), N=int(w2.shape[1]), first_s=round(tt[0], 2),
-                                                     s=round(tt[1], 3), err_gptq_over_rtn=round(Xe(out) / max(Xe(rtn), 1e-30), 4))
-                del out, H
+                Xe = lambda q: float(jnp.sum((q - w2) * (H @ (q - w2))))  # output error, H-weighted
+                rec["gptq"][f"{i}/{t}/{fmt}"] = dict(K=int(w2.shape[0]), N=int(w2.shape[1]),
+                                                     hinv_s=round(th[1], 2), hinv_first_s=round(th[0], 2),
+                                                     hinv_device=str(hv[0].devices().pop().platform),
+                                                     first_s=round(tt[0], 2), s=round(tt[1], 3),
+                                                     err_gptq_over_rtn=round(Xe(out) / max(Xe(rtn), 1e-30), 4))
+                del out
+            del H, hv
+        log(dict(partial=True, **rec))
         x = xb
     rec["peak_gb"], rec["limit_gb"] = peak_gb()
     log(rec)
@@ -200,8 +208,14 @@ if args.method == "blockap":
         return [with_linears(st, lambda k, w, pr=pr: ste(pr[k], type_of(k)).astype(jnp.bfloat16))
                 for st, pr in zip(states, params)]
 else:
-    frozen = [with_linears(st, lambda k, w: fake_quant_grid(w.astype(jnp.float32), fmt, CONTRACT_AXIS[type_of(k)]).astype(jnp.bfloat16))
-              for st in states]
+    _fq = {}
+
+    def rtn_bf16(k, w):  # jitted per (type, shape): the eager version took minutes and 22 GB of host RAM
+        t = type_of(k); key = (t, w.shape)
+        if key not in _fq:
+            _fq[key] = jax.jit(lambda w, t=t: fake_quant_grid(w.astype(jnp.float32), fmt, CONTRACT_AXIS[t]).astype(jnp.bfloat16))
+        return _fq[key](w)
+    frozen = [with_linears(st, rtn_bf16) for st in states]
     key = jax.random.key(0); params = []
     for st in frozen:
         d = {}
