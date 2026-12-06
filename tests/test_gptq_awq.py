@@ -53,3 +53,17 @@ def test_awq_not_worse_than_rtn():
     e_awq = float(jnp.mean((X @ wq - X @ W) ** 2))
     e_rtn = float(jnp.mean((X @ fq2(W, name) - X @ W) ** 2))
     assert e_awq <= e_rtn * 1.0001 and 0.0 <= alpha < 1.0
+
+
+@pytest.mark.parametrize("name", ["g:int4/32/bf16", "g:int4a/128/bf16", "g:e2m1/32/e8m0ocp", "g:e2m1/16/e4m3"])
+def test_rtn_kn_equals_fq2_and_codes_roundtrip(name):
+    from q.gptq_awq import from_half_codes, half_codes, rtn_kn
+    from q.grid import parse
+    W, X = data()
+    out, S = rtn_kn(W, name)
+    np.testing.assert_allclose(np.asarray(out), np.asarray(fq2(W, name)), rtol=1e-6, atol=0)  # 1 ulp: E4M3 scales carry an fp32 factor
+    b = parse(name)[1]
+    c = half_codes(out, S, b)
+    np.testing.assert_array_equal(np.asarray(from_half_codes(c, S, b)), np.asarray(out))
+    g, Sg = gptq(W, hessian(X), name, scales=True)
+    np.testing.assert_array_equal(np.asarray(from_half_codes(half_codes(g, Sg, b), Sg, b)), np.asarray(g))

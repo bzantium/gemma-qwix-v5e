@@ -112,7 +112,10 @@ def stream_chunk(c, gs, spec, clip):
     xs = [c["embed"](c["emb_dev"], g["tokens"]) for g in gs]
     for i, (gdef, st) in enumerate(c["layer_defs"]):
         st_dev = jax.device_put(st, c["tpu"])
-        if spec:
+        if c.get("store") is not None:   # a ptq: line, weights from the store (q/ptq.py)
+            from q import ptq
+            st_dev = ptq.apply_layer(st_dev, c["store"][0][i], c["store"][1])
+        elif spec:
             st_dev = quantize_layer(c, st_dev, spec, clip)
         fn = layer_fn(c, i, gdef, st_dev)
         for j, g in enumerate(gs):
@@ -188,7 +191,18 @@ def run_line(line, c):
     if name != "ref" and any(not os.path.exists(os.path.join(out_dir, t, "ref.npz")) for t in todo):
         print("no ref yet for", name, todo, flush=True); return
     try:
-        spec, clip = parse(name)
+        build_s = None
+        if name.startswith("ptq:"):   # ptq:<rtn|gptq|awq>:<grid format>, built on the C4 calibration windows
+            from q import ptq
+            importlib.reload(ptq)
+            _, method, fmt = name.split(":", 2)
+            G.parse(fmt); assert c.get("calib") is not None, "serve needs --calib for ptq lines"
+            tb = time.time()
+            c["store"] = ptq.build(c, method, fmt, log=lambda m: print(m, flush=True))
+            build_s = time.time() - tb
+            spec, clip = {t: fmt for t in ALL}, True   # for eff_bits; stream_chunk uses the store
+        else:
+            spec, clip = parse(name)
         t1 = time.time()
         gs = [g for g in c["groups"] if g["task"] in todo]
         xs_win = {}; I = c["inputs"].get("mmlu")
@@ -204,6 +218,8 @@ def run_line(line, c):
             del xs
         t_stream = time.time() - t1
         rc = dict(config=name, spec=spec, clip=clip, stream_s=t_stream, eff_bits=eff_bits_of(c, spec), **c["meta"])
+        if build_s is not None:
+            rc.update(build_s=build_s, calib_shape=list(c["calib"].shape))
         for t in todo:
             r = finish_mmlu(c, name, ll, rc) if t == "mmlu" else finish_windows(c, t, name, xs_win[t], rc)
             r["total_s"] = time.time() - t1
@@ -215,3 +231,5 @@ def run_line(line, c):
         traceback.print_exc()
         json.dump(dict(config=name, error=f"{type(e).__name__}: {e}"[:2000]),
                   open(os.path.join(out_dir, "failed_" + safe(name) + ".json"), "w"))
+    finally:
+        c["store"] = None   # free the host copy of a ptq model before the next line

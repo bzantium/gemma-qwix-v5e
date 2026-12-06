@@ -22,7 +22,7 @@ TYPES = ("q_einsum", "kv_einsum", "k_einsum", "attn_vec_einsum", "gate_proj", "u
 
 
 @contextlib.contextmanager
-def _record(layer, valid, out):
+def _record(layer, valid, out, sample_every=0):
     """While active, every Einsum / nnx.Linear call inside `layer` adds its input statistics to out."""
     names = {}
     for path, m in layer.iter_modules():
@@ -38,6 +38,8 @@ def _record(layer, valid, out):
         B, T = valid.shape
         xf = x.astype(jnp.float32).reshape(B * T, -1) * valid.reshape(-1, 1).astype(jnp.float32)
         out[t] = (xf.T @ xf, jnp.sum(jnp.abs(xf), 0), jnp.sum(valid).astype(jnp.float32))
+        if sample_every:
+            out[t + "/sample"] = xf[::sample_every]
 
     def ein_call(self, x):
         add(self, x); return ein(self, x)
@@ -52,7 +54,8 @@ def _record(layer, valid, out):
         glayers.Einsum.__call__, nnx.Linear.__call__ = ein, lin
 
 
-def capture_fn(model):
+def capture_fn(model, sample_every=0):
+    """sample_every > 0 also returns stats[t + '/sample']: every k-th token's input rows (for AWQ)."""
     _check(model)
     defs = [nnx.split(l)[0] for l in model.layers]
     fns = {}
@@ -65,7 +68,7 @@ def capture_fn(model):
             def f(st, x, positions, mask, valid):
                 layer = nnx.merge(gdef, st)
                 stats = {}
-                with _record(layer, valid, stats):
+                with _record(layer, valid, stats, sample_every):
                     _, y, _ = layer(x, positions, None, mask)
                 return y, stats
             fns[key] = jax.jit(f)
@@ -74,9 +77,11 @@ def capture_fn(model):
 
 
 def add_stats(acc, new):
+    """Sum the (xtx, |x|, n) statistics; concatenate the '/sample' rows."""
     if acc is None:
         return dict(new)
-    return {t: tuple(a + b for a, b in zip(acc[t], new[t])) for t in acc}
+    return {t: (jnp.concatenate([acc[t], new[t]]) if t.endswith("/sample") else
+                tuple(a + b for a, b in zip(acc[t], new[t]))) for t in acc}
 
 
 def hessian_of(stat):

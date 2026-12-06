@@ -33,6 +33,7 @@ p.add_argument("--repo", default="google/gemma-4-12B-it")
 p.add_argument("--mmlu", default="data/mmlu_pro_2500.json")
 p.add_argument("--mmlu_n", type=int, default=0, help="first n items only (smoke)")
 p.add_argument("--group_tokens", type=int, default=32768)
+p.add_argument("--calib", default="", help="C4 windows.npy for ptq: lines (q/c4_windows.py)")
 args = p.parse_args()
 TASKS = args.tasks.split(",")
 PARAMS = {}  # linear type -> parameter count over all layers (filled after load)
@@ -116,7 +117,8 @@ import importlib
 from q import serve_core as core
 ctx = dict(args=args, TASKS=TASKS, inputs=inputs, tok=tok, tpu=tpu, model=model, layer_defs=layer_defs,
            emb_def=emb_def, norm_def=norm_def, emb_dev=emb_dev, norm_dev=norm_dev, cap=cap, meta=meta,
-           PARAMS=PARAMS, su=su, letters=(letters if "mmlu" in TASKS else None))
+           PARAMS=PARAMS, su=su, letters=(letters if "mmlu" in TASKS else None),
+           calib=(np.load(args.calib).astype(np.int32) if args.calib else None), store=None)
 core_mtime = os.path.getmtime(core.__file__)
 core.setup(ctx)
 for t in TASKS:
