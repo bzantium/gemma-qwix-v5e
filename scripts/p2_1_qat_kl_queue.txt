@@ -1,0 +1,6 @@
+# QAT checkpoint KL against the base model's reference (kl/ref.npz copied from p2_1, so "ref" here
+# is the base bf16). rule:{} = the QAT weights as stored (bf16), no quantization.
+rule:{} | kl
+g:int4a/128/bf16 | kl
+g:int4/32/bf16 | kl
+STOP

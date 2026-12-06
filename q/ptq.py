@@ -132,10 +132,11 @@ def _decode(code, S, cs, t, shape, b, ex=None):
 
 def parse_method(method):
     """'rtn', 'gptq', 'awq', optionally '+had[@t1,t2]' (block Hadamard on the input axis) and
-    '+orow<f>[@t1,t2]' (top f of input channels by calibration mean |x| kept as bf16 rows);
+    '+orow<f>[@t1,t2]' (top f of input channels by calibration mean |x| kept as bf16 rows),
+    '+bap' (Block-AP on top, q/blockap.py; int4 asym, no other option);
     the @ list limits the option to those tensor types."""
     parts = method.split("+")
-    opt = dict(base=parts[0], had=None, orow=None)
+    opt = dict(base=parts[0], had=None, orow=None, bap=False)
     for p in parts[1:]:
         name, _, types = p.partition("@")
         types = frozenset(types.split(",")) if types else None
@@ -143,9 +144,12 @@ def parse_method(method):
             opt["had"] = types or "all"
         elif name.startswith("orow"):
             opt["orow"] = (float(name[4:]), types or "all")
+        elif name == "bap":
+            opt["bap"] = True
         else:
             raise ValueError(p)
     assert opt["base"] in ("rtn", "gptq", "awq") and not (opt["base"] == "awq" and (opt["had"] or opt["orow"])), method
+    assert not opt["bap"] or (opt["base"] in ("rtn", "gptq") and not opt["had"] and not opt["orow"]), method
     return opt
 
 
@@ -192,6 +196,11 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
     am = jax.device_put(su.make_causal_attn_mask(valid), dev)
     vd = jax.device_put(valid, dev)
     xs = [c["embed"](c["emb_dev"], jax.device_put(jnp.asarray(cal[k:k + chunk]), dev)) for k in range(0, n, chunk)]
+    if opt["bap"]:
+        assert parse(fmt)[0] == "int4a", fmt
+        from q import blockap
+        xs_fp = list(xs)   # bf16 stream for the Block-AP teacher
+        c["bap_stats"] = []
     store, t0 = [], time.time()
     if store_dir and store_dir != "pack4":
         os.makedirs(store_dir, exist_ok=True)
@@ -199,6 +208,9 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
     for i, (gdef, st) in enumerate(c["layer_defs"]):
         t1 = time.time()
         st_dev = jax.device_put(st, dev)
+        if opt["bap"]:
+            fn_fp = layer_fn(c, i, gdef, st_dev)
+            ys_fp = [fn_fp(st_dev, x, pos, am) for x in xs_fp]
         acc = None
         for x in xs:
             _, s = run(i, st_dev, x, pos, am, vd)
@@ -244,6 +256,10 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
                         new[k] = (out, S, s_ch)
             else:
                 raise ValueError(method)
+        if opt["bap"]:
+            del acc; acc = None
+            new, bst = blockap.train_layer(c, i, gdef, st_dev, new, xs, ys_fp, b, log=log)
+            c["bap_stats"].append(bst)
         lay = {}
         for k, (out, S, cs) in new.items():
             code = np.asarray(half_codes(out, S, b))
@@ -265,6 +281,8 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
         fn = layer_fn(c, i, gdef, st_q)
         xs = [fn(st_q, x, pos, am) for x in xs]
         jax.block_until_ready(xs)
+        if opt["bap"]:
+            xs_fp = ys_fp; del ys_fp
         del st_dev, st_q, acc, new
         if i % 8 == 0 or i == len(c["layer_defs"]) - 1:
             log(f"ptq {method} {fmt} layer {i} {time.time() - t1:.1f}s total {time.time() - t0:.0f}s")

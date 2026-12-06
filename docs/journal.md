@@ -587,3 +587,35 @@ parameters restored to bf16.
   AWQ reruns first, then MXFP4 Hadamard, GPTQ + Hadamard, the stacked targeted fix + GPTQ at f = 1%,
   and MMLU-Pro on the f = 1% targeted rows. Existing result files are skipped, the ref comes from
   disk. Cost of the loss: host reload (about 12 min) and one MXFP4 build.
+
+## Round 20: P2-5 (H8) design and stop rule, written before the run (2026-12-06, about 08:20 UTC)
+
+- **Start row:** the best int4 g128 asym PTQ row at equal bits (4.156), picked on windows 0-15:
+  GPTQ (pick-window KL 0.0730; AWQ 0.0843; RTN 0.1516), from the full-precision rerun. The
+  bf16-row arms add bits (4.215 to 4.394) and are not candidates for an equal-bytes start.
+- **Method:** Block-AP (`q/blockap.py`, option `+bap` of the `q/ptq.py` build, line
+  `ptq:gptq+bap:g:int4a/128/bf16`). Per layer, after GPTQ: the layer's linears W (start: GPTQ
+  weights) and block scales S (start: GPTQ scales) train through a straight-through int4 asym
+  quantizer; each (block, column) keeps the fixed 16-level window that holds its GPTQ codes and 0,
+  so the result is a plain int4 g128 asym model at 4.156 bits in the same store. Student input: the
+  stream through the already-trained layers; target: the bf16 layer on the bf16 stream
+  (OmniQuant/EfficientQAT style). Loss: output MSE over all tokens. Adam, lr 2e-5 (W) and 1e-4 (S),
+  batch one 2,048-token window. Data: the C4 calibration windows (128 x 2048, disjoint from both
+  eval sets, overlap check of Round 17).
+- **Stop rule (per layer, the deviation from the plan's model-level rule):** the plan said "halt
+  when KL on windows 0-15 is flat for N steps"; a model-level KL check costs a full streamed pass
+  (about 2 min) and the training is block by block, so the rule moves to the block: the last
+  eighth of the calibration windows (16 of 128) is held out; held-out loss before training and
+  every half epoch (56 steps); stop after 2 checks in a row without a 0.5% relative improvement,
+  at most 4 epochs (448 steps); keep the best check (the GPTQ start if none beats it). The
+  windows 0-15 then decide at model level: the trained row replaces GPTQ as the H8 row only if its
+  pick-window KL is lower; scored on 16-63.
+- **H8 target:** the gap between this start row and Google's QAT checkpoint re-quantized to int4
+  g128 asym (KL row queued after P2-4, against the base reference). If the QAT row is not better
+  than GPTQ on the score windows, H8 is restated against the bf16 gap (brief). MMLU-Pro must not
+  drop (paired difference, false if the trained row loses more than a quarter of the gap closed).
+- **Prediction:** the held-out block loss drops 10 to 30% on most layers, model KL drops by a
+  quarter to a half (0.087 -> 0.05 to 0.065 on 16-63); MMLU-Pro within noise of GPTQ.
+- **Cost:** GPTQ about 20 s per layer plus training about 20 to 40 s per layer: about 50 min with
+  the host load; about 5 units. One run, no learning-rate sweep (the knob budget is spent on the
+  start-row pick).

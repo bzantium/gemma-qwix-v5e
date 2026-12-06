@@ -261,8 +261,9 @@ def run_line(line, c):
             c["keep"] = set(keep)
             spec, clip = {t: fmt for t in ALL}, True
         elif name.startswith("ptq:"):   # ptq:<rtn|gptq|awq>:<grid format>, built on the C4 calibration windows
-            from q import ptq, gptq_awq, calib
-            importlib.reload(calib); importlib.reload(gptq_awq); importlib.reload(ptq)
+            from q import ptq, gptq_awq, calib, blockap
+            importlib.reload(calib); importlib.reload(gptq_awq); importlib.reload(blockap); importlib.reload(ptq)
+            c.pop("bap_stats", None)
             _, method, fmt = name.split(":", 2)
             G.parse(fmt); assert c.get("calib") is not None, "serve needs --calib for ptq lines"
             tb = time.time()
@@ -294,6 +295,8 @@ def run_line(line, c):
             if ex.get("kept_rows"):   # +orow: bf16 rows on top of the grid format (indices not counted)
                 share = ex["kept_rows"] / ex["numel"]
                 rc.update(kept_rows_share=share, eff_bits=share * 16 + (1 - share) * rc["eff_bits"])
+            if c.get("bap_stats"):   # +bap: per-layer held-out loss before/after Block-AP, steps, seconds
+                rc.update(bap=c["bap_stats"])
         if kept is not None:
             rc.update(kept_share=kept, kept=sorted(c["keep"]),
                       eff_bits=kept * 16 + (1 - kept) * G.eff_bits(spec["q_einsum"]))
