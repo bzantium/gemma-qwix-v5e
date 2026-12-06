@@ -67,6 +67,15 @@ for rep in range(0 if ONLY6 else 3):
             traceback.print_exc(); row(part="P3-4", spec=spec, rep=rep, error=f"{type(e).__name__}: {str(e)[:400]}")
         m = None; free()
 
+# P3-4: the kernel at int8's largest 8k batch (8), so the two formats compare at equal batch and context
+try:
+    m, nb = build("k128")
+    ms, _ = dq.bench_decode(m, 8, 256, 128, 8192)
+    row(part="P3-4", spec="k128", batch=8, ctx=8192, tokens_per_s=8 * 1e3 / ms["ms_per_token"], **ms)
+except Exception as e:
+    traceback.print_exc(); row(part="P3-4", spec="k128", batch=8, ctx=8192, error=f"{type(e).__name__}: {str(e)[:400]}")
+m = None; free()
+
 # ---------- P3-6: kernel vs XLA dequantize path, end to end ----------
 w = np.load(os.path.join(WIN, "windows.npy")).astype(np.int32)
 valid = np.load(os.path.join(WIN, "amask.npy")) > 0 if os.path.exists(os.path.join(WIN, "amask.npy")) else np.ones((w.shape[0], w.shape[1] - 1), bool)
@@ -91,7 +100,7 @@ def run_topk(m, bs=2):
     for k in range(0, w.shape[0], bs):
         v, i, _ = fwd(st, jnp.asarray(w[k:k + bs, :-1]))
         vs.append(np.asarray(v)); ids.append(np.asarray(i))
-    return np.concatenate(vs), np.concatenate(ids), (gd, st, fwd)
+    return np.concatenate(vs), np.concatenate(ids)
 
 
 def kl_against(ref_v, ref_i, m, bs=2):
@@ -121,7 +130,7 @@ def kl_against(ref_v, ref_i, m, bs=2):
 
 try:
     xa, _ = build("g128x")
-    ref_v, ref_i, _ = run_topk(xa); xa = None; free()
+    ref_v, ref_i = run_topk(xa); xa = None; free()
     xb, _ = build("g128x")
     rr = kl_against(ref_v, ref_i, xb); xb = None; free()
     row(part="P3-6", pair="xla vs xla (rebuild)", **rr)
@@ -132,15 +141,6 @@ try:
 except Exception as e:
     traceback.print_exc(); row(part="P3-6", error=f"{type(e).__name__}: {str(e)[:400]}")
 free()
-
-# P3-4: the kernel at int8's largest 8k batch (8), so the two formats compare at equal batch and context
-try:
-    m, nb = build("k128")
-    ms, _ = dq.bench_decode(m, 8, 256, 128, 8192)
-    row(part="P3-4", spec="k128", batch=8, ctx=8192, tokens_per_s=8 * 1e3 / ms["ms_per_token"], **ms)
-except Exception as e:
-    traceback.print_exc(); row(part="P3-4", spec="k128", batch=8, ctx=8192, error=f"{type(e).__name__}: {str(e)[:400]}")
-m = None; free()
 
 for spec in EXTRA:   # P3-1 rows that failed in the first process
     try:
