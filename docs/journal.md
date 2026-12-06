@@ -700,3 +700,10 @@ parameters restored to bf16.
 - **Part 3 direction (owner, for the later redesign):** broaden from rotation's decode cost to
   "int4 on v5e: real decode speed and memory, and how much the Part 2 best recipe gives back",
   with the rotation cost as one section. Recorded here; brief and plan change at the Part 3 refresh.
+- **Series plan, owner decisions (relayed 2026-12-06, about 09:50 UTC; plan.md changes at the Part 3
+  refresh):** vLLM is out of Parts 3 and 4 entirely (no serving paragraph). Part 4 keeps its
+  design (agent vs greedy vs ILP vs random under a KL budget) with a gate at the end of Part 3: a
+  clear per-precision decode-latency spread on v5e keeps measured latency as the objective; a
+  small spread switches the objective to memory (fit the 12B in v5e-1's 16 GB HBM, maximize
+  context length or batch under the KL budget), same comparison structure. No action until Part 2
+  is done.
