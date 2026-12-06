@@ -675,3 +675,28 @@ parameters restored to bf16.
   bits. H7 holds under RTN and fails once GPTQ is stacked; raised with the coordinator as an owner
   question (options: keep the question and change the answer, recommended; narrow H7 to RTN;
   change the promise). The draft follows the recommended option until the owner decides.
+
+## Round 23: MXFP4 decision rule for the Part 2 story, written before the run (2026-12-06, about 09:45 UTC)
+
+- **Owner decision (relayed by the coordinator):** the story is picked by the MXFP4 rows. Queue
+  `ptq:gptq+had:g:e2m1/32/e8m0ocp | kl,mmlu` (approved, about 20 min, 2 units); I add
+  `ptq:gptq+orow0.01:g:e2m1/32/e8m0ocp | kl` (the stacked targeted row at the same f as int4,
+  about 25 min, 2 units, within the cap) so the MXFP4 comparison mirrors the int4 one.
+- **Rule, fixed now:** the MXFP4 targeted candidates are RTN + bf16 rows at f = 0.5%, 1%, 2% and
+  GPTQ + bf16 rows at f = 1%. The best one is the lowest KL on windows 0-15. Score-window
+  (16-63) difference d = KL(GPTQ + Hadamard) - KL(best targeted), paired window bootstrap
+  (2,000 resamples, the shared resample of `scripts/analyze_p2_4.py`), 95% interval.
+  - interval entirely below 0 (rotation + GPTQ better): story **A**, "the diagnosis explains why
+    rotation works": rotation + GPTQ is the best equal-bits recipe in both formats.
+  - otherwise (targeted better, or not resolved): story **D**, "same cause, opposite cure by
+    format": int4 g128's best is rotation + GPTQ, MXFP4's best is the targeted fix, and the
+    diagnosis picks the cure. The mechanism is stated only as far as the data shows (H6 for
+    MXFP4: activation outliers plus E8M0 scale rounding; 32-element blocks with power-of-two
+    scales; the RTN Hadamard rows already lose to MXFP4 RTN), with a check added if needed.
+  - Bits are reported next to every row (rotation 4.25, targeted 4.31 to 4.49 bits); the rule
+    does not trade bits, as for int4.
+- Prediction: D. The MXFP4 Hadamard rows under RTN are worse than RTN (0.2605, 0.2170 vs
+  0.1589), which says rotation hurts the E8M0 grid itself, and GPTQ may not undo that.
+- **Part 3 direction (owner, for the later redesign):** broaden from rotation's decode cost to
+  "int4 on v5e: real decode speed and memory, and how much the Part 2 best recipe gives back",
+  with the rotation cost as one section. Recorded here; brief and plan change at the Part 3 refresh.

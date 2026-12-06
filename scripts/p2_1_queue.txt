@@ -13,6 +13,9 @@ ptq:gptq+had:g:int4a/128/bf16 | kl
 ptq:gptq+orow0.01:g:int4a/128/bf16 | kl,mmlu
 ptq:rtn+orow0.01:g:int4a/128/bf16 | mmlu
 ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp | mmlu
+# MXFP4 story rule (journal Round 23)
+ptq:gptq+had:g:e2m1/32/e8m0ocp | kl,mmlu
+ptq:gptq+orow0.01:g:e2m1/32/e8m0ocp | kl
 # P2-5 (H8): Block-AP on the GPTQ int4 g128 row (journal Round 20)
 ptq:gptq+bap:g:int4a/128/bf16 | kl,mmlu
 # H8 start row by the 0-15 rule is GPTQ + Hadamard (journal Round 22)
