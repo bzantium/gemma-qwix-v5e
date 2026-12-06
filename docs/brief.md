@@ -162,6 +162,13 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
 
 ## Series arc (2026-12-06, independent arc review; owner-approved with changes)
 
+- **Working rule (owner, 2026-12-06):** feasibility first, cheaply: `docs/feasibility.md` keeps,
+  per part, the riskiest assumptions, what was checked with zero-unit probes (docs, source, tiny
+  local runs under `scripts/capped.sh`, existing data) and a go / risk / blocker verdict. Execution
+  stays strictly sequential: finish Part 2; revise Part 3's design from Part 2's results at its
+  Gate A; revise Part 4 from Parts 2 and 3 at its Gate A. The feasibility doc feeds those gates and
+  commits to nothing.
+
 This section wins over older text above where they differ.
 
 - **Through-line:** on a chip without FP4, the scale decides both quality and cost. Working series
