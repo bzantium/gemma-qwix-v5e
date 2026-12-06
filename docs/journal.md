@@ -542,3 +542,9 @@ parameters restored to bf16.
   expect the int4 targeted row to close it (gap 0.059) and the MXFP4 targeted row not to (gap
   0.080).
 - Cost: about 12 lines of 3 to 4 min and one GPTQ line of about 15 min; about 1 h, 5 units.
+- 04:43 six H7 lines (int4 orow 2%, all five MXFP4 ptq arms) failed at layer 0 with a TPU program
+  OOM (14.3 GB reserved for the 4-bit decode): the unpack interleaved nibbles through a trailing
+  axis of 2, which the TPU pads to 128 lanes. Fixed (halves packing, select instead of a gather)
+  and requeued. 04:59 `ptq:gptq+had` int4 came out NaN (KL and NLL); the same arm with and
+  without the 4-bit store is finite on the tiny model, so the cause is specific to the 12B run;
+  under investigation, the row is not used.
