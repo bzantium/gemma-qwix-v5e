@@ -408,3 +408,5 @@ Dial and tile positions were measured by hand on each plate.
   the RAM store exactly. Run 2 started 02:33 with the same queue, the RTN gate rows first; run-1
   outputs moved to `p2_1/run1/` (only the reloaded ref KL there is on the right windows).
   Cost of the loss: about 25 min of runtime (host load plus 11 min of GPTQ).
+- **RTN gate passed (run 2, 02:50):** int4 g128 asym KL 0.17352, NLL 1.65693, MMLU-Pro 51.92,
+  identical to Part 1 to the last printed digit. GPTQ/AWQ rows from this run can be recorded.
