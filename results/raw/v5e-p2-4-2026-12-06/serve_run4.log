@@ -1,0 +1,73 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1689.60it/s]
+mmlu 2500 items in 22 groups, padded tokens 694528
+WARNING:absl:Skipped loading 11 keys because they could not be mapped to model weights. This may be expected, for example when loading only text weights from a multimodal checkpoint. Missing keys: [model.embed_audio.embedding_projection.weight, model.embed_vision.embedding_projection.weight, model.vision_embedder.patch_dense.bias, model.vision_embedder.patch_dense.weight, model.vision_embedder.patch_ln1.bias, model.vision_embedder.patch_ln1.weight, model.vision_embedder.patch_ln2.bias, model.vision_embedder.patch_ln2.weight, model.vision_embedder.pos_embedding, model.vision_embedder.pos_norm.bias, model.vision_embedder.pos_norm.weight]
+loaded on host in 693 s
+linear params by type {'attn_vec_einsum': 880803840, 'kv_einsum': 629145600, 'q_einsum': 880803840, 'down_proj': 2831155200, 'gate_proj': 2831155200, 'up_proj': 2831155200, 'k_einsum': 15728640}
+mem after setup: {'RssAnon': 25560, 'RssFile': 11390} MB; live cpu arrays 0 0.00 GB
+skip ref
+skip ptq:gptq:g:int4a/128/bf16
+skip ptq:gptq:g:e2m1/32/e8m0ocp
+skip ptq:awq:g:int4a/128/bf16
+skip ptq:awq:g:e2m1/32/e8m0ocp
+skip ptq:rtn+had:g:e2m1/32/e8m0ocp
+skip ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:e2m1/32/e8m0ocp
+ptq gptq+had g:int4a/128/bf16 layer 0 36.1s total 36s
+ptq gptq+had g:int4a/128/bf16 layer 8 20.2s total 209s
+ptq gptq+had g:int4a/128/bf16 layer 16 20.3s total 378s
+ptq gptq+had g:int4a/128/bf16 layer 24 20.2s total 552s
+ptq gptq+had g:int4a/128/bf16 layer 32 20.4s total 721s
+ptq gptq+had g:int4a/128/bf16 layer 40 21.1s total 892s
+ptq gptq+had g:int4a/128/bf16 layer 47 24.4s total 1044s
+kl ptq:gptq+had:g:int4a/128/bf16 {'kl_mean': 0.04382, 'nll_mean': 1.53468, 'stream_s': 5.53391, 'eff_bits': 4.15625, 'total_s': 7.97073}
+mem after ptq:gptq+had:g:int4a/128/bf16: {'RssAnon': 25699, 'RssFile': 6903} MB; live cpu arrays 0 0.00 GB
+ptq gptq+orow0.01 g:int4a/128/bf16 layer 0 46.0s total 46s
+ptq gptq+orow0.01 g:int4a/128/bf16 layer 8 20.7s total 222s
+ptq gptq+orow0.01 g:int4a/128/bf16 layer 16 24.2s total 399s
+ptq gptq+orow0.01 g:int4a/128/bf16 layer 24 21.1s total 579s
+ptq gptq+orow0.01 g:int4a/128/bf16 layer 32 19.9s total 746s
+ptq gptq+orow0.01 g:int4a/128/bf16 layer 40 20.2s total 914s
+ptq gptq+orow0.01 g:int4a/128/bf16 layer 47 24.1s total 1064s
+kl ptq:gptq+orow0.01:g:int4a/128/bf16 {'kl_mean': 0.05319, 'nll_mean': 1.52115, 'stream_s': 114.04218, 'eff_bits': 4.27396, 'total_s': 115.26602}
+mmlu ptq:gptq+orow0.01:g:int4a/128/bf16 {'acc': 0.5552, 'stream_s': 114.04218, 'eff_bits': 4.27396, 'letter_kl_mean': 0.36363, 'agree_with_ref': 0.7944, 'total_s': 115.31756}
+mem after ptq:gptq+orow0.01:g:int4a/128/bf16: {'RssAnon': 25753, 'RssFile': 6067} MB; live cpu arrays 0 0.00 GB
+ptq rtn+orow0.01 g:int4a/128/bf16 layer 0 14.9s total 15s
+ptq rtn+orow0.01 g:int4a/128/bf16 layer 8 2.8s total 46s
+ptq rtn+orow0.01 g:int4a/128/bf16 layer 16 2.8s total 68s
+ptq rtn+orow0.01 g:int4a/128/bf16 layer 24 2.7s total 90s
+ptq rtn+orow0.01 g:int4a/128/bf16 layer 32 2.7s total 113s
+ptq rtn+orow0.01 g:int4a/128/bf16 layer 40 2.8s total 135s
+ptq rtn+orow0.01 g:int4a/128/bf16 layer 47 3.1s total 155s
+mmlu ptq:rtn+orow0.01:g:int4a/128/bf16 {'acc': 0.5592, 'stream_s': 107.83943, 'eff_bits': 4.27396, 'letter_kl_mean': 0.36496, 'agree_with_ref': 0.814, 'total_s': 107.8438}
+mem after ptq:rtn+orow0.01:g:int4a/128/bf16: {'RssAnon': 25761, 'RssFile': 6067} MB; live cpu arrays 0 0.00 GB
+ptq rtn+orow0.01 g:e2m1/32/e8m0ocp layer 0 25.5s total 26s
+ptq rtn+orow0.01 g:e2m1/32/e8m0ocp layer 8 12.3s total 133s
+ptq rtn+orow0.01 g:e2m1/32/e8m0ocp layer 16 12.8s total 233s
+ptq rtn+orow0.01 g:e2m1/32/e8m0ocp layer 24 12.3s total 335s
+ptq rtn+orow0.01 g:e2m1/32/e8m0ocp layer 32 12.2s total 435s
+ptq rtn+orow0.01 g:e2m1/32/e8m0ocp layer 40 12.0s total 535s
+ptq rtn+orow0.01 g:e2m1/32/e8m0ocp layer 47 13.5s total 624s
+mmlu ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp {'acc': 0.5392, 'stream_s': 108.5474, 'eff_bits': 4.36678, 'letter_kl_mean': 0.47577, 'agree_with_ref': 0.7744, 'total_s': 108.55168}
+mem after ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp: {'RssAnon': 25767, 'RssFile': 5987} MB; live cpu arrays 0 0.00 GB
+Traceback (most recent call last):
+  File "/content/q/code2/q/serve_core.py", line 270, in run_line
+    c["store"] = ptq.build(c, method, fmt, log=lambda m: print(m, flush=True),
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/code2/q/ptq.py", line 176, in build
+    return _build(c, method, fmt, chunk, log, store_dir, fallback_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/code2/q/ptq.py", line 261, in _build
+    new, bst = blockap.train_layer(c, i, gdef, st_dev, new, xs, ys_fp, b, log=log,
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/code2/q/blockap.py", line 137, in train_layer
+    params, ost, _ = step(params, ost, fixed, st_dev, get(xs_q, j, r), get(ys_fp, j, r), pos, am)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+jax.errors.JaxRuntimeError: RESOURCE_EXHAUSTED: E0101: RuntimeProgramAllocationFailure:
+Error loading program 'jit_step': Attempting to reserve 2.80G at the bottom of memory. That was not possible. There are 1.99G free, 0B reserved, and 1.99G reservable.
+See https://openxla.org/xla/errors/error_0101 for more details. [type.googleapis.com/pjrt.OOM='']
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+mem after ptq:gptq+bap:g:int4a/128/bf16: {'RssAnon': 25785, 'RssFile': 5989} MB; live cpu arrays 0 0.00 GB
+done

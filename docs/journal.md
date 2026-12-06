@@ -734,3 +734,25 @@ parameters restored to bf16.
   2% for most groups, up to 7.7% (8/down_proj), where both curves are flat near the minimum. Our
   loss is the per-linear output error; llm-awq scores the module output, a stated difference.
 - Verdict: the qwix-based GPTQ is a faithful GPTQ; AWQ's search matches up to rounding noise.
+
+## Round 25: MXFP4 story rule verdict, story A (2026-12-06, about 11:05 UTC)
+
+- **GPTQ + Hadamard, MXFP4 (4.25 bits):** all-window KL 0.0717, pick 0.0645, score 0.0741, NLL
+  1.5154, MMLU-Pro 54.76 (against GPTQ +0.2 [-1.3, 1.6], not resolved; against RTN +1.9 [0.3, 3.5]).
+- **GPTQ + targeted 1%, MXFP4 (4.367 bits):** all-window 0.0805, pick 0.0735, score 0.0828.
+- **Rule (Round 23) applied:** the best targeted MXFP4 row on windows 0-15 is GPTQ + targeted 1%
+  (pick 0.0735; RTN + targeted 0.5/1/2%: 0.0900/0.0875/0.0833). d = KL(GPTQ + Hadamard) -
+  KL(best targeted) on windows 16-63 = -0.0087, paired 95% interval [-0.0122, -0.0053], entirely
+  below 0: **story A**, "the diagnosis explains why rotation works". My prediction (D) was wrong.
+  Table: `results/p2/p2_4_story.tsv` (block added to `scripts/analyze_p2_4.py`).
+- Read: under RTN the rotation hurts MXFP4 (0.270 vs 0.165), so the E8M0 grid alone does not take
+  rotated weights well; with GPTQ the rotation is the best MXFP4 row and passes the NVFP4-like
+  reference (0.074 vs 0.0854). In both formats the order is the same: RTN alone, the targeted fix
+  wins (H7 under RTN holds); stacked with GPTQ, rotation wins at fewer bits. The mechanism the post
+  may state: H6 says the loss is in a few activation-outlier input channels; GPTQ compensates
+  rounding error through the Hessian, which is dominated by those channels; rotating spreads them
+  over the block, so the compensation has room to work. That is an inference from H6 plus the
+  stacked rows, not a measured mechanism; the post says so.
+- Raw copied: `results/raw/v5e-p2-4-2026-12-06/` (kl, mmlu, run-3/4 logs, queue) and the QAT KL
+  rows into `results/raw/v5e-p2-1-qat-2026-12-06/kl/`. `docs/results.md` gets its Part 2 section.
+- Next: review round P5 (stage experiments) now, without waiting for the Block-AP lines.

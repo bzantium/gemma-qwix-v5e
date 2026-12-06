@@ -1,11 +1,9 @@
 a	b	what	a_only	b_only	diff_pt	lo	hi
-g:int4a/128/bf16	ptq:gptq:g:int4a/128/bf16	int4 g128 asym: RTN -> GPTQ	165	243	3.12	1.54	4.70
-g:int4a/128/bf16	ptq:awq:g:int4a/128/bf16	int4 g128 asym: RTN -> AWQ	167	259	3.68	2.07	5.29
-ptq:gptq:g:int4a/128/bf16	ptq:awq:g:int4a/128/bf16	int4 g128 asym: GPTQ -> AWQ	180	194	0.56	-0.96	2.08
-g:e2m1/32/e8m0ocp	ptq:gptq:g:e2m1/32/e8m0ocp	MXFP4: RTN -> GPTQ	146	197	2.04	0.59	3.49
-g:e2m1/32/e8m0ocp	ptq:awq:g:e2m1/32/e8m0ocp	MXFP4: RTN -> AWQ	201	281	3.20	1.48	4.92
-ptq:gptq:g:e2m1/32/e8m0ocp	ptq:awq:g:e2m1/32/e8m0ocp	MXFP4: GPTQ -> AWQ	184	213	1.16	-0.40	2.72
-ptq:gptq:g:int4a/128/bf16	ref	int4 g128 asym GPTQ -> bf16	115	186	2.84	1.48	4.20
-ptq:gptq:g:e2m1/32/e8m0ocp	ref	MXFP4 GPTQ -> bf16	113	188	3.00	1.64	4.36
-ptq:gptq:g:int4a/128/bf16	ptq:gptq:g:e2m1/32/e8m0ocp	GPTQ: int4 g128 -> MXFP4	205	201	-0.16	-1.74	1.42
-ptq:awq:g:int4a/128/bf16	ptq:awq:g:e2m1/32/e8m0ocp	AWQ: int4 g128 -> MXFP4	186	197	0.44	-1.09	1.97
+g:int4a/128/bf16	ptq:gptq:g:int4a/128/bf16	int4 g128 asym: RTN -> GPTQ	149	230	3.24	1.72	4.76
+g:int4a/128/bf16	ptq:awq:g:int4a/128/bf16	int4 g128 asym: RTN -> AWQ	153	273	4.80	3.19	6.41
+ptq:gptq:g:int4a/128/bf16	ptq:awq:g:int4a/128/bf16	int4 g128 asym: GPTQ -> AWQ	172	211	1.56	0.03	3.09
+g:e2m1/32/e8m0ocp	ptq:gptq:g:e2m1/32/e8m0ocp	MXFP4: RTN -> GPTQ	145	189	1.76	0.33	3.19
+g:e2m1/32/e8m0ocp	ptq:awq:g:e2m1/32/e8m0ocp	MXFP4: RTN -> AWQ	216	251	1.40	-0.29	3.09
+ptq:gptq:g:e2m1/32/e8m0ocp	ptq:awq:g:e2m1/32/e8m0ocp	MXFP4: GPTQ -> AWQ	197	188	-0.36	-1.90	1.18
+ptq:gptq:g:int4a/128/bf16	ptq:gptq:g:e2m1/32/e8m0ocp	GPTQ: int4 g128 -> MXFP4	201	187	-0.56	-2.10	0.98
+ptq:awq:g:int4a/128/bf16	ptq:awq:g:e2m1/32/e8m0ocp	AWQ: int4 g128 -> MXFP4	229	167	-2.48	-4.04	-0.92

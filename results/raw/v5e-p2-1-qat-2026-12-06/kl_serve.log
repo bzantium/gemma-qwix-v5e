@@ -1,0 +1,15 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1922.98it/s]
+WARNING:absl:Skipped loading 11 keys because they could not be mapped to model weights. This may be expected, for example when loading only text weights from a multimodal checkpoint. Missing keys: [model.embed_audio.embedding_projection.weight, model.embed_vision.embedding_projection.weight, model.vision_embedder.patch_dense.bias, model.vision_embedder.patch_dense.weight, model.vision_embedder.patch_ln1.bias, model.vision_embedder.patch_ln1.weight, model.vision_embedder.patch_ln2.bias, model.vision_embedder.patch_ln2.weight, model.vision_embedder.pos_embedding, model.vision_embedder.pos_norm.bias, model.vision_embedder.pos_norm.weight]
+loaded on host in 697 s
+linear params by type {'attn_vec_einsum': 880803840, 'kv_einsum': 629145600, 'q_einsum': 880803840, 'down_proj': 2831155200, 'gate_proj': 2831155200, 'up_proj': 2831155200, 'k_einsum': 15728640}
+mem after setup: {'RssAnon': 25546, 'RssFile': 11147} MB; live cpu arrays 0 0.00 GB
+kl rule:{} {'kl_mean': 0.02637, 'nll_mean': 1.52034, 'stream_s': 41.94808, 'eff_bits': 16.0, 'total_s': 45.79163}
+mem after rule:{}: {'RssAnon': 25571, 'RssFile': 10896} MB; live cpu arrays 0 0.00 GB
+kl g:int4a/128/bf16 {'kl_mean': 0.07116, 'nll_mean': 1.52064, 'stream_s': 11.79493, 'eff_bits': 4.15625, 'total_s': 12.89266}
+mem after g:int4a/128/bf16: {'RssAnon': 25595, 'RssFile': 10896} MB; live cpu arrays 0 0.00 GB
+kl g:int4/32/bf16 {'kl_mean': 0.03817, 'nll_mean': 1.50844, 'stream_s': 19.43778, 'eff_bits': 4.5, 'total_s': 20.68131}
+mem after g:int4/32/bf16: {'RssAnon': 25642, 'RssFile': 10897} MB; live cpu arrays 0 0.00 GB
+done

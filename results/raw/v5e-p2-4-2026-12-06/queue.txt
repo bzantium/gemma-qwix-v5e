@@ -1,0 +1,26 @@
+# Run 3 (06:30): run-2 server OOM-killed at 06:20 in the MXFP4 + Hadamard rerun build (RSS had crept
+# to 34 GB). Lines whose result files exist are skipped by the server; the ref comes from disk.
+# Full-precision reruns of the P2-1 GPTQ/AWQ rows first, then the rest of P2-4.
+ref
+ptq:gptq:g:int4a/128/bf16 | kl,mmlu
+ptq:gptq:g:e2m1/32/e8m0ocp | kl,mmlu
+ptq:awq:g:int4a/128/bf16 | kl,mmlu
+ptq:awq:g:e2m1/32/e8m0ocp | kl,mmlu
+ptq:rtn+had:g:e2m1/32/e8m0ocp | kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:e2m1/32/e8m0ocp | kl
+ptq:gptq+had:g:int4a/128/bf16 | kl
+# stacked targeted fix + GPTQ at f = 1% (the setting named in the Round 19 prediction), and MMLU-Pro on the targeted rows
+ptq:gptq+orow0.01:g:int4a/128/bf16 | kl,mmlu
+ptq:rtn+orow0.01:g:int4a/128/bf16 | mmlu
+ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp | mmlu
+# MXFP4 story rule (journal Round 23)
+ptq:gptq+had:g:e2m1/32/e8m0ocp | kl,mmlu
+ptq:gptq+orow0.01:g:e2m1/32/e8m0ocp | kl
+# Run 5 (10:00): run 4 ended at STOP without reading lines inserted while it ran (fixed in q/serve.py),
+# and the GPTQ Block-AP line hit a TPU program OOM (teacher streams now on the host). H8 primary row first.
+# H8 start row by the 0-15 rule is GPTQ + Hadamard (journal Round 22)
+ptq:gptq+had:g:int4a/128/bf16 | mmlu
+ptq:gptq+had+bap:g:int4a/128/bf16 | kl,mmlu
+# P2-5 (H8): Block-AP on the GPTQ int4 g128 row (journal Round 20), secondary
+ptq:gptq+bap:g:int4a/128/bf16 | kl,mmlu
+STOP

@@ -9,6 +9,7 @@ import glob, itertools, os, sys
 import numpy as np
 
 outd, runs = sys.argv[1], sys.argv[2:]
+os.makedirs(outd, exist_ok=True)
 pred = {}
 for run in runs:
     for f in glob.glob(os.path.join(run, "mmlu", "*.npz")):

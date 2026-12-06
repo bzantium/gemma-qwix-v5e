@@ -1,0 +1,35 @@
+format	arm	picked	eff_bits	kl_score	gap_closed	targeted_minus_arm	lo	hi	note
+int4 g128 asym	targeted	ptq:rtn+orow0.02:g:int4a/128/bf16	4.394	0.06335	1.987	+0.00000	+0.00000	+0.00000	same row
+int4 g128 asym	hadamard	ptq:rtn+had:g:int4a/128/bf16	4.156	0.17084	0.169	-0.10749	-0.11775	-0.09758	targeted better
+int4 g128 asym	awq	ptq:awq:g:int4a/128/bf16	4.156	0.09813	1.399	-0.03478	-0.04029	-0.02971	targeted better
+int4 g128 asym	gptq	ptq:gptq:g:int4a/128/bf16	4.156	0.08656	1.594	-0.02321	-0.02840	-0.01863	targeted better
+int4 g128 asym	stacked	ptq:gptq+had:g:int4a/128/bf16	4.156	0.04572	2.285	+0.01763	+0.01295	+0.02320	arm better
+int4 g128 asym	keep-k at equal bits	interpolated	4.394	0.15835	0.380	-0.09499			Pareto front of whole-tensor/type restores
+int4 g128 asym	half-gap rule	ptq:rtn+orow0.02:g:int4a/128/bf16			1.987				passes (reference 0.1217)
+MXFP4	targeted	ptq:rtn+orow0.02:g:e2m1/32/e8m0ocp	4.485	0.09942	0.825	+0.00000	+0.00000	+0.00000	same row
+MXFP4	hadamard	ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:e2m1/32/e8m0ocp	4.250	0.22554	-0.751	-0.12613	-0.13842	-0.11500	targeted better
+MXFP4	awq	ptq:awq:g:e2m1/32/e8m0ocp	4.250	0.12584	0.495	-0.02642	-0.03199	-0.02146	targeted better
+MXFP4	gptq	ptq:gptq:g:e2m1/32/e8m0ocp	4.250	0.10125	0.802	-0.00183	-0.00721	+0.00318	not resolved
+MXFP4	stacked	ptq:gptq+had:g:e2m1/32/e8m0ocp	4.250	0.07406	1.142	+0.02536	+0.02101	+0.03003	arm better
+MXFP4	keep-k at equal bits	interpolated	4.485	0.15505	0.130	-0.05563			Pareto front of whole-tensor/type restores
+MXFP4	half-gap rule	ptq:rtn+orow0.02:g:e2m1/32/e8m0ocp			0.825				passes (reference 0.0854)
+
+format	targeted_row	eff_bits	kl_score	vs	diff	lo	hi	note
+int4 g128 asym	ptq:rtn+orow0.005:g:int4a/128/bf16	4.215	0.07745	gptq @ 4.156 bits	-0.00911	-0.01374	-0.00482	targeted better
+int4 g128 asym	ptq:rtn+orow0.005:g:int4a/128/bf16	4.215	0.07745	awq @ 4.156 bits	-0.02068	-0.02643	-0.01576	targeted better
+int4 g128 asym	ptq:rtn+orow0.005:g:int4a/128/bf16	4.215	0.07745	keep-k at equal bits	-0.09780			
+int4 g128 asym	ptq:rtn+orow0.01:g:int4a/128/bf16	4.274	0.06873	gptq @ 4.156 bits	-0.01783	-0.02274	-0.01327	targeted better
+int4 g128 asym	ptq:rtn+orow0.01:g:int4a/128/bf16	4.274	0.06873	awq @ 4.156 bits	-0.02940	-0.03550	-0.02425	targeted better
+int4 g128 asym	ptq:rtn+orow0.01:g:int4a/128/bf16	4.274	0.06873	keep-k at equal bits	-0.10094			
+int4 g128 asym	ptq:rtn+orow0.02:g:int4a/128/bf16	4.394	0.06335	gptq @ 4.156 bits	-0.02321	-0.02840	-0.01863	targeted better
+int4 g128 asym	ptq:rtn+orow0.02:g:int4a/128/bf16	4.394	0.06335	awq @ 4.156 bits	-0.03478	-0.04029	-0.02971	targeted better
+int4 g128 asym	ptq:rtn+orow0.02:g:int4a/128/bf16	4.394	0.06335	keep-k at equal bits	-0.09499			
+MXFP4	ptq:rtn+orow0.005:g:e2m1/32/e8m0ocp	4.308	0.10978	gptq @ 4.250 bits	+0.00853	+0.00231	+0.01469	arm better
+MXFP4	ptq:rtn+orow0.005:g:e2m1/32/e8m0ocp	4.308	0.10978	awq @ 4.250 bits	-0.01605	-0.02160	-0.01114	targeted better
+MXFP4	ptq:rtn+orow0.005:g:e2m1/32/e8m0ocp	4.308	0.10978	keep-k at equal bits	-0.05307			
+MXFP4	ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp	4.367	0.10528	gptq @ 4.250 bits	+0.00403	-0.00163	+0.00977	not resolved
+MXFP4	ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp	4.367	0.10528	awq @ 4.250 bits	-0.02055	-0.02581	-0.01591	targeted better
+MXFP4	ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp	4.367	0.10528	keep-k at equal bits	-0.05499			
+MXFP4	ptq:rtn+orow0.02:g:e2m1/32/e8m0ocp	4.485	0.09942	gptq @ 4.250 bits	-0.00183	-0.00721	+0.00318	not resolved
+MXFP4	ptq:rtn+orow0.02:g:e2m1/32/e8m0ocp	4.485	0.09942	awq @ 4.250 bits	-0.02642	-0.03199	-0.02146	targeted better
+MXFP4	ptq:rtn+orow0.02:g:e2m1/32/e8m0ocp	4.485	0.09942	keep-k at equal bits	-0.05563			

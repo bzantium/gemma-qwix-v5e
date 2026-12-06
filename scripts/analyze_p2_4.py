@@ -13,7 +13,8 @@ GPTQ/AWQ reruns). Rules from the journal (Round 19), fixed before the runs:
 
 Writes p2_4_arms.tsv (every row: family, bits, KL all/pick/score with a window bootstrap 95%
 interval, gap closed), p2_4_verdict.tsv (picked rows, paired window-bootstrap difference of the
-targeted pick against each generic arm, keep-k at equal bits) and p2_4_mmlu_pairs.tsv.
+targeted pick against each generic arm, keep-k at equal bits), p2_4_story.tsv (the Round 23 story
+rule: GPTQ + Hadamard against the best targeted row) and p2_4_mmlu_pairs.tsv.
 """
 import json, os, sys, glob
 import numpy as np
@@ -140,6 +141,24 @@ for f, fname in FMTS.items():
         k = keepk_at(f, t["bits"])
         ver.append(f"{fname}\t{t['cfg']}\t{t['bits']:.3f}\t{t['score']:.5f}\tkeep-k at equal bits\t{t['score'] - k:+.5f}\t\t\t")
 open(os.path.join(outd, "p2_4_verdict.tsv"), "w").write("\n".join(ver) + "\n")
+
+# Story rule (journal Round 23, fixed before the MXFP4 GPTQ + Hadamard run): targeted candidates are
+# RTN + bf16 rows at every f and GPTQ + bf16 rows at f = 1%; the best is the lowest KL on windows 0-15.
+# d = KL(GPTQ + Hadamard) - KL(best targeted) on windows 16-63, paired bootstrap 95% interval.
+# Interval entirely below 0: story A; otherwise story D. Run for both formats; the rule reads MXFP4.
+st = ["format\tbest_targeted\tbits\tkl_pick\tkl_score\tgptq+had_bits\tgptq+had_score\td\tlo\thi\tstory"]
+for f, fname in FMTS.items():
+    cands = by.get((f, "targeted"), []) + [r for r in by.get((f, "stacked"), []) if r["knob"] == "gptq+orow0.01"]
+    had = [r for r in by.get((f, "stacked"), []) if r["knob"] == "gptq+had"]
+    if not cands or not had:
+        continue
+    t, h = min(cands, key=lambda r: r["pick"]), had[0]
+    d = (h["s"] - t["s"])[IDX].mean(1)
+    lo, hi = np.percentile(d, [2.5, 97.5])
+    st.append(f"{fname}\t{t['cfg']}\t{t['bits']:.3f}\t{t['pick']:.5f}\t{t['score']:.5f}\t{h['bits']:.3f}\t{h['score']:.5f}"
+              f"\t{h['score'] - t['score']:+.5f}\t{lo:+.5f}\t{hi:+.5f}\t{'A' if hi < 0 else 'D'}")
+open(os.path.join(outd, "p2_4_story.tsv"), "w").write("\n".join(st) + "\n")
+print("\n".join(st)); print()
 
 mp = ["a\tb\ta_only\tb_only\tdiff_pt\tlo\thi"]
 for f in FMTS:
