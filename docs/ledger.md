@@ -1,5 +1,9 @@
 # Review ledger
 
+Round folders follow docs/phase.md's letters (P plan, E experiments, D draft, F fresh readers, R
+repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder is
+`docs/reviews/E5/` (alias: round P5 = E5).
+
 | id | stage | kind | sev | where | claim | verified | action | status |
 |---|---|---|---|---|---|---|---|---|
 | P1-1 | plan | experiment | high | body | Google's 12B QAT int4 checkpoint is the reader's realistic alternative and only had a repo row | yes (judgment) | full row in E2/E3 as E2q, qwix int4 tile 32 (its q4_0 block size); scope P1-8 declined for this reason | done (plan E2q) |

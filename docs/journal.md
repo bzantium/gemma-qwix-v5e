@@ -761,7 +761,7 @@ parameters restored to bf16.
 
 - Ran right after the story-A verdict, as subagents (no Workflow tool): lenses method, repro, scope;
   skeptics on the high and medium findings. 11 gaps, none refuted: 1 high, 5 medium, 5 low (after
-  the skeptics: idx 0 high -> medium, idx 2 medium -> low). Saved in `docs/reviews/P5/`; ledger
+  the skeptics: idx 0 high -> medium, idx 2 medium -> low). Saved in `docs/reviews/E5/`; ledger
   P5-1..P5-11.
 - **P5-1 (high, experiment, body):** story A's causal sentence is untested. Would the post change?
   Yes: with support it says the rotation works because it spreads the outlier channels GPTQ has to
@@ -787,3 +787,15 @@ parameters restored to bf16.
   h6rot, +had+bap) about 1.5 h, about 61 units projected against the 70 cap.
 - P6: only if P5 leaves an open high or medium body gap after the h6rot line; P5-1 is the only
   open one and closes on its result either way, so no P6 is planned.
+
+## Round 27 (step: draft-review-1, setup): phase gates adopted for Part 2 (2026-12-06, about 11:40 UTC)
+
+- Coordinator relay (owner): adopt the skills repo's phase gates (main b876a86). `docs/phase.md`
+  created with `phase_check.py init ... --cycle "Part 2"`. Ticked with evidence: plan-review
+  (`docs/reviews/P4/`), gate-a (brief.md "Gate A (Part 2) approved: 2026-12-06"), exp-review-1
+  (today's experiments review, folder moved `docs/reviews/P5/` -> `docs/reviews/E5/`, ledger ids
+  P5-* kept, alias noted in the ledger header). exp-review-2 skipped: the only open body gap
+  (P5-1) closes on the h6rot line either way by the Round 26 rule.
+- From here: `phase_check.py check` before each step, the step named in journal headings, draft
+  reviews in `docs/reviews/D<n>/`, fresh readers in `docs/reviews/F<n>/`; post-branch is written
+  into phase.md before the blog branch is created.

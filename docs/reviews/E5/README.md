@@ -1,4 +1,4 @@
-# Experiments review P5 (Part 2, 2026-12-06, after the story-A verdict)
+# Experiments review E5 (round P5 in the ledger; Part 2, 2026-12-06, after the story-A verdict)
 
 The Workflow tool was not available, so the three lens prompts of `workflows/review.js` (method,
 repro, scope) ran as independent subagents with every ledger line as `known`; skeptic subagents
