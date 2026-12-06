@@ -556,3 +556,10 @@ parameters restored to bf16.
   formats; the RTN + Hadamard rows) are rerun; RTN rows and RTN + bf16-row rows use no f32
   matmul that matters (only mean |x|), so they stand. Old raw files stay in
   `results/raw/v5e-p2-1-2026-12-06/`; the reruns go to a new raw dir.
+- **Part 1 audit for the precision default (coordinator ask, 05:15):** every number in the Part 1
+  post comes from elementwise code (grid fake quant, clip search by MSE, E8M0/E4M3/mantissa
+  scale rounding, `q/grid.py`) and from bf16 matmuls (model forward, logits computed in bf16 and
+  cast to f32 as Gemma does, then log-softmax/logsumexp as reductions). No f32 matmul, no Hessian.
+  The one exception is the repo-only row `int4_t64_had` (`q/formats.py` rotates with an f32
+  matmul): all-window KL 0.1658 in Part 1, rerun queued with full precision; not in the post.
+- Held until the corrected GPTQ rows are in: any comparison of the bf16-row arm with GPTQ.
