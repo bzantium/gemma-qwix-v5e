@@ -32,16 +32,28 @@ def path_str(path):
     return s
 
 
+def _pack_halves(idx):
+    """4-bit indices -> uint8, first half of the flat array in the low nibbles, second half in the
+    high ones (not interleaved: a trailing axis of 2 is padded to 128 lanes on the TPU, about 64x
+    the memory, which failed with a 14 GB program reservation on 2026-12-06)."""
+    idx = idx.reshape(-1).astype(np.uint8)
+    if idx.size % 2:
+        idx = np.append(idx, np.uint8(0))
+    h = idx.size // 2
+    return idx[:h] | (idx[h:] << 4)
+
+
+def _unpack_halves(packed, n):
+    return jnp.concatenate([packed & 15, packed >> 4])[:n].astype(jnp.int32)
+
+
 class Packed4:
     """int8 half-codes with at most 16 distinct values, kept as 4-bit indices (two per byte) plus a
     lookup table: half the host memory of int8, and nothing read back from disk."""
     def __init__(self, code):
         lut, idx = np.unique(code, return_inverse=True)
         assert len(lut) <= 16, len(lut)
-        idx = idx.reshape(-1).astype(np.uint8)
-        if idx.size % 2:
-            idx = np.append(idx, np.uint8(0))
-        self.packed = idx[0::2] | (idx[1::2] << 4)
+        self.packed = _pack_halves(idx)
         self.lut = np.zeros(16, np.int8); self.lut[:len(lut)] = lut
         self.shape = code.shape
 
@@ -51,10 +63,7 @@ class Packed4Blk:
     c = 2 (q - z) with a per-block zero point z, so one block spans 0..15 steps of 2 and includes 0):
     4-bit indices plus a per-(block, column) int8 offset and a global step."""
     def __init__(self, code, b, step, off, idx):
-        idx = idx.reshape(-1).astype(np.uint8)
-        if idx.size % 2:
-            idx = np.append(idx, np.uint8(0))
-        self.packed = idx[0::2] | (idx[1::2] << 4)
+        self.packed = _pack_halves(idx)
         self.off, self.step, self.b, self.shape = off, step, b, code.shape
 
 
@@ -80,13 +89,16 @@ def pack4(code, b=None):
 
 
 def _unpack(packed, lut, shape):
-    idx = jnp.stack([packed & 15, packed >> 4], -1).reshape(-1)[: int(np.prod(shape))]
-    return lut[idx.astype(jnp.int32)].reshape(shape)
+    idx = _unpack_halves(packed, int(np.prod(shape))).reshape(shape)
+    out = jnp.zeros(shape, jnp.int8)
+    for j in range(16):   # elementwise select instead of a gather from the 16-entry table
+        out = jnp.where(idx == j, lut[j], out)
+    return out
 
 
 def _unpack_blk(packed, off, shape, step, b):
     K, N = shape
-    idx = jnp.stack([packed & 15, packed >> 4], -1).reshape(-1)[: K * N].astype(jnp.int32).reshape(K, N)
+    idx = _unpack_halves(packed, K * N).reshape(K, N)
     return (idx * step + jnp.repeat(off.astype(jnp.int32), b, axis=0)).astype(jnp.int8)
 
 
