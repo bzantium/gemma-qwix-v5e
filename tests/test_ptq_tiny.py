@@ -77,3 +77,23 @@ def test_gptq_and_awq_stores(fmt):
     print(fmt, e)
     assert e["gptq"] < e["rtn"], e
     assert np.isfinite(e["awq"])
+
+
+def test_parse_method():
+    o = ptq.parse_method("gptq+had@q_einsum,kv_einsum+orow0.01")
+    assert o["base"] == "gptq" and o["had"] == frozenset({"q_einsum", "kv_einsum"}) and o["orow"] == (0.01, "all")
+
+
+@pytest.mark.parametrize("method", ["rtn+orow0.02", "gptq+orow0.02", "rtn+had", "gptq+had", "rtn+had@q_einsum"])
+def test_h7_arms_run(method):
+    c = ctx(); fmt = "g:int4a/128/bf16"
+    ref = forward(c)
+    store = ptq.build(c, method, fmt, chunk=4, log=lambda m: None)
+    kept = c["ptq_extra"]["kept_rows"]
+    e = float(jnp.mean((forward(c, store=store) - ref) ** 2))
+    base = float(jnp.mean((forward(c, store=ptq.build(c, "rtn", fmt, chunk=4, log=lambda m: None)) - ref) ** 2))
+    print(method, e, base)
+    assert np.isfinite(e)
+    if "orow" in method:
+        assert kept > 0
+        assert e < base * 1.05

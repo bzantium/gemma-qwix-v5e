@@ -67,3 +67,25 @@ def test_rtn_kn_equals_fq2_and_codes_roundtrip(name):
     np.testing.assert_array_equal(np.asarray(from_half_codes(c, S, b)), np.asarray(out))
     g, Sg = gptq(W, hessian(X), name, scales=True)
     np.testing.assert_array_equal(np.asarray(from_half_codes(half_codes(g, Sg, b), Sg, b)), np.asarray(g))
+
+
+def test_rot_k_is_own_inverse_and_block_size():
+    from q.gptq_awq import had_block, rot_k
+    assert had_block(3840) == 256 and had_block(15360) == 1024 and had_block(4096) == 1024
+    W = jax.random.normal(jax.random.PRNGKey(0), (768, 5))
+    np.testing.assert_allclose(np.asarray(rot_k(rot_k(W, 256), 256)), np.asarray(W), atol=1e-5)
+
+
+def test_keep_rows_exact_and_out_of_scales():
+    from q.gptq_awq import rtn_kn, rtn_kn_keep
+    W = jax.random.normal(jax.random.PRNGKey(1), (256, 8))
+    W = W.at[3].mul(50.0)   # one big row: kept, so it must not inflate its block's scale
+    keep = jnp.zeros((256,), bool).at[3].set(True)
+    out, S = rtn_kn_keep(W, keep, "g:int4a/128/bf16")
+    np.testing.assert_array_equal(np.asarray(out[3]), np.asarray(W[3]))
+    out0, _ = rtn_kn(W, "g:int4a/128/bf16")
+    err = lambda o: float(jnp.sum((jnp.delete(o, 3, 0) - jnp.delete(W, 3, 0)) ** 2))
+    assert err(out) < err(out0)
+    X = jax.random.normal(jax.random.PRNGKey(2), (512, 256))
+    g, _ = gptq(W, hessian(X), "g:int4a/128/bf16", scales=True, keep=keep)
+    assert np.isfinite(np.asarray(g)).all()

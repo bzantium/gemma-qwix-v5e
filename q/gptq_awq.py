@@ -20,6 +20,7 @@ v or up projection) is exact in real arithmetic, so in this fake-quant harness t
 used directly; the activations stay bf16 (the rounding of x / s is not simulated).
 """
 import functools
+import numpy as np
 
 import jax
 import jax.numpy as jnp
@@ -110,14 +111,17 @@ def hinv_upper(H, percdamp=0.01, device=None):
 
 
 @functools.partial(jax.jit, static_argnames=("name", "blocksize", "clip_search"))
-def gptq_core(W, U, dead, name, blocksize=128, clip_search=True):
+def gptq_core(W, U, dead, name, blocksize=128, clip_search=True, keep=None):
     """GPTQ sweep with a precomputed U = hinv_upper(H). W: (K, N) -> (dequantized (K, N) float32,
-    block scales (K / b, N) float32)."""
+    block scales (K / b, N) float32). keep: (K,) bool, input rows stored exactly in bf16 (P2-4
+    targeted fix): left out of the block scales, never quantized, so they add no error of their own
+    and still absorb the compensation of earlier rows."""
     elem, b, _ = parse(name)
     K, N = W.shape
     assert K % blocksize == 0 and blocksize % b == 0, (K, blocksize, b)
+    keep = jnp.zeros((K,), bool) if keep is None else keep
     W = jnp.where(dead[:, None], 0.0, W.astype(jnp.float32))
-    gmax = tensor_gmax(W, name)
+    gmax = tensor_gmax(jnp.where(keep[:, None], 0.0, W), name)
     out = jnp.zeros_like(W)
     S = jnp.ones((K // b, N), jnp.float32)
 
@@ -125,10 +129,11 @@ def gptq_core(W, U, dead, name, blocksize=128, clip_search=True):
         W, out, S = carry
         Wb = jax.lax.dynamic_slice(W, (i1, 0), (blocksize, N))
         Ub = jax.lax.dynamic_slice(U, (i1, i1), (blocksize, blocksize))
+        kb = jax.lax.dynamic_slice(keep, (i1,), (blocksize,))
         Err = jnp.zeros_like(Wb)
         Qb = jnp.zeros_like(Wb)
         for g0 in range(0, blocksize, b):  # each format block: fix its scale, then GPTQ its rows
-            s, z = block_params(Wb[g0:g0 + b][None], name, clip_search, gmax)
+            s, z = block_params(jnp.where(kb[g0:g0 + b, None], 0.0, Wb[g0:g0 + b])[None], name, clip_search, gmax)
             s, z = s[0], None if z is None else z[0]   # (1, N)
             S = jax.lax.dynamic_update_slice(S, s, ((i1 + g0) // b, 0))
 
@@ -136,7 +141,7 @@ def gptq_core(W, U, dead, name, blocksize=128, clip_search=True):
                 Wb, Qb, Err = st
                 w = Wb[i]
                 d = Ub[i, i]
-                q = dequant(w[None], s, z, elem)[0]
+                q = jnp.where(kb[i], w, dequant(w[None], s, z, elem)[0])
                 e = (w - q) / d
                 Wb = Wb - jnp.where(jnp.arange(blocksize)[:, None] > i, jnp.outer(Ub[i], e), 0.0)
                 return Wb, Qb.at[i].set(q), Err.at[i].set(e)
@@ -155,13 +160,14 @@ def gptq_core(W, U, dead, name, blocksize=128, clip_search=True):
     return out, S
 
 
-def gptq(W, H, name, blocksize=128, percdamp=0.01, clip_search=True, hinv=None, scales=False):
+def gptq(W, H, name, blocksize=128, percdamp=0.01, clip_search=True, hinv=None, scales=False, keep=None):
     """W: (K, N), H: (K, K) -> dequantized (K, N) float32 (and the block scales if scales=True).
     hinv: a precomputed (U, dead) to reuse across formats for the same H."""
     U, dead = hinv if hinv is not None else hinv_upper(H, percdamp)
     dev = W.devices().pop() if hasattr(W, "devices") else jax.devices()[0]
     U, dead = jax.device_put(U, dev), jax.device_put(dead, dev)
-    out, S = gptq_core(W, U, dead, name, blocksize=blocksize, clip_search=clip_search)
+    out, S = gptq_core(W, U, dead, name, blocksize=blocksize, clip_search=clip_search,
+                       keep=None if keep is None else jax.device_put(keep, dev))
     return (out, S) if scales else out
 
 
@@ -175,6 +181,40 @@ def rtn_kn(W, name, clip_search=True):
     wb = W.reshape(K // b, b, N)
     s, z = block_params(wb, name, clip_search, tensor_gmax(W, name))
     return dequant(wb, s, z, elem).reshape(K, N), s[:, 0, :]
+
+
+@functools.partial(jax.jit, static_argnames=("name", "clip_search"))
+def rtn_kn_keep(W, keep, name, clip_search=True):
+    """rtn_kn with the rows in keep (K,) bool stored exactly (left out of the block scales)."""
+    elem, b, _ = parse(name)
+    K, N = W.shape
+    W = W.astype(jnp.float32)
+    W0 = jnp.where(keep[:, None], 0.0, W)
+    wb = W0.reshape(K // b, b, N)
+    s, z = block_params(wb, name, clip_search, tensor_gmax(W0, name))
+    return jnp.where(keep[:, None], W, dequant(wb, s, z, elem).reshape(K, N)), s[:, 0, :]
+
+
+def had_block(K, cap=1024):
+    """Largest power of two dividing K, at most cap: the block size of the Hadamard rotation."""
+    h = 1
+    while K % (h * 2) == 0 and h * 2 <= cap:
+        h *= 2
+    return h
+
+
+def hadamard(h):
+    """Normalized Sylvester Hadamard matrix (h, h): symmetric and orthogonal."""
+    H = np.array([[1.0]], np.float32)
+    while H.shape[0] < h:
+        H = np.block([[H, H], [H, -H]])
+    return jnp.asarray(H / np.sqrt(h), jnp.float32)
+
+
+def rot_k(W, h):
+    """Block-diagonal Hadamard on the input axis of W (K, N): blockdiag(H_h) @ W. Its own inverse."""
+    K, N = W.shape
+    return jnp.einsum("ij,bjn->bin", hadamard(h), W.reshape(K // h, h, N)).reshape(K, N)
 
 
 def half_codes(out, S, b):

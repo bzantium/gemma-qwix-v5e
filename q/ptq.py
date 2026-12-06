@@ -17,7 +17,7 @@ import numpy as np
 import jax, jax.numpy as jnp
 
 from q.calib import add_stats, capture_fn, from_kn, hessian_of, to_kn, type_of
-from q.gptq_awq import awq, from_half_codes, gptq, half_codes, rtn_kn
+from q.gptq_awq import awq, from_half_codes, gptq, had_block, half_codes, rot_k, rtn_kn, rtn_kn_keep
 from q.grid import parse
 
 GROUPS = (("q_einsum", "kv_einsum", "k_einsum"), ("gate_proj", "up_proj"), ("attn_vec_einsum",), ("down_proj",))
@@ -59,18 +59,50 @@ def _unpack(packed, lut, shape):
 _dec = {}
 
 
-def _decode(code, S, cs, t, shape, b):
+def _decode(code, S, cs, t, shape, b, ex=None):
+    """ex: None or dict(rows=(idx, bf16 values) of input rows kept exact, h=Hadamard block)."""
+    ex = ex or {}
     p4 = isinstance(code, Packed4)
-    key = (t, tuple(shape), cs is None, b, p4, code.shape if p4 else None)
+    rows = ex.get("rows"); h = ex.get("h")
+    key = (t, tuple(shape), cs is None, b, p4, code.shape if p4 else None,
+           None if rows is None else len(rows[0]), h)
     if key not in _dec:
         cshape = code.shape
-        def f(code, S, cs=None):
+        def f(code, S, cs=None, rows=None):
             if p4:
                 code = _unpack(code[0], code[1], cshape)
-            return from_kn(from_half_codes(code, S, b, cs), t, shape).astype(jnp.bfloat16)
+            w = from_half_codes(code, S, b, cs)
+            if rows is not None:
+                w = w.at[rows[0]].set(rows[1].astype(jnp.float32))
+            if h:
+                w = rot_k(w, h)
+            return from_kn(w, t, shape).astype(jnp.bfloat16)
         _dec[key] = jax.jit(f)
     arg = (code.packed, code.lut) if p4 else code
-    return _dec[key](arg, S) if cs is None else _dec[key](arg, S, cs)
+    return _dec[key](arg, S, cs, rows)
+
+
+def parse_method(method):
+    """'rtn', 'gptq', 'awq', optionally '+had[@t1,t2]' (block Hadamard on the input axis) and
+    '+orow<f>[@t1,t2]' (top f of input channels by calibration mean |x| kept as bf16 rows);
+    the @ list limits the option to those tensor types."""
+    parts = method.split("+")
+    opt = dict(base=parts[0], had=None, orow=None)
+    for p in parts[1:]:
+        name, _, types = p.partition("@")
+        types = frozenset(types.split(",")) if types else None
+        if name == "had":
+            opt["had"] = types or "all"
+        elif name.startswith("orow"):
+            opt["orow"] = (float(name[4:]), types or "all")
+        else:
+            raise ValueError(p)
+    assert opt["base"] in ("rtn", "gptq", "awq") and not (opt["base"] == "awq" and (opt["had"] or opt["orow"])), method
+    return opt
+
+
+def _on(sel, t):
+    return sel is not None and (sel == "all" or t in sel)
 
 
 def apply_layer(st_dev, lay, b):
@@ -79,12 +111,12 @@ def apply_layer(st_dev, lay, b):
         k = path_str(path)
         if k not in lay:
             return w
-        code, S, cs, t, shape = lay[k]
-        return _decode(code, S, cs, t, shape, b)
+        code, S, cs, t, shape, *ex = lay[k]
+        return _decode(code, S, cs, t, shape, b, ex[0] if ex else None)
     return jax.tree_util.tree_map_with_path(f, st_dev)
 
 
-def build(c, method, fmt, chunk=4, log=print, store_dir=None):
+def build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None):
     """With store_dir, the int8 codes go to .npy files there and are memory-mapped back, so the
     host keeps about 12 GB less in anonymous memory (the in-RAM store plus GPTQ temporaries got the
     server OOM-killed on a 47 GB host, 2026-12-06). Page cache is reclaimable, but reading the codes
@@ -94,7 +126,9 @@ def build(c, method, fmt, chunk=4, log=print, store_dir=None):
     n, T = cal.shape
     assert n % chunk == 0, (n, chunk)
     _, b, _ = parse(fmt)
-    run = capture_fn(model, sample_every=AWQ_SAMPLE_EVERY if method == "awq" else 0)
+    opt = parse_method(method)
+    c["ptq_extra"] = dict(kept_rows=0, numel=0)
+    run = capture_fn(model, sample_every=AWQ_SAMPLE_EVERY if opt["base"] == "awq" else 0)
     valid = jnp.ones((chunk, T), bool)
     su = c["su"]
     pos = jax.device_put(su.build_positions_from_mask(valid), dev)
@@ -114,13 +148,33 @@ def build(c, method, fmt, chunk=4, log=print, store_dir=None):
             acc = add_stats(acc, s)
         lins = {path_str(p): w for p, w in jax.tree_util.tree_leaves_with_path(st_dev.to_pure_dict())
                 if type_of(path_str(p))}
-        new = {}
-        if method in ("rtn", "gptq"):
+        new, extra = {}, {}
+        if opt["base"] in ("rtn", "gptq"):
             for k, w in lins.items():
                 t = type_of(k); w2 = to_kn(w, t).astype(jnp.float32)
-                out, S = rtn_kn(w2, fmt) if method == "rtn" else gptq(w2, hessian_of(acc[t])[0], fmt, scales=True)
-                new[k] = (out, S, None)
-        elif method == "awq":
+                Hx, act = hessian_of(acc[t])
+                K = w2.shape[0]; ex = {}
+                if _on(opt["had"], t):
+                    h = had_block(K); w2 = rot_k(w2, h); ex["h"] = h
+                    if opt["base"] == "gptq":
+                        Hx = rot_k(rot_k(Hx, h).T, h).T   # R^T H R with R = blockdiag(H_h), symmetric
+                    act = None   # rotated inputs: channel magnitudes no longer apply
+                keep = None
+                if opt["orow"] is not None and _on(opt["orow"][1], t) and act is not None:
+                    n_keep = max(1, int(round(opt["orow"][0] * K)))
+                    idx = np.sort(np.argsort(-np.asarray(act))[:n_keep])
+                    keep = np.zeros((K,), bool); keep[idx] = True
+                    c["ptq_extra"]["kept_rows"] += n_keep * w2.shape[1]
+                c["ptq_extra"]["numel"] += int(np.prod(w2.shape))
+                if opt["base"] == "rtn":
+                    out, S = rtn_kn(w2, fmt) if keep is None else rtn_kn_keep(w2, jnp.asarray(keep), fmt)
+                else:
+                    out, S = gptq(w2, Hx, fmt, scales=True, keep=None if keep is None else jnp.asarray(keep))
+                if keep is not None:
+                    ex["rows"] = (idx.astype(np.int32), np.asarray(out[idx]).astype(jnp.bfloat16))
+                    out = jnp.where(jnp.asarray(keep)[:, None], 0.0, out)
+                new[k] = (out, S, None); extra[k] = ex or None
+        elif opt["base"] == "awq":
             for grp in GROUPS:
                 ks = [k for k in lins if type_of(k) in grp]
                 if not ks:
@@ -137,11 +191,15 @@ def build(c, method, fmt, chunk=4, log=print, store_dir=None):
             code = np.asarray(half_codes(out, S, b))
             if store_dir == "pack4":
                 code = pack4(code)
+                if not isinstance(code, Packed4) and fallback_dir:   # int4 asym: up to 31 levels
+                    os.makedirs(fallback_dir, exist_ok=True)
+                    f = os.path.join(fallback_dir, f"{i}_{len(lay)}.npy"); np.save(f, code)
+                    code = np.load(f, mmap_mode="r")
             elif store_dir:
                 f = os.path.join(store_dir, f"{i}_{len(lay)}.npy"); np.save(f, code)
                 code = np.load(f, mmap_mode="r")
             lay[k] = (code, np.asarray(S),
-                      None if cs is None else np.asarray(cs), type_of(k), tuple(lins[k].shape))
+                      None if cs is None else np.asarray(cs), type_of(k), tuple(lins[k].shape), extra.get(k))
         store.append(lay)
         st_q = apply_layer(st_dev, lay, b)
         fn = layer_fn(c, i, gdef, st_q)

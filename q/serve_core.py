@@ -255,13 +255,14 @@ def run_line(line, c):
             c["keep"] = set(keep)
             spec, clip = {t: fmt for t in ALL}, True
         elif name.startswith("ptq:"):   # ptq:<rtn|gptq|awq>:<grid format>, built on the C4 calibration windows
-            from q import ptq
-            importlib.reload(ptq)
+            from q import ptq, gptq_awq
+            importlib.reload(gptq_awq); importlib.reload(ptq)
             _, method, fmt = name.split(":", 2)
             G.parse(fmt); assert c.get("calib") is not None, "serve needs --calib for ptq lines"
             tb = time.time()
             c["store"] = ptq.build(c, method, fmt, log=lambda m: print(m, flush=True),
-                                   store_dir=os.environ.get("Q_STORE", "pack4"))
+                                   store_dir=os.environ.get("Q_STORE", "pack4"),
+                                   fallback_dir=os.path.join(c["args"].out, "store_tmp"))
             build_s = time.time() - tb
             spec, clip = {t: fmt for t in ALL}, True   # for eff_bits; stream_chunk uses the store
         else:
@@ -283,6 +284,10 @@ def run_line(line, c):
         rc = dict(config=name, spec=spec, clip=clip, stream_s=t_stream, eff_bits=eff_bits_of(c, spec), **c["meta"])
         if build_s is not None:
             rc.update(build_s=build_s, calib_shape=list(c["calib"].shape))
+            ex = c.get("ptq_extra") or {}
+            if ex.get("kept_rows"):   # +orow: bf16 rows on top of the grid format (indices not counted)
+                share = ex["kept_rows"] / ex["numel"]
+                rc.update(kept_rows_share=share, eff_bits=share * 16 + (1 - share) * rc["eff_bits"])
         if kept is not None:
             rc.update(kept_share=kept, kept=sorted(c["keep"]),
                       eff_bits=kept * 16 + (1 - kept) * G.eff_bits(spec["q_einsum"]))

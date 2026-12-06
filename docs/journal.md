@@ -508,3 +508,37 @@ parameters restored to bf16.
     tensors 44).
   - Not run: the Spearman check of local error vs single-layer KL (repo item; the type rows above
     already show local error misranks o).
+
+## Round 19: P2-4 (H7) design and prediction, written before the runs (2026-12-06, 04:25)
+
+- **Cause from H6:** activation outliers (input channels with large mean |x|) on nearly every
+  tensor, both formats; scale rounding second for MXFP4.
+- **Targeted fix, and how it differs from AWQ:** keep the weight rows of the top f input channels
+  (by calibration mean |x|, per tensor) exactly in bf16, and compute the grid's block scales without
+  them (`ptq:rtn+orow<f>`). AWQ instead rescales all channels by act^alpha and keeps every weight
+  on the grid. The targeted fix costs bytes: f x (16 - 4.16) bits per weight (about +0.12 bits at
+  f = 1%); row indices not counted. On the chip it is a dense 4-bit matmul plus a thin bf16 one.
+  Flagged set = all tensors (H6: the cause wins on 287 of 288 int4 tensors, 175 + 113 of 288 for
+  MXFP4).
+- **Arms, both formats, same knob budget (3 settings at most), picked on windows 0-15, scored on
+  16-63:**
+  - targeted: f in {0.5%, 1%, 2%};
+  - Hadamard: block Hadamard on the input axis (largest power of two dividing K, at most 1024:
+    256 for K = 3840, 1024 otherwise), W_eff = H Q(H^T W); exact simulation because activations
+    stay bf16; knob: all tensors vs the flagged attention inputs (q, kv, global k);
+  - AWQ: the P2-1 rows (alpha grid of 20 inside);
+  - keep-k curve: whole tensors in bf16 by local error (P2-2 top 2% / 5% rows) and whole types
+    (P2-2 kv, o, down rows plus a new all-q row), interpolated at the targeted arm's bits.
+- **Stacked rows, int4 only:** Hadamard + GPTQ (Hessian rotated, R^T H R) and targeted + GPTQ at
+  the f picked on windows 0-15 (kept rows exact inside GPTQ, so they absorb earlier rows'
+  compensation).
+- **Reference gap (H7 also needs at least half of it closed):** score-window KL of the family
+  reference rows from Part 1: NVFP4-like 0.0854 for MXFP4 (RTN 0.1654), int4 g16 E4M3 0.1217 for
+  int4 g128 asym (RTN 0.1808).
+- **Prediction (journaled first):** for int4 g128, targeted (f = 1%) first, Hadamard (all) close
+  behind, then AWQ, then keep-k; for MXFP4, Hadamard first (rotation also evens out the
+  block maxima that E8M0 rounds badly), targeted second, AWQ third, keep-k last. So I expect H7 as
+  stated (targeted beats every generic arm) to hold for int4 and fail for MXFP4. Half-gap rule: I
+  expect the int4 targeted row to close it (gap 0.059) and the MXFP4 targeted row not to (gap
+  0.080).
+- Cost: about 12 lines of 3 to 4 min and one GPTQ line of about 15 min; about 1 h, 5 units.
