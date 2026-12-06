@@ -192,7 +192,12 @@ def _tiles(w_ref, conv, tk, tn):
     return out
 
 
-def _kernel2(x_ref, w_ref, s_ref, zs_ref, o_ref, acc_ref, xs_ref, *, conv, b, tk, tn, nk, probe=""):
+def _kernel2(x_ref, w_ref, s_ref, zs_ref, o_ref, acc_ref, xs_ref, *, conv, b, tk, tn, nk, probe="", z8=False):
+    off_ = MAGIC_OFF if conv == "magic" else 0.0
+
+    def zterm(zr, sr):   # z8: zs_ref holds the int8 zero point; s * (z + off) formed here in f32
+        return sr * (zr + off_) if z8 else zr
+
     k = pl.program_id(1)
 
     @pl.when(k == 0)
@@ -231,13 +236,15 @@ def _kernel2(x_ref, w_ref, s_ref, zs_ref, o_ref, acc_ref, xs_ref, *, conv, b, tk
                 part = jnp.dot(xr, q[j * g:(j + 1) * g], preferred_element_type=jnp.float32)
                 bi = (r0 + j * g) // g
                 sj = s_ref[bi:bi + 1, cs].astype(jnp.float32)
-                zj = zs_ref[bi:bi + 1, cs].astype(jnp.float32)
+                zj = zterm(zs_ref[bi:bi + 1, cs].astype(jnp.float32), sj)
                 acc = acc + part * sj - xr.astype(jnp.float32).sum(-1, keepdims=True) * zj
             acc_ref[:, cs] = acc
         else:               # small blocks: dequantize the tile in VMEM, then one dot
             nbl = rows // b
             sb = s_ref[r0 // b:r0 // b + nbl, cs].astype(jnp.float32)
             zb = zs_ref[r0 // b:r0 // b + nbl, cs].astype(jnp.float32)   # here zs holds z (+ off)
+            if z8:
+                zb = zb + off_
             wq = (q.astype(jnp.float32).reshape(nbl, b, cols) - zb[:, None]) * sb[:, None]
             acc_ref[:, cs] += jnp.dot(x[:, r0:r0 + rows], wq.reshape(rows, cols).astype(jnp.bfloat16),
                                       preferred_element_type=jnp.float32)
@@ -247,28 +254,29 @@ def _kernel2(x_ref, w_ref, s_ref, zs_ref, o_ref, acc_ref, xs_ref, *, conv, b, tk
     @pl.when(k == nk - 1)
     def _():
         if b == 0:
-            y = acc_ref[...] * s_ref[...].astype(jnp.float32) - xs_ref[:, :1] * zs_ref[...].astype(jnp.float32)
+            sf = s_ref[...].astype(jnp.float32)
+            y = acc_ref[...] * sf - xs_ref[:, :1] * zterm(zs_ref[...].astype(jnp.float32), sf)
             o_ref[...] = y.astype(o_ref.dtype)
         else:
             o_ref[...] = acc_ref[...].astype(o_ref.dtype)
 
 
-def prepare2(q, s, z, b, conv, tk, tn, s3=False):
+def prepare2(q, s, z, b, conv, tk, tn, s3=False, z8=False):
     """Weights for w4mm: carrier, s, and zs = s * (z + off) for b >= 128 / per channel, or z + off
     for b = 32 (applied before the scale in VMEM)."""
     off = MAGIC_OFF if conv == "magic" else 0.0
     zf = z.astype(jnp.float32) + off
     zs = zf if (b and b < 128) else s.astype(jnp.float32) * zf
     w = q.astype(jnp.uint4) if conv == "f32" else pack_magic(q, tk, tn)
-    zs = zs.astype(jnp.float32)
+    zs = z.astype(jnp.int8) if z8 else zs.astype(jnp.float32)
     if s3 and b:   # scales as (K/tk, tk/b, N): one (tk/b, tn) block per grid step, any tk (P3-2 step b)
         g = tk // b
         s, zs = s.reshape(-1, g, s.shape[-1]), zs.reshape(-1, g, zs.shape[-1])
     return w, s, zs
 
 
-@functools.partial(jax.jit, static_argnames=("b", "conv", "tk", "tn", "interpret", "probe"))
-def w4mm(x, w, s, zs, *, b=128, conv="magic", tk=1024, tn=1024, interpret=False, probe=""):
+@functools.partial(jax.jit, static_argnames=("b", "conv", "tk", "tn", "interpret", "probe", "nbuf"))
+def w4mm(x, w, s, zs, *, b=128, conv="magic", tk=1024, tn=1024, interpret=False, probe="", nbuf=2):
     M, K = x.shape
     N = s.shape[-1]
     Mp = max(8, -(-M // 8) * 8)
@@ -286,10 +294,11 @@ def w4mm(x, w, s, zs, *, b=128, conv="magic", tk=1024, tn=1024, interpret=False,
         sspec = pl.BlockSpec((g, tn), lambda n, k: (k, n))
     else:
         sspec = pl.BlockSpec((1, tn), lambda n, k: (0, n))
-    wspec = (pl.BlockSpec((tk, tn), lambda n, k: (k, n)) if conv == "f32"
-             else pl.BlockSpec((tk // 4, tn // 2), lambda n, k: (k, n)))
+    wkw = {} if nbuf == 2 else dict(pipeline_mode=pl.Buffered(nbuf))
+    wspec = (pl.BlockSpec((tk, tn), lambda n, k: (k, n), **wkw) if conv == "f32"
+             else pl.BlockSpec((tk // 4, tn // 2), lambda n, k: (k, n), **wkw))
     out = pl.pallas_call(
-        functools.partial(_kernel2, conv=conv, b=b, tk=tk, tn=tn, nk=nk, probe=probe),
+        functools.partial(_kernel2, conv=conv, b=b, tk=tk, tn=tn, nk=nk, probe=probe, z8=zs.dtype == jnp.int8),
         grid=(N // tn, nk),
         in_specs=[pl.BlockSpec((Mp, tk), lambda n, k: (0, k)), wspec, sspec, sspec],
         out_specs=pl.BlockSpec((Mp, tn), lambda n, k: (0, n)),

@@ -73,13 +73,18 @@ def to_kn(w, t):
 
 
 def pick_tiles(K, N, b, conv):
-    """Tile sizes for w4mm: tk = K when K/b blocks don't split into multiples of 8, else 1024 or 2048;
-    tn the largest of 2048 / 1280 / 1024 / 768 / 512 / 256 dividing N (magic needs tn/2 % 128)."""
-    if b == 0 or b >= 128:
-        tk = next((t for t in (2048, 1024) if K % t == 0 and (t // (b or K) % 8 == 0 or b == 0)), K)
+    """Tile sizes for w4mm, from the P3-2 tile sweep (s2/s3): the whole of K per tile where it fits
+    (K = 3840, 4096; 4096 for K = 8192; 3840 for K = 15360), tn = 1024 for N = 4096 / 8192 / 15360,
+    1280 for N = 3840 (3840 when K = 15360), N itself below 1024."""
+    tk = {3840: 3840, 4096: 4096, 8192: 4096, 15360: 3840}.get(K)
+    if tk is None:
+        tk = next((t for t in (4096, 3840, 2048, 1024, 512, 256) if K % t == 0), K)
+    if N < 1024:
+        tn = N
+    elif N == 3840:
+        tn = 3840 if K == 15360 else 1280
     else:
-        tk = next((t for t in (1024, 512, 256) if K % t == 0), K)
-    tn = next((t for t in (2048, 1280, 1024, 768, 512, 256) if N % t == 0), N)
+        tn = next((t for t in (1024, 1280, 512, 256) if N % t == 0), N)
     return tk, tn
 
 
@@ -104,7 +109,7 @@ def make_qw(w, t, kind, had=False, conv="magic", tiles=None):
         b, sym = {"k128": (128, False), "k32": (32, True), "kpc": (0, False)}[kind]
         q, s, z = quantize(w2, b, sym)
         tk, tn = tiles or pick_tiles(K, N, b, conv)
-        arrays = prepare2(q, s, z, b, conv, tk, tn)
+        arrays = prepare2(q, s, z, b, conv, tk, tn, s3=bool(b), z8=True)
     else:
         raise ValueError(kind)
     return QW(arrays=tuple(arrays), kind=kind, t=t, shape=tuple(w.shape), K=K, N=N, had=h, tk=tk, tn=tn, conv=conv)

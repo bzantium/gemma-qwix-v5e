@@ -68,6 +68,12 @@ for name, (K, N) in SHAPES.items():
                     ms, runs, _ = timed(lambda x, w, s: ((x @ w.astype(jnp.bfloat16)) * s).astype(jnp.bfloat16), (X, W, s))
                     del W
                     row(**base, variant=v, ms=ms, runs=runs, bytes=K * N * (1 if v == "int8pc" else 0.5)); continue
+                if v == "g128x":   # XLA int4 g128 asym, best of the P32 v2 paths per shape (q/decode.py)
+                    from q.decode import _g128x
+                    qs = [quantize(wf[i], 128, False) for i in range(L)]
+                    Q4 = jnp.stack([q.astype(jnp.uint4) for q, _, _ in qs]); S = jnp.stack([s for _, s, _ in qs]); Z = jnp.stack([z for _, _, z in qs])
+                    ms, runs, _ = timed(lambda x, q, s, z: _g128x(x, q, s, z, K, N), (X, Q4, S, Z)); del Q4
+                    row(**base, variant=v, ms=ms, runs=runs, bytes=K * N * 0.5 + S[0].size * 4); continue
                 if v == "v0":
                     best = None
                     for tn in (1024, 2048):
@@ -81,18 +87,19 @@ for name, (K, N) in SHAPES.items():
                     row(**base, variant=v, ms=best[0], runs=best[1], tk=best[2], tn=best[3]); continue
                 parts = v.split(":"); s3 = "s3" in parts[4:]
                 probe = next((x for x in parts[4:] if x in ("unpack", "dot", "dotT", "fullT")), "")
+                z8 = "z8" in parts[4:]; nbuf = next((int(x[3:]) for x in parts[4:] if x.startswith("buf")), 2)
                 b, conv, tk, tn = parts[:4]; b, tk, tn = int(b), int(tk), int(tn)
                 if not tk or not tn:
                     tk0, tn0 = pick_tiles(K, N, b, conv); tk, tn = tk or tk0, tn or tn0
                 qs = [quantize(wf[i], b, b == 32) for i in range(L)]
-                ws = [prepare2(q, s, z, b, conv, tk, tn, s3=s3) for q, s, z in qs]
+                ws = [prepare2(q, s, z, b, conv, tk, tn, s3=s3, z8=z8) for q, s, z in qs]
                 Wc, S, ZS = (jnp.stack([w[j] for w in ws]) for j in range(3))
                 if probe: err = None
                 else:
-                  y = w4mm(X[0], Wc[0], S[0], ZS[0], b=b, conv=conv, tk=tk, tn=tn).astype(jnp.float32)
+                  y = w4mm(X[0], Wc[0], S[0], ZS[0], b=b, conv=conv, tk=tk, tn=tn, nbuf=nbuf).astype(jnp.float32)
                   y0 = ref(X[0], *qs[0], b)
                   err = float(jnp.linalg.norm(y - y0) / jnp.linalg.norm(y0))
-                ms, runs, _ = timed(lambda x, w, s, zs: w4mm(x, w, s, zs, b=b, conv=conv, tk=tk, tn=tn, probe=probe), (X, Wc, S, ZS))
+                ms, runs, _ = timed(lambda x, w, s, zs: w4mm(x, w, s, zs, b=b, conv=conv, tk=tk, tn=tn, probe=probe, nbuf=nbuf), (X, Wc, S, ZS))
                 nbytes = sum(a.size * (0.5 if a.dtype == jnp.uint4 else a.dtype.itemsize) for a in ws[0])
                 row(**base, variant=v, b=b, conv=conv, tk=tk, tn=tn, ms=ms, runs=runs, rel_err=err, bytes=nbytes,
                     GBps=nbytes / ms / 1e6)

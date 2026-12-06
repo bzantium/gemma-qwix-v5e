@@ -1019,3 +1019,21 @@ and asks what a kernel wins back and what the online rotation costs. Next: previ
 - scripts/analyze_p3_0.py (reproduces the recipe row 0.04572 [0.04000, 0.05214]; stop rule coded);
   results/probe/p3_2_kernel.py (P3-2 step bench, step label per row).
 - Runtime: Part 2's MMLU-Pro server still up at 14:43 runtime clock; no Part 3 TPU work, 0 units.
+
+## Round 41: Phase 2 starts, P3-2 kernel steps (2026-12-06, 14:52 UTC on)
+
+- 14:52 UTC: Part 2 off the runtime (its agent confirmed, ticks stopped); Part 3 keepalive in
+  session p3ka. Token refreshed in .cache/colab.env (not printed).
+- P3-2 steps on the P32 v2 harness (results/probe/p3_2_kernel.py, runs/p3_2/p3_2.jsonl), per-token
+  sum over the 48 layers at batch 1 (raw scan times; int8 per channel 23.4 ms, int4 per channel
+  XLA 19.7, bf16 37.7, XLA g128 best-of 42.2 and kernel v0 about 29.2 from P32 v2):
+  - s1 (a) unpack: magic-number bitcast (bf16 0x4300 | q) instead of f32 converts: 24.4 ms.
+  - s2 (b) tiles: scales stored per grid step so any tk works; whole-K tiles win: 21.0 ms
+    (1.11x int8 per channel; batch 8: 20.3 ms, 1.15x).
+  - s3/s4 diagnostics: the dot is the wall, not HBM (notes.md); transposed dot slower.
+  - s5 (c) int8 zero point with s * (z + 128) formed in the kernel (true Part 2 storage): about
+    3 to 5% on some shapes, under the 8% process-to-process spread of one config;
+    (d) three-deep buffering unsupported by this Mosaic. Stop rule (2) met: two steps in a row
+    under the spread. Final config: magic unpack, per-shape tiles, int8 zero point.
+- Final per-shape table (P3-5 kernel and XLA rows, P3-7 spread) running as 3 separate processes
+  (runs/p3_5). Units since 14:52: about 1.2 (rate 3.4/h).

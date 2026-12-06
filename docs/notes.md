@@ -73,3 +73,17 @@ Interesting questions that don't serve this post's promise. One entry each:
   `google/gemma-4-12B-it-qat-w4a16-ct` on one v5e-1.
 - **Why parked:** owner decision 2026-12-06; Part 3 stays in JAX.
 - **Own post?** maybe later, a serving post once the 12B boots on vLLM TPU.
+
+## Part 3, P3-2 causes beyond (a)-(d) (2026-12-06)
+
+- The kernel's wall at batch 1-8 is the dot, not HBM: on gate_up at M = 1 the full kernel takes
+  0.077 ms over the scan floor, unpack alone 0.058, dots alone on a constant tile 0.061, while the
+  int4 bytes alone would take 0.036 ms (s3-diag rows in results/probe/p3_2). XLA's int4 per channel
+  sits at the dot-only time. Per-channel and g128 cost the same, so per-block scaling is not the cost.
+- Tried and dropped: weight tile as the streamed operand (y^T = W^T x^T, s4-orientation rows),
+  slower on every shape (gate_up dot alone 0.117 vs 0.084 ms).
+- Not available: three-deep weight buffering (`pl.Buffered(3)`): this Mosaic lowering supports
+  only single and double buffering (jax 0.11.2).
+- Parked idea (Part 4 or later): a VPU matrix-vector path for batch 1 (broadcast x row, multiply,
+  accumulate over sublanes) would not go through the MXU at all; at about 2 to 4 VPU ops per
+  weight it could approach the bytes floor. Not tried: outside (a)-(d) per the P3-2 stop rule.
