@@ -1,0 +1,10 @@
+p_upstream_precision* run log (TPU v5e-1 runtime gqv5e-p38a, shared with the Part 3 agent; my use 21:37-21:56 UTC, 2026-12-06 UTC)
+env: /content/q/venv (jax 0.11.2), qwix = bzantium/qwix fix-gptq-bf16 a80d3ff on PYTHONPATH
+1. p_upstream_precision.py: d=4096 cases done (p_upstream_precision.json); first d=16384 case failed:
+   jax.errors.JaxRuntimeError: RESOURCE_EXHAUSTED: Ran out of memory on HBM, the total memory required
+   for HLO temporaries (66.67G) exceeds available HBM (15.75G). HLO module: jit_chol_stage.
+2. p_upstream_precision_gptq.py: d=2048; one eager GPTQ run fit the 360 s deadline (269 s), NaN.
+3. p_upstream_precision_f32out.py: bf16-output Hessian -> non-finite Cholesky; same X with f32 output -> finite (d 2048, 4096).
+4. qwix tests on the runtime host CPU (JAX_PLATFORMS=cpu, jax 0.11.2), fork a80d3ff:
+   pytest tests/contrib/gptq_core_test.py tests/contrib/gptq_test.py tests/contrib/qep_core_test.py tests/contrib/qep_test.py
+   27 passed, 1 warning in 1022.67s
