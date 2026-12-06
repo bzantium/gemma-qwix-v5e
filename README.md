@@ -60,7 +60,7 @@ skipping configs already done, so it can be restarted. Config names are `g:<elem
 | Reference checks (HF parity, thought block) | `results/probe/p8_hf_ref.py`, `results/probe/p9_hf_generate.py` | `results/raw/v5e-t0b-2026-12-05/` |
 | Cover | `analysis/cover_ai.py` (AI-generated still life, Gemini image model; costs in `docs/figures/cover/ai/ledger.jsonl`), `analysis/cover_ai_composite.py` (dials and tiles drawn in code); earlier drawn candidates in `analysis/cover*.py` | `docs/figures/cover/` |
 
-Parts 2 and 3 of the series are in progress in this repo (`docs/brief.md`, `docs/plan.md`).
+Later parts of the series are in progress in this repo (`docs/brief.md`, `docs/plan.md`).
 
 ## Known issues
 

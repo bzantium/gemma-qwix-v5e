@@ -16,13 +16,21 @@ Interesting questions that don't serve this post's promise. One entry each:
 
 ## Parked threads
 
-### Agent loop for per-layer mixed precision under a quality budget (un-parked 2026-12-05: now Part 3)
+### Agent loop for per-layer mixed precision under a quality budget (un-parked 2026-12-05: now Part 4)
 
 - **Seen so far:** nothing yet.
 - **Next experiment:** an agent proposes per-layer int4/int8 maps, scored by KL on 16 windows,
   minimizing bytes under KL <= budget; compare with the greedy keep-k from E4.
 - **Why parked:** the greedy keep-list answers the post's question; an agent adds a second topic.
 - **Own post?** maybe, for readers building automated compression pipelines.
+
+### Does Google's QAT checkpoint transfer to NVFP4-like storage? (parked 2026-12-06)
+
+- **Seen so far:** nothing run. Part 2 re-quantizes the QAT checkpoint to int4 g128 only.
+- **Next experiment:** RTN the QAT weights to E2M1/16/E4M3 and compare KL with RTN of the bf16
+  model at the same format.
+- **Why parked:** the owner agreed it does not change the Part 2 story.
+- **Own post?** no; a repo row if a later part needs it.
 
 ### Per-layer 16-entry codebook (SqueezeLLM-style) as a fifth format
 

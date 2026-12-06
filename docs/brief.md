@@ -18,7 +18,7 @@ training side that fits one 16 GB chip. No claims about hardware we cannot run. 
   quality data says a 4-bit format should look like if you could design one into an accelerator
   (Part 1), where Gemma 4 breaks at 4 bits and a fix aimed at that cause, with and without a
   little training, measured against Google's QAT checkpoint (Part 2), and whether an agent finds
-  better per-layer recipes than a greedy rule at the same eval budget (Part 3).
+  better per-layer recipes than a greedy rule at the same eval budget (Part 4).
 - **Part 1 framing (owner, 2026-12-05, after T0a):** the post should give insight for future
   accelerator design, not only "what to use on v5e". Its payoff is a closing section, working
   title "If I could add one 4-bit format to an accelerator": the trade-offs the data supports
@@ -49,9 +49,15 @@ everything else is a quality-only simulation, said so in the text.
 |---|---|---|---|---|
 | 1 | number formats as design variables (RTN only; int8 as reference) | which design choices of a 4-bit format (block size, scale format, element format) buy quality per effective bit on Gemma 4 12B, what does v5e actually run, and what format would the data argue for in new hardware? | a block x scale x element sweep with scale overhead counted, the quality vs effective-bits frontier with the named formats placed on it, and a per-layer-type sensitivity check | none |
 | 2 | Gemma-specific failure and fix (GPTQ/AWQ/QAT baselines live here) | which Gemma 4 parts break at 4 bits (QK-norm, k=v global layers, sliding vs global, embeddings, down_proj outliers), and does a fix aimed at that cause beat GPTQ/AWQ? | the diagnosis and a targeted fix; then block-wise learned scales/clipping (OmniQuant / EfficientQAT Block-AP style) and LoRA recovery on a frozen int4 base, against Google's QAT int4 | light, block by block / LoRA |
-| 3 | agent search | under a memory and KL budget, does an LLM agent proposing per-layer format/bits/method beat greedy sensitivity and random search at equal eval count? | the search setup and the equal-budget comparison | none |
+| 3 | fused 4-bit decode kernel (Pallas, v5e) | can a kernel that unpacks 4-bit codes and applies the per-block scales inside VMEM recover the 30 to 60% of int4's decode gain that the per-block scale cost ate at XLA level (Part 1 T0a, P1-E5), and can NVFP4-like storage (E2M1 codes through a 16-entry lookup, E4M3 block-16 scales) reach int4 decode speed, so NVFP4 quality comes at int4 speed? Side rows only: W8A8 / W4A8 on the int8 MXU for prefill; speculative decoding with google/gemma-4-12B-it-assistant as the draft | the kernel and its decode tokens/s against the XLA paths | none |
+| 4 | agent search | under a memory and KL budget, does an LLM agent proposing per-layer format/bits/method beat greedy sensitivity and random search at equal eval count? | the search setup and the equal-budget comparison | none |
 
-Order 1 -> 2 -> 3: each part's levers feed the next (formats -> fixes -> the agent's action space).
+Order 1 -> 2 -> 3 -> 4: each part's levers feed the next (formats -> fixes -> the fast path for the
+chosen format -> the agent's action space).
+
+Part 3 (fused kernel) added 2026-12-06, approved in principle by the owner (relayed by the
+coordinator), placed after Part 2 and before the agent-search part, which becomes Part 4. Not
+started: it gets its own Gate A (design, compute cap) after Part 2 wraps.
 
 ### Novelty check (literature and code, 2026-12-05)
 
@@ -113,7 +119,7 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
   2-point drop about 1,960 to 2,940. So MMLU-Pro 2,500 resolves about 2 to 2.5 points; MATH-500
   resolves only about 4 to 5 points; long context (300) only large drops (about 6 points). The
   text says which differences are resolved. d is measured on the first rows and n revisited.
-  Part 3's search proxy: KL on 16 C4 validation windows, never the final eval.
+  Part 4's search proxy: KL on 16 C4 validation windows, never the final eval.
 
 - **Hypotheses (Part 1, the first post; Parts 2 and 3 get theirs at their own Gate A refresh):**
   - H1: on v5e, int8 x int8 runs near 2x bf16 TOPS and int4 storage is packed (0.5 B/elem in HBM);
@@ -141,7 +147,7 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
     qwix, and Part 1 says so.
 - **Narrative style:** Part 1: explainer opening (what the chip does, measured), then a design-space
   study (the sweep and the frontier), ending with the "one 4-bit format" argument.
-  Part 2: investigation (failure -> cause -> fix) then a short journey (training). Part 3:
+  Part 2: investigation (failure -> cause -> fix) then a short journey (training). Part 3: optimization journey (the kernel). Part 4:
   comparison with a fair-budget protocol.
 - **Title candidates (Part 1):** "Four Bits, Many Formats: What a TPU v5e Really Runs for Gemma 4
   12B" (approved for now at Gate A); after the framing change also "If I Could Add One 4-bit

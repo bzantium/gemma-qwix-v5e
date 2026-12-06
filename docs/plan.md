@@ -37,7 +37,8 @@ GSM8K dropped. Shared machinery (T0) is built once.
 | P2-6 | (a) each fix's decode-time cost on v5e on the Part 1 matmul harness: keep-k mixed path (int8 tensors next to int4), Hadamard online rotation of the activation, channel scaling (folded, expected free), XLA-level; repo rows plus one body line. (b) the final Part 2 model HBM-resident once: HBM used, decode tokens/s at batch 1, one profiler trace (owner-approved, about 5 units) | What the fix costs on the chip | body (one line each) / repo | T2 | 1.3 | open |
 | P2-7 | GPTQ/AWQ check vs a PyTorch reference on Gemma 3 270M (L2), on a Colab CPU runtime or the TPU host CPU while the TPU is busy | how it was measured | repo | T2 | 0 TPU | open |
 | P2-8 | MMLU-Pro power: discordant share d from Part 1 pairs; resolves about 2 to 2.5 points at 2,500 items; text states which gaps are resolved | how it was measured | repo | T2 | 0 | open |
-| P3-* | agent vs greedy vs ILP vs random, 3 seeds, equal proxy evals, counted agent tokens, held-out rescoring | Part 3 | body | T3 | about 12 | later (Part 3 refresh) |
+| P3-* | fused 4-bit dequant-matmul Pallas kernel for decode (int4 g128 and NVFP4-like E2M1 via 16-entry lookup + E4M3 block-16 scales) vs the XLA paths; side rows W8A8 / W4A8 prefill, speculative decoding with gemma-4-12B-it-assistant | Part 3 | body | T3 | set at its Gate A | approved in principle; Gate A after Part 2 |
+| P4-* | agent vs greedy vs ILP vs random, 3 seeds, equal proxy evals, counted agent tokens, held-out rescoring | Part 4 | body | T4 | about 12 | later (Part 4 refresh) |
 
 If P7/P3 show int4 is not packed in v5e HBM: 4-bit saves no memory over int8 on v5e through qwix;
 Part 1 says so and reports 4-bit quality as what a packed path would buy (P2-14).
@@ -55,8 +56,9 @@ Part 1 estimate about 7 h of TPU, well under the 18 h cap.
 |---|---:|---:|---:|
 | Part 1 (T0a, T0b, P1-E1..E6) | about 7 | 18 | about 90 (cap) |
 | Part 2 (after plan review P4 and the owner's two additions: P2-0..P2-6 about 9.8 h + loads 1.5 h + bootstrap and restarts 1.0 h; P2-2b 0.6 h if margin) | about 12.3 | 14 | 70 (cap, owner) |
-| Part 3 | 12 | 16 | about 80 |
-| series | 43 | 56 | about 280 |
+| Part 3 (fused kernel) | set at its Gate A | set at its Gate A | set at its Gate A |
+| Part 4 (agent search) | 12 | 16 | about 80 |
+| series (without Part 3) | 43 | 56 | about 280 |
 
 The unit price is not shown by the API; 5 units/h for a v5e-1 is an assumption. Gate A asks for
 the Part 1 cap now; Parts 2 and 3 get their own cap at a short Gate A refresh with Part 1's data.

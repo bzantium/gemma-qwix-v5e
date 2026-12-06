@@ -325,3 +325,8 @@ Dial and tile positions were measured by hand on each plate.
   host. Fork PR review (bzantium/qwix#1) addressed: scale rounded to the weight dtype before the
   error compensation, upcast only, the bf16 test checks output loss (bf16 269.5, f32 271.6, RTN
   363.0); QEP's float32 scale noted as pre-existing.
+- Series becomes 4 parts (owner, relayed by the coordinator): a new Part 3, a Pallas fused 4-bit
+  dequant-matmul kernel for decode on v5e (int4 g128 and NVFP4-like storage; side rows W8A8/W4A8
+  prefill and speculative decoding with the 12B assistant draft), approved in principle, with its
+  own Gate A after Part 2 wraps; agent search moves to Part 4. Recorded in brief.md and plan.md.
+  The QAT-to-NVFP4 transfer check is parked in notes.md.
