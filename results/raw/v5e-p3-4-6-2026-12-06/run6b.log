@@ -1,0 +1,8 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 134.69it/s]
+loaded {'jax': '0.11.2', 'kind_dev': 'TPU v5 lite', 'host_load_s': 778, 'ring_cache': True}
+{"part": "P3-4", "spec": "k128", "batch": 8, "ctx": 8192, "tokens_per_s": 351.9070231298019, "ms_per_token": 22.733277468717006, "ms_runs": [22.75468918747947, 22.732548093756577, 22.733277468717006], "hbm_in_use_GiB": 7.2481489181518555, "hbm_peak_GiB": 10.755985260009766, "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 778, "ring_cache": true}
+{"part": "P3-6", "pair": "xla vs xla (rebuild)", "kl_mean": 0.0017937429276705507, "kl_p99": 0.012997271627179374, "agree": 0.9870561833774144, "tokens": 24954, "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 778, "ring_cache": true}
+{"part": "P3-6", "pair": "xla vs kernel", "kl_mean": 0.002071765389356777, "kl_p99": 0.013739306334541165, "agree": 0.9876973631481927, "tokens": 24954, "pass_rule": "kl < 0.0023 and agree >= xla rebuild agree", "passed": true, "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 778, "ring_cache": true}
+done

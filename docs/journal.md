@@ -1118,3 +1118,21 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
   referenced (`run_topk` returned it). Fixed: 32-row chunks in a `lax.map` loop, no state returned,
   8k row first. 17:53 a first restart ran on stale files (proxy token expired 17:51, uploads failed
   silently); killed, token refreshed, files checked on the runtime, restarted 17:53:26.
+
+## Round 45: Phase 2 runs done (2026-12-06, 18:12 UTC)
+
+- P3-6 passes (results/p3/p3_6.tsv): kernel vs XLA dequantize path, same RTN codes, 64 chat
+  windows, 24954 tokens: mean token KL 0.00207 (bar 0.0023 = 5% of the recipe's 0.046), greedy
+  agreement 98.77% (bar: XLA vs its own rebuild, 98.71%). zs stays as int8 z with s * (z + 128) in
+  f32 in the kernel.
+- P3-4 equal batch at 8k context: kernel g128 batch 8 22.73 ms per token (352 tokens/s) vs int8
+  31.02 (258): 1.36x. Largest 8k batch: int8 8, kernel 16 (494 tokens/s).
+- Not run: qwix's own int4 path as a library row in P3-1 (needs qwix PTQ of the 12B on the host and
+  its intercepted einsum in the decode loop; several host loads of debugging). The XLA best-of row
+  stands for "the XLA path". Flagged for the experiments review. Kernel g32 for down missing from
+  the per-shape table (VMEM at tn 3840).
+- All Part 3 runtime files downloaded and checked (results/raw/v5e-p3-*, results/probe/p3_*).
+- Compute: Part 3 on the runtime 14:52 to 18:13 UTC, about 3.35 h, about 11.4 units (rate 3.4/h)
+  of the 30-unit cap. Runtime gqv5e-p2a3 not deleted by this agent: release handed back to the
+  coordinator for the owner to confirm (memory rule: delete only on the user's word); keepalive
+  ticks stop when this agent's turn ends, so the runtime may idle out; nothing on it is needed.

@@ -1,0 +1,107 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1583.05it/s]
+loaded {'jax': '0.11.2', 'kind_dev': 'TPU v5 lite', 'host_load_s': 730, 'ring_cache': True, 'prompt': 256, 'new': 128}
+{"spec": "int8pc", "batch": 1, "tokens_per_s": 48.469091385088774, "ms_per_token": 20.631705101607167, "ms_runs": [20.631705101607167, 20.627397593784735, 20.631707039058256], "hbm_in_use_GiB": 12.067641735076904, "hbm_peak_GiB": 13.916337966918945, "hbm_after_load_GiB": 12.040839195251465, "hbm_limit_GiB": 15.748046398162842, "linear_bytes": {"attn_vec_einsum": 881172480, "kv_einsum": 629473280, "q_einsum": 881262592, "down_proj": 2831523840, "gate_proj": 2832629760, "up_proj": 2832629760, "k_einsum": 15736832}, "linear_GiB": 10.155540466308594, "build_s": 60, "greedy": [[236761, 783, 783, 78
+Traceback (most recent call last):
+  File "/content/q/p3/results/probe/p3_1_decode.py", line 69, in <module>
+    ms, toks = dq.bench_decode(model, B, 256, 128, 512)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 273, in bench_decode
+    last, cache = prefill(state, tokens, cache)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+jax.errors.JaxRuntimeError: RESOURCE_EXHAUSTED: Ran out of memory on HBM, the total memory required for HLO temporaries (17.86G) exceeds available HBM (15.75G). HLO module: jit_prefill.
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+{"spec": "int8pc", "error": "JaxRuntimeError: RESOURCE_EXHAUSTED: Ran out of memory on HBM, the total memory required for HLO temporaries (17.86G) exceeds available HBM (15.75G). HLO module: jit_prefill.", "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 730, "ring_cache": true, "prompt": 256, "new": 128}
+Traceback (most recent call last):
+  File "/content/q/p3/results/probe/p3_1_decode.py", line 62, in <module>
+    nbytes = dq.quantize_model(model, kind, had=had, device=tpu)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 217, in quantize_model
+    qw = make_qw(w, m.group(1), kind, had=had, conv=conv)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 93, in make_qw
+    w2 = to_kn(w, t).astype(jnp.float32)
+         ^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 71, in to_kn
+    return w.reshape(-1, w.shape[-1])
+           ^^^^^^^^^
+AttributeError: 'QW' object has no attribute 'reshape'. Did you mean: 'shape'?
+{"spec": "k128", "error": "AttributeError: 'QW' object has no attribute 'reshape'", "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 730, "ring_cache": true, "prompt": 256, "new": 128}
+Traceback (most recent call last):
+  File "/content/q/p3/results/probe/p3_1_decode.py", line 62, in <module>
+    nbytes = dq.quantize_model(model, kind, had=had, device=tpu)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 217, in quantize_model
+    qw = make_qw(w, m.group(1), kind, had=had, conv=conv)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 93, in make_qw
+    w2 = to_kn(w, t).astype(jnp.float32)
+         ^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 71, in to_kn
+    return w.reshape(-1, w.shape[-1])
+           ^^^^^^^^^
+AttributeError: 'QW' object has no attribute 'reshape'. Did you mean: 'shape'?
+{"spec": "k128+had", "error": "AttributeError: 'QW' object has no attribute 'reshape'", "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 730, "ring_cache": true, "prompt": 256, "new": 128}
+Traceback (most recent call last):
+  File "/content/q/p3/results/probe/p3_1_decode.py", line 62, in <module>
+    nbytes = dq.quantize_model(model, kind, had=had, device=tpu)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 217, in quantize_model
+    qw = make_qw(w, m.group(1), kind, had=had, conv=conv)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 93, in make_qw
+    w2 = to_kn(w, t).astype(jnp.float32)
+         ^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 71, in to_kn
+    return w.reshape(-1, w.shape[-1])
+           ^^^^^^^^^
+AttributeError: 'QW' object has no attribute 'reshape'. Did you mean: 'shape'?
+{"spec": "int4pc", "error": "AttributeError: 'QW' object has no attribute 'reshape'", "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 730, "ring_cache": true, "prompt": 256, "new": 128}
+Traceback (most recent call last):
+  File "/content/q/p3/results/probe/p3_1_decode.py", line 62, in <module>
+    nbytes = dq.quantize_model(model, kind, had=had, device=tpu)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 217, in quantize_model
+    qw = make_qw(w, m.group(1), kind, had=had, conv=conv)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 93, in make_qw
+    w2 = to_kn(w, t).astype(jnp.float32)
+         ^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 71, in to_kn
+    return w.reshape(-1, w.shape[-1])
+           ^^^^^^^^^
+AttributeError: 'QW' object has no attribute 'reshape'. Did you mean: 'shape'?
+{"spec": "g128x", "error": "AttributeError: 'QW' object has no attribute 'reshape'", "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 730, "ring_cache": true, "prompt": 256, "new": 128}
+Traceback (most recent call last):
+  File "/content/q/p3/results/probe/p3_1_decode.py", line 62, in <module>
+    nbytes = dq.quantize_model(model, kind, had=had, device=tpu)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 217, in quantize_model
+    qw = make_qw(w, m.group(1), kind, had=had, conv=conv)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 93, in make_qw
+    w2 = to_kn(w, t).astype(jnp.float32)
+         ^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 71, in to_kn
+    return w.reshape(-1, w.shape[-1])
+           ^^^^^^^^^
+AttributeError: 'QW' object has no attribute 'reshape'. Did you mean: 'shape'?
+{"spec": "kpc", "error": "AttributeError: 'QW' object has no attribute 'reshape'", "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 730, "ring_cache": true, "prompt": 256, "new": 128}
+Traceback (most recent call last):
+  File "/content/q/p3/results/probe/p3_1_decode.py", line 62, in <module>
+    nbytes = dq.quantize_model(model, kind, had=had, device=tpu)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 217, in quantize_model
+    qw = make_qw(w, m.group(1), kind, had=had, conv=conv)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 93, in make_qw
+    w2 = to_kn(w, t).astype(jnp.float32)
+         ^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 71, in to_kn
+    return w.reshape(-1, w.shape[-1])
+           ^^^^^^^^^
+AttributeError: 'QW' object has no attribute 'reshape'. Did you mean: 'shape'?
+{"spec": "k32", "error": "AttributeError: 'QW' object has no attribute 'reshape'", "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 730, "ring_cache": true, "prompt": 256, "new": 128}
+done

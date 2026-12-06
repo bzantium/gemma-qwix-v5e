@@ -36,8 +36,19 @@ if len(sys.argv) > 3:
         if ratios:
             rot.append(f"{B}\tmedian\t\t\t{st.median(ratios):.4f}")
     open(os.path.join(outd, "p3_4_rotation.tsv"), "w").write("\n".join(rot) + "\n"); print(); print("\n".join(rot))
+    eq = [r for r in r46 if r.get("part") == "P3-4" and r.get("ctx") == 8192 and "error" not in r]
+    if eq:
+        i8k = [r for r in rows if r.get("maxbatch") and r["spec"] == "int8pc"][0]
+        e = eq[-1]
+        line = (f"int4 g128 asym (kernel) at int8's max 8k batch\t{e['batch']}\t\t{e['ms_per_token']:.2f}\t{e['tokens_per_s']:.1f}"
+                f"\t(vs int8 at the same batch: {i8k['ms_per_token'] / e['ms_per_token']:.2f}x)")
+        open(os.path.join(outd, "p3_1_maxbatch.tsv"), "a").write(line + "\n"); print(line)
     p6 = ["pair\tkl_mean\tkl_p99\tgreedy_agreement\ttokens\tpassed"]
+    last = {}
     for r in r46:
         if r.get("part") == "P3-6" and "error" not in r:
+            last[r["pair"]] = r
+    for r in last.values():
+        if True:
             p6.append(f"{r['pair']}\t{r['kl_mean']:.6f}\t{r['kl_p99']:.5f}\t{r['agree']:.4f}\t{r['tokens']}\t{r.get('passed', '')}")
     open(os.path.join(outd, "p3_6.tsv"), "w").write("\n".join(p6) + "\n"); print(); print("\n".join(p6))
