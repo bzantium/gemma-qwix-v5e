@@ -396,3 +396,7 @@ Dial and tile positions were measured by hand on each plate.
   is recomputed), the RTN rows and the RTN-store row are requeued KL-only, and the mirror now
   refetches when the remote file is newer. MMLU-Pro rows are unaffected (ref 57.88, RTN int4 g128
   51.92 and MXFP4 52.84, matching Part 1). The KL numbers in `kl_stale/` are not used.
+- Window reload worked (02:16): ref NLL 1.5496, top-128 mass 0.999, matching Part 1. The store
+  path reproduced the on-the-fly RTN row exactly (KL 1.15584 both, on the stale windows). Gate for
+  recording GPTQ/AWQ: the requeued RTN int4 g128 row must reproduce Part 1's all-window kl_mean
+  0.17352 (`results.md` 0.181 is the score-window mean, pick windows 0-15 excluded).
