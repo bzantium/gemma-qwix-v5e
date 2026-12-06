@@ -67,3 +67,13 @@ ptq:awq:g:int4a/128/bf16 | kl,mmlu
 ptq:awq:g:e2m1/32/e8m0ocp | kl,mmlu
 # 05:15 Part 1 int4_t64_had rerun with full-precision rotation (repo-only row; Part 1 all-window KL to compare)
 int4_t64_had | kl
+# 06:05 the 05:07 reruns were skipped (result files existed); old files moved to p2_1/lowprec/, queued again
+ptq:rtn+had:g:int4a/128/bf16 |   kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:int4a/128/bf16 |   kl
+ptq:rtn+had:g:e2m1/32/e8m0ocp |   kl
+ptq:rtn+had@q_einsum,kv_einsum,k_einsum:g:e2m1/32/e8m0ocp |   kl
+ptq:gptq+had:g:int4a/128/bf16 |   kl
+ptq:gptq:g:int4a/128/bf16 |  kl,mmlu
+ptq:gptq:g:e2m1/32/e8m0ocp |  kl,mmlu
+ptq:awq:g:int4a/128/bf16 |  kl,mmlu
+ptq:awq:g:e2m1/32/e8m0ocp |  kl,mmlu
