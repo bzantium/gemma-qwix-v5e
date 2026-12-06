@@ -133,6 +133,15 @@ except Exception as e:
     traceback.print_exc(); row(part="P3-6", error=f"{type(e).__name__}: {str(e)[:400]}")
 free()
 
+# P3-4: the kernel at int8's largest 8k batch (8), so the two formats compare at equal batch and context
+try:
+    m, nb = build("k128")
+    ms, _ = dq.bench_decode(m, 8, 256, 128, 8192)
+    row(part="P3-4", spec="k128", batch=8, ctx=8192, tokens_per_s=8 * 1e3 / ms["ms_per_token"], **ms)
+except Exception as e:
+    traceback.print_exc(); row(part="P3-4", spec="k128", batch=8, ctx=8192, error=f"{type(e).__name__}: {str(e)[:400]}")
+m = None; free()
+
 for spec in EXTRA:   # P3-1 rows that failed in the first process
     try:
         m, nb = build(spec.split("+")[0], had=spec.endswith("+had"))

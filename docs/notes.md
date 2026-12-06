@@ -76,7 +76,7 @@ Interesting questions that don't serve this post's promise. One entry each:
 
 ## Part 3, P3-2 causes beyond (a)-(d) (2026-12-06)
 
-- ON HOLD (full model reaches the bytes ideal, see journal Round 43; scan harness suspected): The kernel's wall at batch 1-8 is the dot, not HBM: on gate_up at M = 1 the full kernel takes
+- RETRACTED (microbench artifact, journal Round 44; in the full model the kernel reads HBM at int8's rate): The kernel's wall at batch 1-8 is the dot, not HBM: on gate_up at M = 1 the full kernel takes
   0.077 ms over the scan floor, unpack alone 0.058, dots alone on a constant tile 0.061, while the
   int4 bytes alone would take 0.036 ms (s3-diag rows in results/probe/p3_2). XLA's int4 per channel
   sits at the dot-only time. Per-channel and g128 cost the same, so per-block scaling is not the cost.

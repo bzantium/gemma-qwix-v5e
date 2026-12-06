@@ -1092,3 +1092,24 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
 - linear_GiB in these rows counts 4-bit arrays at 1 byte (fixed in q/decode.py); HBM after load is
   the figure to use. hbm_peak is process-lifetime, not per format.
 - Units since 14:52: about 7.1. P3-4/P3-6 process started 16:58.
+
+## Round 44: P3-4 paired, P3-7 harness check, P3-6 first try (2026-12-06, 16:58 to 17:31 UTC)
+
+- P3-4 rotation, 3 paired rebuilds (results/raw/v5e-p3-4-6-2026-12-06/p3_4_6_run1.jsonl): kernel
+  g128 12.33 / 12.33 / 12.34 ms at batch 1 without rotation, 12.47 / 12.47 / 12.47 with: +1.1%;
+  batch 8 16.76 to 16.71 (-0.3%). Under the 5% bar: no fused prologue. H11 holds.
+- P3-7 harness check (results/probe/p3_7/p3_7.jsonl): scan vs unrolled (separate weight arrays),
+  per-token sums. Scan: int8 23.1, kernel 21.0 (1.10x); unrolled: int8 31.5, kernel 20.9 (1.51x);
+  minus each harness's noop floor: scan 17.4 vs 15.3, unrolled 22.2 vs 11.6. Neither harness adds
+  up to the measured step (int8 20.66, kernel 12.31 ms per token with attention and the 2 GB tied
+  head included). Part 4 gate result: the per-shape table is not additive within 15% for the
+  kernel; per-shape microbenchmarks of small decode matmuls on v5e misrank formats. The journey
+  chart in the post should use full-model steps where it can; the scan rows stay in the repo as
+  "how it was measured" with this caveat. notes.md's "dot is the wall" is retracted (microbench
+  artifact; in the model the kernel reads HBM at int8's rate).
+- P3-6 first try: XLA path against itself after a rebuild (different jitted graph for the second
+  pass): mean token KL 0.0018, greedy agreement 98.7% over 24954 tokens: the run-to-run reference.
+  The kernel's full-window forward (about 1024 rows) overflowed VMEM; w4mm now splits inputs over
+  128 rows into chunks (CPU test). Rerun started 17:31 with the kernel at batch 8 and 8k context
+  added (int8's largest 8k batch, for an equal-batch comparison).
+- Units since 14:52: about 9.1.
