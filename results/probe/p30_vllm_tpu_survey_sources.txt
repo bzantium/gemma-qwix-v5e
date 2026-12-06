@@ -1,0 +1,13 @@
+# P30 survey sources (read 2026-12-06, no compute)
+repo vllm-project/tpu-inference main 2a7490cb1678e7acaf080f5cdf91da7ba332a73a (latest tag v0.34.0 -> 6c818712b458bb165f3145b3e77bd66a05b3a308)
+repo vllm-project/vllm tag v0.34.0 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca
+repo openxla/tokamax main a552728ef3c1e92cedebaaa53f6c921c45ec9bc6 (TI pins tokamax==0.0.18.dev20261116)
+repo google/qwix tag 0.1.2 6f1695f7f8de9a762be62c9d887dbdcabaa99194
+repo jax-ml/jax tag jax-v0.11.2 32544801e26115ac1794926d027148abf3baf009
+hf google/gemma-4-12B-it 43c9d014b231474fa7212dbb48a762566c2b255d config.json (arch Gemma4UnifiedForConditionalGeneration)
+hf google/gemma-4-12B-it-qat-w4a16-ct config.json (compressed-tensors pack-quantized int4 symmetric group 32, lm_head ignored)
+issues tpu-inference: #3543 #3540 #3360 #3126 #1262 #2453 #2332 #3225 #3454 #3907
+prs tpu-inference: #3653 merged 1bd2d5a42af324706baff94f85cf6b8e8db8eea2 (JAX W4A16 linear); #3487 open (vLLM-path W4A16); #3660 open (JAX W4A16 MoE); #2568 open
+web https://cloud.google.com/blog/products/ai-machine-learning/hex-llm-on-tpus-in-vertex-ai-model-garden/ (2024-07-27, Gemma 7B 8x v5e)
+web https://cloud.google.com/blog/topics/developers-practitioners/vllm-performance-tuning-the-ultimate-guide-to-xpu-inference-configuration (2025-08-26, no v5e numbers)
+web https://dev.to/rubenszmm/pallas-kernel-vllm-on-tpu-leverage-gemma-throughput-to-19511-tokens-per-second-1h0e (third party, Gemma 2B v5e, read via search summary only)
