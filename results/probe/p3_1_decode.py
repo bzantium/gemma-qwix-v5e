@@ -4,7 +4,7 @@ storage format (q/decode.py), Tunix's KV cache with `use_sliding_window_kv_cache
   python results/probe/p3_1_decode.py OUT KINDS [--maxbatch]
 
 KINDS: comma list of q/decode.py kinds, `+had` for Part 2's online rotation (e.g.
-int8pc,int4pc,g128x,k128,k128+had,kpc,k32). Per kind: weights from the host copy of the bf16 model,
+int8pc,int4pc,g128x,k128,k128+had,kpc,k32; a `!mb` suffix runs --maxbatch for that kind only). Per kind: weights from the host copy of the bf16 model,
 quantized with RTN on the chip (codes don't change speed; brief, Gate A), then batch 1 and 8, a
 256-token prompt, 128 greedy decoded tokens, median of 3 runs after a warm-up (ms per token), HBM in
 use and peak, bytes per linear type, and the greedy tokens (P3-6 agreement). --maxbatch adds P3-4's
@@ -53,6 +53,8 @@ def fits(model, batch, cache, prompt=256, n=16):
 
 
 for spec in KINDS:
+    mb = MAXB or spec.endswith("!mb")
+    spec = spec.removesuffix("!mb")
     kind, had = spec.split("+")[0], spec.endswith("+had")
     try:
         model = nnx.merge(gdef, hstate)       # fresh modules over the host arrays
@@ -67,7 +69,7 @@ for spec in KINDS:
             ms, toks = dq.bench_decode(model, B, 256, 128, 512)
             row(spec=spec, batch=B, tokens_per_s=B * 1e3 / ms["ms_per_token"], **ms, **after_load,
                 greedy=toks[:, :32].tolist())
-        if MAXB:   # largest batch at 8k context: double, then bisect between the last fit and first failure
+        if mb:   # largest batch at 8k context: double, then bisect between the last fit and first failure
             lo, hi, b = 0, None, 8
             while hi is None and b <= 512:
                 r = fits(model, b, 8192)
