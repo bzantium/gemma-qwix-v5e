@@ -400,3 +400,11 @@ Dial and tile positions were measured by hand on each plate.
   path reproduced the on-the-fly RTN row exactly (KL 1.15584 both, on the stale windows). Gate for
   recording GPTQ/AWQ: the requeued RTN int4 g128 row must reproduce Part 1's all-window kl_mean
   0.17352 (`results.md` 0.181 is the score-window mean, pick windows 0-15 excluded).
+- **Run 1 server OOM-killed (about 02:30)** in the GPTQ int4 g128 build after layer 40: the 24 GB
+  host model, the in-RAM store (int8 codes, about 1 byte per weight) and the GPTQ host temporaries
+  (inverse Hessians, stats) passed 47 GB; no traceback (SIGKILL). The RTN store had fit (6 GB left).
+  Fix: `ptq.build(store_dir=...)` writes the codes to `.npy` and memory-maps them back (page cache,
+  reclaimable); the server removes `OUT/store_tmp` after each ptq line. Tiny test: disk store equals
+  the RAM store exactly. Run 2 started 02:33 with the same queue, the RTN gate rows first; run-1
+  outputs moved to `p2_1/run1/` (only the reloaded ref KL there is on the right windows).
+  Cost of the loss: about 25 min of runtime (host load plus 11 min of GPTQ).

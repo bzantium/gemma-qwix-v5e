@@ -55,6 +55,14 @@ def test_rtn_store_is_part1_rtn():
     np.testing.assert_array_equal(np.asarray(a), np.asarray(b))
 
 
+def test_disk_store_matches_ram_store(tmp_path):
+    c = ctx(); fmt = "g:e2m1/32/e8m0ocp"
+    ram = ptq.build(c, "gptq", fmt, chunk=4, log=lambda m: None)
+    disk = ptq.build(c, "gptq", fmt, chunk=4, log=lambda m: None, store_dir=str(tmp_path))
+    assert any(isinstance(v[0], np.memmap) for v in disk[0][0].values())
+    np.testing.assert_array_equal(np.asarray(forward(c, store=ram)), np.asarray(forward(c, store=disk)))
+
+
 @pytest.mark.parametrize("fmt", ["g:int4a/128/bf16", "g:e2m1/32/e8m0ocp"])
 def test_gptq_and_awq_stores(fmt):
     c = ctx()

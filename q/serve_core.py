@@ -1,5 +1,5 @@
 """Per-config evaluation for q.serve (reloaded when this file changes; see q/serve.py)."""
-import json, os, re, time, traceback, importlib
+import json, os, re, shutil, time, traceback, importlib
 import numpy as np
 import jax, jax.numpy as jnp
 from flax import nnx
@@ -241,7 +241,8 @@ def run_line(line, c):
             _, method, fmt = name.split(":", 2)
             G.parse(fmt); assert c.get("calib") is not None, "serve needs --calib for ptq lines"
             tb = time.time()
-            c["store"] = ptq.build(c, method, fmt, log=lambda m: print(m, flush=True))
+            c["store"] = ptq.build(c, method, fmt, log=lambda m: print(m, flush=True),
+                                   store_dir=os.path.join(c["args"].out, "store_tmp"))
             build_s = time.time() - tb
             spec, clip = {t: fmt for t in ALL}, True   # for eff_bits; stream_chunk uses the store
         else:
@@ -279,4 +280,5 @@ def run_line(line, c):
                   open(os.path.join(out_dir, "failed_" + safe(name) + ".json"), "w"))
     finally:
         c["store"] = None   # free the host copy of a ptq model before the next line
+        shutil.rmtree(os.path.join(c["args"].out, "store_tmp"), ignore_errors=True)
         c["keep"] = ()

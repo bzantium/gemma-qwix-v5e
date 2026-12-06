@@ -11,6 +11,7 @@ The store keeps each tensor as int8 half-codes plus block scales (and AWQ's chan
 1 byte per weight on the host, so a quantized 12B sits next to the bf16 base (q/gptq_awq.py
 half_codes). apply_layer decodes one layer on the device during evaluation (q/serve_core.py).
 """
+import os
 import time
 import numpy as np
 import jax, jax.numpy as jnp
@@ -54,7 +55,10 @@ def apply_layer(st_dev, lay, b):
     return jax.tree_util.tree_map_with_path(f, st_dev)
 
 
-def build(c, method, fmt, chunk=4, log=print):
+def build(c, method, fmt, chunk=4, log=print, store_dir=None):
+    """With store_dir, the int8 codes go to .npy files there and are memory-mapped back, so the
+    host keeps about 12 GB less in anonymous memory (the in-RAM store plus GPTQ temporaries got the
+    server OOM-killed on a 47 GB host, 2026-12-06). Page cache is reclaimable."""
     model, dev = c["model"], c["tpu"]
     cal = c["calib"]
     n, T = cal.shape
@@ -68,6 +72,8 @@ def build(c, method, fmt, chunk=4, log=print):
     vd = jax.device_put(valid, dev)
     xs = [c["embed"](c["emb_dev"], jax.device_put(jnp.asarray(cal[k:k + chunk]), dev)) for k in range(0, n, chunk)]
     store, t0 = [], time.time()
+    if store_dir:
+        os.makedirs(store_dir, exist_ok=True)
     from q.serve_core import layer_fn
     for i, (gdef, st) in enumerate(c["layer_defs"]):
         t1 = time.time()
@@ -98,7 +104,11 @@ def build(c, method, fmt, chunk=4, log=print):
             raise ValueError(method)
         lay = {}
         for k, (out, S, cs) in new.items():
-            lay[k] = (np.asarray(half_codes(out, S, b)), np.asarray(S),
+            code = np.asarray(half_codes(out, S, b))
+            if store_dir:
+                f = os.path.join(store_dir, f"{i}_{len(lay)}.npy"); np.save(f, code)
+                code = np.load(f, mmap_mode="r")
+            lay[k] = (code, np.asarray(S),
                       None if cs is None else np.asarray(cs), type_of(k), tuple(lins[k].shape))
         store.append(lay)
         st_q = apply_layer(st_dev, lay, b)
