@@ -813,3 +813,30 @@ parameters restored to bf16.
 - No open high or medium body gap remains; exp-review-2 stays skipped. Next: Phase 3 draft
   (blog-post skill), after `phase_check.py check ... draft-review-1`. The H8 Block-AP line runs
   meanwhile; its section is drafted when it lands.
+
+## Round 29 (step: draft-review-1, H8 check): the flat Block-AP run is not a no-op (2026-12-06, about 11:55 UTC)
+
+- post-branch: written into docs/phase.md before `git checkout -b post/gemma4-4bit-outliers-rotation`
+  (same command, before the checkout) and committed in a62ba06.
+- The +had+bap run kept its start on layers 0, 8, 16 (held-out ratio exactly 1.000). Coordinator
+  check, on the tiny model (`tests/test_blockap_diag.py`, CPU, guarded): gradients reach W and S
+  in the rotated basis (max |grad| > 0 on every tensor; rotation blocks 128/256 applied inside the
+  differentiated student), 20 steps on one window move W and S and cut that window's loss
+  (20.5 -> 13.8 GPTQ, 24.2 -> 15.1 GPTQ + Hadamard). Not a no-op: in the real stop rule the held-out
+  loss rises at every check (tiny: 23.8 -> 30.6 -> 36.7) and so does the training loss, so the
+  start is kept and the ratio prints as exactly 1.000.
+- Tiny sweep (128 windows): at the planned rates (W 2e-5, S 1e-4) held-out loss jumps 32.0 -> 48.9
+  after half an epoch; S at 1e-5 or gradient accumulation of 8 windows keep it near flat. Read:
+  the scale learning rate is too high for one-window Adam steps (an Adam step moves each scale by
+  about the learning rate, a large fraction of a scale this small). The tiny model is random, so it
+  cannot show what generalizes.
+- Decision (a fix of a setup that makes the loss worse, journaled as a deviation from Round 20's
+  "no learning-rate sweep"): `bapdiag:3@gptq+had+bap` trains layers 0-2 of the real model under
+  six settings (W/S rates 2e-5/1e-4, 2e-5/1e-5, 2e-6/1e-5, 2e-6/1e-6, and accumulation 8 at
+  2e-5/1e-4 and 2e-6/1e-5), held-out loss on the calibration holdout only (no eval windows). If one
+  setting improves held-out loss on the first layers, the rotated line reruns with it (the current
+  result moves aside); if none does, rotated Block-AP is a genuine zero at this budget and the GPTQ
+  fallback line runs by the Round 26 rule. About 15 min, about 1.5 units.
+- `q/blockap.py` now logs the held-out and training curves per layer; `ACCUM` option
+  (optax.MultiSteps); `q/ptq.py` `ptq_max_layers`; `bapdiag:` line in `q/serve_core.py`; tests
+  `test_blockap_diag.py`, `test_bapdiag_tiny.py` pass on the host CPU.

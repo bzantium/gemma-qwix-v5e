@@ -206,6 +206,8 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
         os.makedirs(store_dir, exist_ok=True)
     from q.serve_core import layer_fn
     for i, (gdef, st) in enumerate(c["layer_defs"]):
+        if i >= c.get("ptq_max_layers", 10 ** 9):   # bapdiag: lines build only the first layers
+            break
         t1 = time.time()
         st_dev = jax.device_put(st, dev)
         if opt["bap"]:

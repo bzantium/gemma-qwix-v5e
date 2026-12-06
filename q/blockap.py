@@ -28,6 +28,7 @@ from q.calib import from_kn, to_kn, type_of
 from q.gptq_awq import rot_k
 
 LR_W, LR_S = 2e-5, 1e-4
+ACCUM = 1   # windows per optimizer step (gradient accumulation, optax.MultiSteps)
 MAX_EPOCHS, PATIENCE, MIN_REL, HOLDOUT = 4, 2, 0.005, 8
 
 
@@ -66,7 +67,8 @@ _steps = {}
 
 def _fns(c, i, gdef, st, b, hs):
     key = (str(c["model"].layers[i].attn.attn_type),
-           tuple((x.shape, str(x.dtype)) for x in jax.tree_util.tree_leaves(st)), b, tuple(sorted(hs.items())))
+           tuple((x.shape, str(x.dtype)) for x in jax.tree_util.tree_leaves(st)), b, tuple(sorted(hs.items())),
+           LR_W, LR_S, ACCUM)
     if key in _steps:
         return _steps[key]
     from flax import nnx
@@ -91,6 +93,8 @@ def _fns(c, i, gdef, st, b, hs):
 
     opt = optax.multi_transform({"w": optax.adam(LR_W), "s": optax.adam(LR_S)},
                                 lambda ps: {k: ("w", "s") for k in ps})
+    if ACCUM > 1:
+        opt = optax.MultiSteps(opt, every_k_schedule=ACCUM)
 
     @jax.jit
     def step(params, ost, fixed, st, x, y, pos, am):

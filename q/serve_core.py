@@ -229,6 +229,9 @@ def finish_mmlu(c, name, ll, rc):
         r["b_ref_only"] = int((rcor & ~correct).sum()); r["c_q_only"] = int((~rcor & correct).sum())
     return r
 
+BAPDIAG = [(2e-5, 1e-4, 1), (2e-5, 1e-5, 1), (2e-6, 1e-5, 1), (2e-6, 1e-6, 1), (2e-5, 1e-4, 8), (2e-6, 1e-5, 8)]
+
+
 def run_line(line, c):
     out_dir = c["args"].out
     name, _, tsel = [x.strip() for x in line.partition("|")]
@@ -240,6 +243,31 @@ def run_line(line, c):
             print("h5 stats done", flush=True)
         except Exception:
             traceback.print_exc()
+        return
+    if name.startswith("bapdiag:"):   # bapdiag:<layers>@<method>:<fmt>  Block-AP settings on the first layers
+        from q import calib, gptq_awq, blockap, ptq
+        for m in (calib, gptq_awq, blockap, ptq):
+            importlib.reload(m)
+        n, rest = name.split(":", 1)[1].split("@")
+        method, fmt = rest.split(":", 1)
+        os.makedirs(os.path.join(out_dir, "bapdiag"), exist_ok=True)
+        path = os.path.join(out_dir, "bapdiag", "bapdiag.jsonl")
+        c["ptq_max_layers"] = int(n)
+        try:
+            for lrw, lrs, acc in BAPDIAG:
+                blockap.LR_W, blockap.LR_S, blockap.ACCUM = lrw, lrs, acc
+                c.pop("bap_stats", None)
+                ptq.build(c, method, fmt, log=lambda m: print(m, flush=True), store_dir="pack4",
+                          fallback_dir=os.path.join(out_dir, "store_tmp"))
+                for r in c["bap_stats"]:
+                    r = dict(r, lr_w=lrw, lr_s=lrs, accum=acc, method=method, fmt=fmt)
+                    print("bapdiag", json.dumps(r), flush=True)
+                    open(path, "a").write(json.dumps(r) + "\n")
+            print("bapdiag done", flush=True)
+        except Exception:
+            traceback.print_exc()
+        finally:
+            c.pop("ptq_max_layers", None); c.pop("bap_stats", None); c.pop("store", None)
         return
     if name.startswith("h6rot:"):   # h6rot:<layer>,<layer>@<fmt>,<fmt>  (q/h6rot.py; OUT/h6rot/h6rot.jsonl)
         from q import calib, gptq_awq, h5, h6rot

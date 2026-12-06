@@ -23,5 +23,7 @@ ptq:gptq+had:g:int4a/128/bf16 | mmlu
 # review P5 (journal Round 26): does rotation help GPTQ where H6 found the cause? local errors, 12 layers
 h6rot:1,5,9,13,17,21,25,29,33,37,41,45@g:int4a/128/bf16,g:e2m1/32/e8m0ocp
 ptq:gptq+had+bap:g:int4a/128/bf16 | kl,mmlu
+# journal Round 29: Block-AP settings on layers 0-2 (the +had+bap run kept its start on every layer)
+bapdiag:3@gptq+had+bap:g:int4a/128/bf16
 # P2-5 secondary GPTQ Block-AP line: conditional on the +had+bap pick (review P5, journal Round 26)
 STOP
