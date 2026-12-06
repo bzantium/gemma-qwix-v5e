@@ -548,3 +548,11 @@ parameters restored to bf16.
   and requeued. 04:59 `ptq:gptq+had` int4 came out NaN (KL and NLL); the same arm with and
   without the 4-bit store is finite on the tiny model, so the cause is specific to the 12B run;
   under investigation, the row is not used.
+- **05:05 precision fix.** The NaN came from the rotated Hessian: on the TPU an f32 matmul runs
+  in bf16 passes by default, and the rotated 15360 x 15360 Hessian lost positive definiteness.
+  The same default touched every f32 matmul in the builds: capture Hessians (x^T x), GPTQ updates,
+  AWQ losses, rotations. The bf16 model forward is unaffected (bf16 inputs). `ptq.build` now runs
+  under `jax.default_matmul_precision("highest")`. Rows built before (P2-1 GPTQ and AWQ, both
+  formats; the RTN + Hadamard rows) are rerun; RTN rows and RTN + bf16-row rows use no f32
+  matmul that matters (only mean |x|), so they stand. Old raw files stay in
+  `results/raw/v5e-p2-1-2026-12-06/`; the reruns go to a new raw dir.
