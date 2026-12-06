@@ -356,6 +356,10 @@ above (Parts table, eval suite, P2-* plan row), this section wins.
   4-bit Gemma 4 Only With GPTQ" (in the draft; "Fixes" overclaimed, review D6); "Rotation Alone Made It Worse: Fixing Gemma 4's
   4-bit Outliers With GPTQ"; "Where Gemma 4 Breaks at 4 Bits, and Why Rotation Needs GPTQ to Fix
   It". Settled at Gate B.
+- **Cover (owner's choice for this post, 2026-12-06):** B of the photoreal round, the console's
+  meter bridge twice (two of sixteen meters pinned above, all sixteen even below), without the
+  message line; meter lights drawn in code (`analysis/cover_ai_p2_composite.py`). A per-post
+  decision: the site's "one message line" rule is unchanged.
 - **Gate A (Part 2) approved:** 2026-12-06, by the owner (relayed by the coordinator), as written
   above: scope 1 (trace and fix the coarse formats), compute A (one training method), estimate
   about 62 units, cap 70. Also approved: the Part 1 title stays; state files may be public once

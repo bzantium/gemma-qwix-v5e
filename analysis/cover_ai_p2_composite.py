@@ -43,6 +43,15 @@ def console(even=False):
             f = k / nseg
             col = (255, 52, 36) if f > 0.82 else (255, 176, 40) if f > 0.6 else (70, 236, 110)
             d.rectangle([cx - ww / 2, yt, cx + ww / 2, yb], fill=col)
+    # darken the plate's own dummy segments and scale marks inside each meter window, so only the
+    # code-drawn lights read (the marks look like tiny numbers, and uneven dummies broke "even")
+    win = Image.new("L", (W, H), 0)
+    dw = ImageDraw.Draw(win)
+    for i in range(16):
+        cx = (128.5 + 36.3 * i) * S
+        dw.rectangle([cx - 11 * S, 30 * S, cx + 11 * S, 123 * S], fill=255)
+    m = np.asarray(win.filter(ImageFilter.GaussianBlur(1.5 * S))).astype(float)[..., None] / 255
+    img = img * (1 - 0.82 * m)
     seg = np.asarray(light).astype(float) / 255
     glow = np.asarray(light.filter(ImageFilter.GaussianBlur(14 * S / 3.44))).astype(float) / 255
     img = 1 - (1 - img) * (1 - seg * 0.95) * (1 - glow * 0.9)  # screen blend: light on dark glass
