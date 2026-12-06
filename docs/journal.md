@@ -868,7 +868,8 @@ parameters restored to bf16.
   kept the start (their held-out loss rises at every check), layers 20-46 cut the held-out loss
   by 2-32% (layer 46: 0.678). The trained layers are exactly the ones whose block-output MSE is in
   the hundreds (127 to 738, against 1 to 60 earlier): the loss is the summed squared error of the
-  residual-stream output, so a few huge residual dimensions dominate it.
+  residual-stream output, so large-norm layers (and likely a few huge residual dimensions, not
+  measured) dominate it.
 - Not a write-back bug: `tests/test_blockap_consistency.py` (tiny model, CPU, guarded on the
   runtime host; 3 passed) shows (1) with both learning rates at 0 the +bap build stores exactly the
   GPTQ + Hadamard codes and scales, (2) after training, the stored and served layer gives the same
