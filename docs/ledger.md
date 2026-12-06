@@ -84,3 +84,11 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | D6-11 | draft | text | low | body | GPTQ memory-fix narration, extra RTN sizes, undefined rotation block size, "whole-tensor curve" | unverified | memory fixes one sentence; 2% sentence cut; block sizes 256 to 1,024 stated; curve wording replaced | done |
 | D6-12 | draft | code | low | repo | 44 and 884 to 3,473 traced only to the journal; kv 6.2x vs 6.3x | unverified | p2_2_act.tsv from analyze_p2_2; results.md 6.2x | done |
 | D6-13 | draft | text | low | body | heading "A little training on top" names an activity; "first 20 layers" overstated | unverified | heading "Training on top made it worse"; "all but one of the first 20" | done |
+| D7-1 | draft | text | medium | body | localization (kv) and cause (down_proj most uneven) not connected | confirmed | stated as not pinned down | done |
+| D7-2 | draft | text | medium | body | targeted 0.5% under RTN vs 1% with GPTQ unexplained | confirmed | "1%, the middle size; GPTQ with 0.5% was not run" | done |
+| D7-3 | draft | text | medium | body | rotation alone helps int4 RTN end to end (KL -0.010 [-0.019, -0.002]) | confirmed (rerun locally) | TL;DR, text, title "Most With GPTQ"; results.md P2-4 line | done |
+| D7-4 | draft | text | medium | body | NVFP4-like comparison holds on KL only; MMLU-Pro -1.92 resolved | confirmed (rerun locally) | "on KL", MMLU gap stated; results.md line | done |
+| D7-5 | draft | text | low | body | AWQ also resolves over re-quantized QAT on MMLU-Pro; AWQ "strongest" incl. rows not run; rotation "last" only for MXFP4; TL;DR AWQ note; figure label plural | confirmed | reworded; figure re-rendered | done |
+| D7-6 | draft | scope | high | body | owner cut: Block-AP section out of the post, H8 to repo | owner | section, TL;DR, lessons, reading removed; README "what else was tried" | done |
+| D7-7 | draft | text | medium | body | ending reopened Part 1's decode measurement | confirmed | ending cites Part 1 timing, asks kernel and online-rotation cost | done |
+| D7-8 | draft | text | low | body | MMLU resolution clause scope; "every rotated layer" overstated | confirmed | scoped | done |

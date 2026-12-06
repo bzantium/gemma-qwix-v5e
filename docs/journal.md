@@ -937,3 +937,13 @@ parameters restored to bf16.
   explained; reported as an observation. `p2_5_nll.tsv`.
 - Single rerun as approved; no further Block-AP lines. Runtime kept up (owner has not answered on
   stopping it); server finished its queue ("done").
+
+## Round 36 (draft-review-2, D7): owner cut and ending (2026-12-06, about 14:00 UTC)
+
+Owner (relayed): remove Block-AP and every training reference from the post, keep it in the repo
+(H8 to `repo`, "owner cut, off the main line"), and end by leading into Part 3. Done: section,
+TL;DR bullet, lesson and EfficientQAT reference removed; README lists Block-AP under what else was
+tried. D7 round a (reader, facts) and round b (cut draft) acted on (docs/reviews/D7/). The facts
+lens found rotation alone helps int4 RTN slightly (0.010 KL, resolved), so the title dropped "Only
+With GPTQ" for "Most With GPTQ" (coordinator check). The ending cites Part 1's decode matmul timing
+and asks what a kernel wins back and what the online rotation costs. Next: preview, cover-loop.
