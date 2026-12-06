@@ -102,8 +102,10 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
   disjoint from calibration, thinking OFF everywhere (stated in every table; thinking traces
   would multiply generation cost several times on one v5e, and Google's card numbers are with
   thinking, so ours sit lower and leave headroom):
-  1. **Primary: KL to the 12B bf16 reference** (+ NLL) on 64 WikiText-2 test windows of 512
-     tokens (CC BY-SA), bf16 from a layer-streamed forward, cached top-128 log-probs + logsumexp.
+  1. **Primary: KL to the 12B bf16 reference** (+ NLL) on 64 UltraChat-200k `test_sft` windows of
+     512 tokens in Gemma 4's chat format with thinking off (the empty thought block restored),
+     assistant targets only; bf16 from a layer-streamed forward, cached top-128 log-probs +
+     logsumexp. WikiText-2 (CC BY-SA) is a secondary, repo-only column.
   2. **MMLU-Pro** (TIGER-Lab/MMLU-Pro, MIT per its HF card), log-prob scoring
      over the 10 options, zero-shot, fixed subject-stratified subset of 2,500 of 12,032 questions.
      Prefill only, so a true 12B bf16 row is possible by layer streaming. Card: 12B 77.2% (with
@@ -172,6 +174,8 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
   start of Part 2; Part 2 within 70), buying units, and anything public (repo visibility, blog PR
   merges, upstream PRs, posts). Progress reports at milestones only. Part 1's publication steps on
   2026-12-12 go through the coordinator.
+- **Eval protocol (owner decision, 2026-12-06):** keep the eval as is: thinking off everywhere,
+  MMLU-Pro zero-shot with log-prob scoring of the answer letters, no thinking-on rows.
 - **Working rule (owner, 2026-12-06):** feasibility first, cheaply: `docs/feasibility.md` keeps,
   per part, the riskiest assumptions, what was checked with zero-unit probes (docs, source, tiny
   local runs under `scripts/capped.sh`, existing data) and a go / risk / blocker verdict. Execution
