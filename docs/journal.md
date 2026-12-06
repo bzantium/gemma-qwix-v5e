@@ -1136,3 +1136,8 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
   of the 30-unit cap. Runtime gqv5e-p2a3 not deleted by this agent: release handed back to the
   coordinator for the owner to confirm (memory rule: delete only on the user's word); keepalive
   ticks stop when this agent's turn ends, so the runtime may idle out; nothing on it is needed.
+- 18:20 UTC: the coordinator deleted gqv5e-p2a3 on the owner's direct approval ("추천대로
+  진행해줘" to "실험이 끝나면 런타임을 꺼도 될까요?"). Final Part 3 compute: about 11.4 of the
+  30-unit cap. Any new runtime needs the owner's OK through the coordinator.
+- Part 4 gate result recorded in brief.md (fails on additivity; Part 4 re-scoped at its gate; the
+  owner decides what it becomes). Post speed claims use full-model numbers only.

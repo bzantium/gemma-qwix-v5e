@@ -217,6 +217,17 @@ This section wins over older text above where they differ.
   run-to-run spread (if every 4-bit layout runs at the same speed, latency collapses to bytes and
   Part 4's objective is the Part 1 bytes axis again, so Part 4 is re-scoped at its gate). If (2)
   fails, Part 4 measures latency end to end per candidate (costlier) or is re-scoped.
+- **Part 4 gate result (Part 3 Phase 2, 2026-12-06): fails on (2); Part 4 is re-scoped at its
+  gate.** (1) delivered with gaps: per-shape table for 7 shapes x {bf16, int8 pc, int4 pc, XLA int4
+  g128 best-of} and kernel {g128, per channel, g32} x batch {1, 8}, rotation per K, 3 processes
+  (results/probe/p3_5/; kernel g32 for down missing, VMEM). (2) fails: summed over the 48 layers the
+  table predicts the kernel at 1.10x int8 (scan harness) or 1.51x (unrolled harness), while the
+  measured full-model step is 1.68x (results/probe/p3_7/, journal Rounds 43-44): small isolated
+  decode matmuls on v5e are not additive and misrank formats. (3) on the full model: kernel g128
+  12.31, per channel 12.12, g32 16.70 ms per token at batch 1 (spread under 0.1%), so layouts do
+  differ, mostly by bytes (g32 is the exception). What Part 4 does instead (end-to-end latency per
+  candidate, or the bytes axis) is the owner's call through the coordinator; not decided here.
+  The Part 3 post uses full-model numbers for every speed claim.
 - **Part 4** objective: minimize measured v5e decode latency (from Part 3's per-shape latency
   table, see the Part 4 gate above) under a KL budget, not bytes; served as JAX, no vLLM. Before planning it, write down why an agent could beat ILP
   here: KL interactions across layers are not additive, which an ILP over per-layer costs assumes.
