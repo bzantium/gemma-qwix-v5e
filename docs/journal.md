@@ -947,3 +947,29 @@ tried. D7 round a (reader, facts) and round b (cut draft) acted on (docs/reviews
 lens found rotation alone helps int4 RTN slightly (0.010 KL, resolved), so the title dropped "Only
 With GPTQ" for "Most With GPTQ" (coordinator check). The ending cites Part 1's decode matmul timing
 and asks what a kernel wins back and what the online rotation costs. Next: preview, cover-loop.
+
+# Part 3
+
+## Round 37: Phase 0-1 (step: plan-review, setup), 2026-12-06, about 13:45-14:05 UTC
+
+- **Setup:** Part 3 runs in a git worktree (`~/project/gemma-qwix-v5e-p3`, branch `part3`) while
+  Part 2 finishes on main. `phase_check.py init . research-post --cycle "Part 3" --new-cycle` moved
+  the Part 2 gates to `docs/phase-part-2.md` on this branch only (main's `docs/phase.md` is
+  untouched); the new `docs/phase.md` has cycle "Part 3".
+- **Owner decisions relayed (2026-12-06):** no vLLM in Part 3; optimization journey with the fused
+  Pallas kernel as the main lever and the rotation's cost as one section; NVFP4-like lookup only if
+  cheap; a Part 4 gate (brief.md, series arc); Part 2's final title "A Few Loud Channels: Why
+  Rotation Alone Isn't Enough for 4-bit Gemma 4".
+- **Runtime:** gqv5e-p2a3 handed to Part 3 at about 13:46 UTC (owner: "runtime to Part 3");
+  keepalive taken over (get_runtime about every 5 min, execute_code in session `p3ka`). Up since
+  00:49 UTC. Balance about 40 units at about 13:55 UTC (owner, Colab UI); rate about 3.4 units per
+  runtime hour (brief.md).
+- **Ran (probes):** P31 on CPU (kernel correct in interpret mode), P32 on the runtime (about 5 min
+  of TPU across three tries: try 1 failed on block-shape rules, try 2 on unaligned scale rows; both
+  kept as `p32_try*.jsonl` where pulled), P33 bytes model. Results in brief.md "Part 3 probe
+  results".
+- **Compute:** Part 3 runtime time since handoff about 0.3 h, about 1 unit (wall time at 3.4/h).
+- **Decisions:** speed runs use RTN codes of the real 12B (speed does not depend on code values),
+  rotation applied online as in Part 2; correctness = kernel vs XLA path on the same weights.
+  P3-v (vLLM) dropped. NVFP4-like is optional, repo only.
+- **Next:** plan review P8 (stage plan), then Gate A to the coordinator.

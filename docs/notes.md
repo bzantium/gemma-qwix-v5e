@@ -63,3 +63,13 @@ Interesting questions that don't serve this post's promise. One entry each:
   +0.027. Still parked: the normalized objective, and why the tuned model's NLL fell below bf16's.
 - **Why parked:** H8 is decided (hurts at both rates); the owner approved a single rerun.
 - **Own post?** no; a section in Part 2 if run.
+
+### vLLM TPU serving of the 4-bit 12B (parked 2026-12-06, owner dropped it from Part 3)
+
+- **Seen so far:** zero-unit survey `results/probe/p30_vllm_tpu_survey.md`: the 12B's HF
+  architecture is not on tpu-inference's JAX path, W4A16 raises on the vLLM path (PR #3487), group
+  128 takes the XLA slow path on v5e, no plug-in API for a custom kernel.
+- **Next experiment:** recheck PR #3487 and a text-only `Gemma4ForCausalLM` override; serve
+  `google/gemma-4-12B-it-qat-w4a16-ct` on one v5e-1.
+- **Why parked:** owner decision 2026-12-06; Part 3 stays in JAX.
+- **Own post?** maybe later, a serving post once the 12B boots on vLLM TPU.

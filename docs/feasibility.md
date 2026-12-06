@@ -21,7 +21,24 @@ Published as PR #83 (not merged). Every number traces to `docs/results.md`.
 | a local-error ranking of tensors predicts KL (H5) | not checkable without the runtime; P2-2b (Spearman, repo only) is the check | risk |
 | MMLU-Pro resolves the fix differences | Part 1: about 2 to 2.5 points resolved at 2,500 items (P2-8) | risk: KL carries the decisions, MMLU only large gaps |
 
-## Part 3: a fused 4-bit decode kernel, then vLLM TPU
+## Part 3: what int4 buys at decode on v5e (revised 2026-12-06: no vLLM)
+
+The vLLM rows of the first survey stay below as history; the owner dropped vLLM from Part 3 on
+2026-12-06 (the survey had found serving Gemma 4 12B on vLLM TPU v5e blocked).
+
+| assumption | checked how | verdict |
+|---|---|---|
+| a Pallas kernel on v5e can take int4 codes, unpack them in VMEM and apply per-block scales and zero points per 128-row block | P31 (CPU interpret, both carriers match a float reference) and P32 on the runtime: compiles and runs at every shape with N a multiple of 512, 1.1x to 5x faster than XLA's int4 g128 | go |
+| the first-cut kernel already beats int8 | P32: no; 0.139 vs 0.111 ms on gate/up at batch 1 (int8 per channel), 0.055 vs 0.053 on q/kv | risk: the journey has to find about 2.5x on the big shapes to reach the ideal |
+| N = 3840 shapes (o, down) fit the int32 carrier | P32 skipped them (tile widths 1024/2048 do not divide 3840) | risk, small: needs tile 1280 or 1920 (3840 = 3 x 1280), or packing along K |
+| XLA int4 g128 is the slow path the story assumes | P32: about 5x slower than int8 summed over the model at batch 1, 2x at batch 8 | go (a strong hook; H9 confirms it end to end) |
+| the online Hadamard is cheap | P32: alone it times at the per-step overhead; no measurable change in front of the XLA matmul | go at shape level; the whole-model cost (192 extra small ops per token) is H11 |
+| a resident 12B decode loop with KV cache exists in JAX | Tunix main 29989b5 has a sampler with KV cache (`tunix/generate/sampler.py`) and the Gemma 4 model; Part 1/2 used only the layer-streamed forward | risk: the harness is new work (P3-1); weights must be swapped for packed int4 + scales and the linear calls routed to the kernel |
+| int4 weights fit with room | P33: 7.15 GiB int4 g128 + bf16 embedding; int8 12.03 GiB (fits, little room for KV/batch) | go |
+| NVFP4-like lookup in the kernel | no prior Pallas kernel does a 16-entry select (survey Q6b) | optional, repo only, margin only |
+| compute fits the balance | about 40 units at 13:55 UTC, 3.4 units per hour of runtime life; plan about 29 units | risk: tight; the runtime's idle burn during drafting is outside the cap |
+
+### History: the first survey (vLLM included)
 
 | assumption | checked how | verdict |
 |---|---|---|

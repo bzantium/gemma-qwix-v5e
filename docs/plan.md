@@ -93,3 +93,41 @@ P2-2b and MXFP4 training are the first things cut if the margin shrinks.
 Arc review (2026-12-06, owner-approved): P2-6 moves to Part 3 as P3-0, so the Part 2 estimate drops
 by about 1.3 h (about 6.5 units) to about 11 h (55 units) of the 70-unit cap. P2-2b is closed (review
 P5); the stacked GPTQ rows moved into the body with story A (review P5). Part 2's body ends on the kernel hand-off question.
+
+## Part 3 (Gate A, 2026-12-06)
+
+Replaces the P3-0 / P3-* / P3-v rows above (P3-v dropped: no vLLM, owner 2026-12-06). Thread T3.
+Unit rate: about 3.4 units per hour of runtime life, used or idle (derived in brief.md, Part 3
+probe results); the runtime burns while drafting too unless the owner lets it go after Phase 2.
+
+| id | question (hypothesis) | serves | where | thread | setup | metric | repeats | est. h | status |
+|---|---|---|---|---|---|---|---:|---:|---|
+| P3-1 | H9: Part 2's int4 g128 asym through XLA decodes slower than int8 per channel | hook; result table | body | T3 | resident decode of the 12B text model (Tunix Gemma 4 with KV cache, weights quantized once on the host and saved packed so later loads skip quantization), batch 1 and 8, 256-token prompt, 128 decoded tokens; int8 per channel, int4 g128 asym XLA (best of dequantize and per-block dot), same + online Hadamard | decode ms per token (median of 3 runs after warm-up), HBM in use (`memory_stats`) | 3 | 1.5 | open |
+| P3-2 | H10: kernel steps, per shape | journey sections; running chart | body | T3 | `q/w4kernel.py` versions v0 (P32 first cut), then one change per cause (unpack ops, carrier layout and tile shape for N = 3840, zero point fold, pipelining depth / buffer count); each at the nine shapes, batch 1 and 8, against bf16 / int8 / XLA int4 rows in the same process | ms per weight (scan, overhead-corrected with a long-chain control), GB/s of int4 bytes; profile of the best and worst step | 3 | 2.5 | open |
+| P3-3 | H11: the rotation's cost | rotation section | body | T3 | whole-model decode with the online Hadamard as a separate XLA op vs fused into the kernel prologue (x @ blockdiag(H) on the activation tile in VMEM) | decode ms per token, difference to no rotation, paired runs | 3 | 0.5 | open |
+| P3-4 | H10 + H12: the whole model on the kernel | result section | body | T3 | P3-1's harness with the kernel in every linear layer, with and without rotation; largest batch at 8k context per format (binary search on allocation, int8 vs int4); outputs vs the XLA path | tokens/s batch 1 and 8, HBM, max batch at 8k | 3 | 1.0 | open |
+| P3-5 | Part 4 gate: per-shape latency table and additivity | Part 4 (repo table), one line in "how it was measured" | repo | T3 | final kernel and XLA paths, formats bf16 / int8 pc / int4 pc / int4 g128 asym / int4 g32 sym, batch 1 and 8, with and without rotation; sum over layers vs measured step | ms per shape with spread; predicted vs measured step | 3 | 0.5 | open |
+| P3-6 | correctness: kernel = XLA path | how it was measured | repo | T3 | unit tests (CPU interpret, TPU vs float reference, all shapes); end to end: logits KL and greedy-token agreement kernel vs XLA dequantize path on the 64 chat prompts | max rel. error, KL, token agreement | 1 | 0.3 | open |
+| P3-7 | timing method: scan overhead and noise floor | how it was measured | repo | T3 | `noop` and long-chain controls; run-to-run spread over 3 processes | ms | 3 | 0.2 | open |
+| P3-8 | NVFP4-like lookup (E2M1 via 16-entry select, E4M3 block-16 scales) in the kernel | at most one sentence | repo | T3 | one extra kernel variant at the big shapes | ms per weight | 3 | 0.5 | optional (margin only) |
+
+Order: P3-7 and P3-2 v0..v1 first (microbenchmarks, minutes each), then the resident harness (P3-1)
+while kernel steps continue, P3-3 and P3-4 on the final kernel, P3-5 and P3-6 last.
+
+### Part 3 compute
+
+| item | h |
+|---|---:|
+| P3-1 harness and baselines (two 12B quantize-and-save passes, about 15 min each; reloads after) | 1.5 |
+| P3-2 kernel steps (microbenchmarks; most time is compile and iteration) | 2.5 |
+| P3-3, P3-4 | 1.5 |
+| P3-5, P3-6, P3-7 | 1.0 |
+| subtotal | 6.5 |
+| follow-ups (about 30%) | 2.0 |
+| total | 8.5 h of active TPU work |
+
+The runtime burns 3.4 units per hour whether busy or not, so the cap is in runtime hours: about
+8.5 h of Phase 2 wall time is about 29 units. Proposed cap: **30 units**, against about 40 at 13:55
+UTC minus planning idle (about 3.4 units per hour until Gate A is answered). Drafting (Phase 3-4)
+needs no TPU; if the runtime must stay up through drafting, that is about 3.4 units per hour on
+top and is not in the cap (question at Gate A).
