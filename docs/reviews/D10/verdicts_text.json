@@ -1,0 +1,53 @@
+{
+ "verdicts": [
+  {
+   "idx": 0,
+   "real": true,
+   "severity": "high",
+   "where": "body",
+   "reason": "Confirmed. The timed kernel stores the zero point as int8. q/decode.py builds k128/k32/kpc with prepare2(..., z8=True), w4kernel.py prepare2 casts z to jnp.int8, and journal Round 41 says 'Final config: magic unpack, per-shape tiles, int8 zero point'. HBM agrees: kernel g128 7.21 minus kernel per channel 6.98 is 0.23 GiB. A bf16 scale plus an int8 zero point per 128 of 10.90 B weights predicts 0.238 GiB; a 4-bit zero point predicts 0.198. So the post's format description (line 47, 'a bf16 scale and a 4-bit zero point') is wrong for what ran. Line 127 lists step (c) among the dead ends, but it was kept: it replaced the f32 s*z with an int8 z, and its 3 to 5% gain sat inside the spread. The 7.15 GiB and 1.68 come from P33's 4-bit-z row. With an int8 z the bytes are about 7.19 GiB and the ratio about 1.67, so 'the bytes ratio, to the second decimal' (line 144) leans on a byte count for a format that did not run. The headline 1.68x measured speed stands. Text fix: say 8-bit zero point, call (c) kept at no measurable gain, write '1.67 to 1.68' instead of 'to the second decimal', and add a 1-byte-z row to the P33 table in results.md."
+  },
+  {
+   "idx": 1,
+   "real": true,
+   "severity": "medium",
+   "where": "body",
+   "reason": "Confirmed. XLA_BEST in q/decode.py:38-41 is a fixed per-shape mix, commented '# P32 v2, batch 1: best XLA path'. It was picked on the scan per-matmul harness, the same harness the post later says priced things wrongly. The whole model ran only that mix, and the batch-8 row reuses the batch-1 choices. Lines 55-57 ('I timed both ... kept the fastest per layer shape. That best case is the 35.54 ms') read as if the selection was made in the model. The 0.58x conclusion very likely holds, since every XLA g128 path is far behind int8 on the benchmark (42.2 vs 23.2). Fix with one clause in the body: 'fastest per shape on the per-matmul benchmark'. Also note in P3-1 of results.md where XLA_BEST came from. Not a headline change."
+  },
+  {
+   "idx": 5,
+   "real": true,
+   "severity": "medium",
+   "where": "body",
+   "reason": "Confirmed. Line 48 reads 'it reads 7.15 GiB, a quarter of that the bf16 head', which does not parse, and it sets up the post's anchor ratio. Rewrite it so both totals visibly include the same bf16 head, which is why the ratio is 1.68 and not 2. Correct one number in the suggested text: the head is 1.88 GiB (P33: 1.006 B params in bf16, 26% of 7.15), not 1.86."
+  },
+  {
+   "idx": 7,
+   "real": true,
+   "severity": "medium",
+   "where": "body",
+   "reason": "Partly real. The data exist in results.md P3-1: XLA int4 per channel at batch 1 is 21.19 ms (unpadded), and kernel per channel at batch 8 is 16.53 ms. The post shows XLA per channel only at batch 8 and argues 'If quality were free, plain XLA would do at that batch'. It never says that at batch 1 plain XLA per channel (21.19) is no faster than int8 (20.66) while the kernel takes 12.31. That is the case that shows the kernel is needed even for the simpler format, and a reader will ask. One sentence with the 21.19 figure (marked unpadded, without a 'not run' aside) closes it. The kernel per-channel batch-8 number adds nothing and can stay in the repo."
+  },
+  {
+   "idx": 10,
+   "real": false,
+   "severity": "low",
+   "where": "repo",
+   "reason": "The working-tree README.md (uncommitted, ' M README.md') already has '### Part 3: a 4-bit decode kernel' at line 85, with the runtime commands (p3_0 queue, p3_1_decode.py, p3_4_6.py, p3_5_run.sh, p3_7_unrolled.py), the analyze_p3_* and *_summary.py lines, and an intro that links #part-3-a-4-bit-decode-kernel. So the post's anchor will resolve once this is committed and pushed. The gap describes HEAD cb24358, not the current files. Remaining work: commit and push, and update the 'What's here' line 131 ('Later parts ... in progress')."
+  },
+  {
+   "idx": 11,
+   "real": true,
+   "severity": "low",
+   "where": "body",
+   "reason": "Confirmed by owner preference. There are bare 'best' at line 56 ('That best case'), line 80 ('XLA's best group-128 path') and line 194 ('Part 2's best method'). Lines 56 and 80 mean fastest (on the per-matmul benchmark). Line 194 means closest to bf16 by KL, and line 13 already says that, so it can be dropped or qualified. These are wording swaps that don't change what the post claims."
+  },
+  {
+   "idx": 12,
+   "real": true,
+   "severity": "medium",
+   "where": "body",
+   "reason": "Confirmed. The TL;DR (line 31) and the XLA paragraph blame the per-block scale and zero point and clear the 4-bit bytes. The only number that separates the two is at line 191 (XLA per channel 16.47 vs g128 35.21 at batch 8), and the post frames it as a quality trade-off. At batch 1, XLA int4 per channel without blocks is 21.19 ms (unpadded), no faster than int8. P32 v2 measured XLA's int4 per channel at about 320 GB/s against int8's 530. So part of the batch-1 cost is XLA's int4 handling itself, and 'not the 4-bit bytes' says more than the data. Fix: tie the claim to the batch-8 per-channel number in the XLA paragraph, or soften the TL;DR to 'mostly the per-block scale and zero point'."
+  }
+ ]
+}

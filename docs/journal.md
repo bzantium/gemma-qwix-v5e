@@ -1163,3 +1163,42 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
 - Repo fixes: results.md (P3-1 notes, H12, P3-6 scope, 1.12, 626 GB/s bytes), plan.md (all P3 rows
   closed), notes.md (two Parked threads), `results/probe/p3_7_summary.py`, p3_1_decode.py docstring.
 - Next: Phase 3 draft with the blog-post skill, following the brief's structure note.
+
+## Round 47: Phase 3 draft (2026-12-07)
+
+- Coordinator: draft on a new blog branch stacked on Part 2's post branch, dated 2026-12-26 15:00
+  KST; owner preferences: one straight-through story, no "not run" asides, fewer side comparisons,
+  crowned rows say what they are best at, code-drawn cover sketches first (3 on a contact sheet).
+- Blog worktree ~/project/bzantium.github.io-p3, branch post/gemma4-int4-decode-kernel from
+  origin/post/gemma4-4bit-outliers-rotation (e5b2c14); draft `_posts/2026-12-26-gemma4-int4-decode-kernel.md`
+  (about 2,600 prose words), commit c4253f7. Local preview http://100.64.0.2:4002 (own Jekyll on
+  port 4002; the server on 4000 is not this agent's).
+- Story as in the brief's E9 note: XLA baseline 0.58x int8 -> kernel design -> two changes (magic
+  unpack, scales per grid step) on the per-matmul benchmark -> dead ends and the misleading
+  benchmark ("MXU wall") -> the whole model at 1.68x (= bytes ratio) -> rotation 1.1% -> memory
+  (8k batch 16 vs 8) -> were the blocks worth it (per channel KL 0.064 vs 0.046) -> lessons.
+  No qwix row, no padded-int4pc aside, no g32 row in the body.
+- Figures: analysis/plots_p3.py (p3_decode, p3_unpack); cover sketches analysis/cover_p3.py
+  (A conveyor on mint, B bf16 bits on indigo, C HBM/VMEM/MXU layers on night; contact sheet
+  docs/figures/cover/sheet.png); A is cover.png for now (recommendation), owner picks at Gate B.
+  Previous two covers are warm brown photoreal, so all three use cool surfaces.
+- Code block (magic unpack) run on CPU with jax 0.11.2; output as quoted.
+- results.md gained a probes section (P33 bytes model, P32 v2 first-cut sums) so the post's 29 /
+  42 / 23 ms and 12.03 / 7.15 GiB trace to results.md.
+- Draft review D10 (facts, reader blind, craft, scope) launched.
+
+## Round 48: draft review D10 and fixes (2026-12-07)
+
+- D10 (facts, reader blind, craft, scope; skeptics by kind): 20 findings, 1 refuted (README, the
+  section was already in the working tree), rest fixed (docs/reviews/D10/, ledger D10-1..17).
+- Main catch: the timed kernel stores an 8-bit zero point (z8=True). The post now gives the format
+  as bf16 scale + 8-bit zero point, 7.19 GiB, bytes ratio 1.67 against the measured 1.68x; the
+  8-bit zero point is described as kept. results.md P33 gained the int8-z byte count.
+- Other fixes: per-channel numbers tie the XLA cost to the blocks (16.47 vs 35.21 at batch 8; 21.19
+  at batch 1), "fastest per shape on the benchmark" for the XLA path, harness side thread cut to one
+  sentence, headings renamed, bare "best" gone, cover A redrawn (separate unpack station vs unpack
+  inside compute).
+- Closed (no post sentence would change, D10-10): the optional reruns listed in Round 46 (full-model
+  v0 / s1, padded int4 per channel at batch 1, decode-path agreement, retimed 8k rows). Not offered
+  at Gate B.
+- README: Part 3 Reproduce section and What's here rows.

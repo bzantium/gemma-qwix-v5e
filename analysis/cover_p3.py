@@ -18,30 +18,40 @@ def parcel(ax, x, y, w, h, col, z=3, alpha=1.0):
 
 
 def conveyor():
-    """A: two belts. Above, small packed parcels pile up at an unpacking station and the belt after
-    it runs half empty; below, the same parcels open on the belt and arrive full width."""
+    """A: two belts carrying the same small packed parcels. Above, a separate unpack station turns
+    them into big boxes that crowd the belt before a compute block; below, one compute block with
+    the unpack inside takes the small parcels straight in, and finished boxes leave evenly."""
     fig, ax, s = pk.cover_canvas("mint")
-    rng = np.random.default_rng(4)
-    for y0, jam in ((50, True), (14, False)):
-        ax.add_patch(Rectangle((-2, y0 - 1.6), 164, 1.6, color=s.ink2, lw=0, zorder=2))   # belt
+    out = s.accent
+    def belt(y0):
+        ax.add_patch(Rectangle((-2, y0 - 1.6), 164, 1.6, color=s.ink2, lw=0, zorder=2))
         for k in range(0, 164, 6):
             ax.add_patch(Rectangle((k, y0 - 1.6), 0.5, 1.6, color=pk.shade(s.ink2, -0.3), lw=0, zorder=2))
-        st = 78                      # station / compute block
-        ax.add_patch(FancyBboxPatch((st, y0 - 2), 16, 22, boxstyle="round,pad=0,rounding_size=1.2",
+    def block(x, y0, w, h, label):
+        ax.add_patch(FancyBboxPatch((x, y0 - 2), w, h, boxstyle="round,pad=0,rounding_size=1.2",
                                     facecolor=pk.shade(s.line, -0.12), edgecolor=s.ink2, lw=1.2, zorder=4))
-        if jam:
-            x = st - 4.6
-            for i in range(14):      # piled up before the station, stacked two high
-                parcel(ax, x - (i // 2) * 4.6, y0 + (i % 2) * 4.4, 4, 4, s.ink2, alpha=0.9)
-            for xx in (104, 136):    # a trickle after it: the big unpacked boxes, sparse
-                parcel(ax, xx, y0, 12, 12, s.accent2, alpha=0.85)
-        else:
-            for i in range(9):       # small parcels flow in evenly
-                parcel(ax, 6 + i * 7.6, y0, 4, 4, s.ink2, alpha=0.9)
-            for i in range(3):       # full width after: unpacked inside the block
-                parcel(ax, 98 + i * 20, y0, 12, 12, s.accent, alpha=0.95)
-        pk.cover_label(ax, s, st + 8, y0 + 22.5, "unpack, then compute" if jam else "unpack inside compute",
-                       size=10, ha="center", color=s.ink)
+        pk.cover_label(ax, s, x + w / 2, y0 + h - 0.5, label, size=10, ha="center", color=s.ink)
+    # upper belt: unpack first, then compute; big boxes pile up between them
+    y = 50
+    belt(y)
+    for i in range(6):
+        parcel(ax, 6 + i * 6.5, y, 4, 4, s.ink2, alpha=0.9)
+    block(46, y, 12, 16, "unpack")
+    for i in range(4):
+        parcel(ax, 60 + i * 9.2, y, 8.4, 8.4, pk.shade(out, 0.35), alpha=0.95)
+    block(98, y, 18, 22, "compute")
+    parcel(ax, 136, y, 8.4, 8.4, out)
+    # lower belt: one compute block with the unpack inside it
+    y = 13
+    belt(y)
+    for i in range(9):
+        parcel(ax, 6 + i * 7.4, y, 4, 4, s.ink2, alpha=0.9)
+    block(76, y, 22, 22, "compute")
+    ax.add_patch(FancyBboxPatch((79, y + 1.5), 7, 7, boxstyle="round,pad=0,rounding_size=0.8",
+                                facecolor="none", edgecolor=s.ink2, lw=1.0, ls=(0, (2, 1.5)), zorder=5))
+    pk.cover_label(ax, s, 82.5, y + 9.8, "unpack", size=8, ha="center", color=s.ink2)
+    for i in range(3):
+        parcel(ax, 106 + i * 15, y, 8.4, 8.4, out)
     pk.cover_message(ax, s, 10, 80, "half the bytes, unpacked on the way")
     return fig
 

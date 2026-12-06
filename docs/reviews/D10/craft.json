@@ -1,0 +1,49 @@
+{
+ "gaps": [
+  {
+   "kind": "code",
+   "severity": "high",
+   "claim": "The post closes with \"The code and the commands to rerun every number are in [the repo](https://github.com/bzantium/gemma-qwix-v5e#part-3-a-4-bit-decode-kernel).\"",
+   "evidence": "In ~/project/gemma-qwix-v5e-p3/README.md (branch part3, HEAD cb24358) the headings are \"## Reproduce\", \"### Part 2: outliers, GPTQ and rotation\", \"## What's here\" and so on. No Part 3 heading exists, so the #part-3-a-4-bit-decode-kernel anchor leads nowhere. The README intro still says \"This is Part 1 of a series; Part 2 ... is in the same repo\". \"What's here\" has no Part 3 rows, only \"Later parts of the series are in progress\". The Part 3 run commands (results/probe/p3_1_decode.py, p3_4_6.py, p3_2_kernel.py, p3_7_unrolled.py, q/w4kernel.py tests) are not in the README. The analysis commands appear only in docs/results.md, in the '# Results (Part 3)' section. structure.md asks for the code link to point at a README section that holds the rerun commands, and the Part 2 post's link (#part-2-outliers-gptq-and-rotation) does resolve.",
+   "action": "Add '### Part 3: a 4-bit decode kernel' under Reproduce, with the runtime commands (P3-0 queue, p3_1_decode.py, p3_4_6.py, the P3-5/P3-7 probes) and the analyze_p3_* / *_summary.py lines. Add Part 3 rows to 'What's here', update the intro paragraph, then confirm the GitHub anchor matches the post's link.",
+   "cost": "",
+   "where": "repo"
+  },
+  {
+   "kind": "text",
+   "severity": "medium",
+   "claim": "The owner's preference is that a crowned row says exactly what it is best at, never just \"best\". The draft uses a bare \"best\" three times.",
+   "evidence": "Line 56: \"That best case is the 35.54 ms above.\" Line 80: \"faster than XLA's best group-128 path (42 ms)\". Line 194: \"I ran Part 2's best method, GPTQ with the Hadamard rotation\". On lines 56 and 80, \"best\" means fastest. On line 194, \"best\" means closest to bf16 by KL (the opening paragraph already says \"brought the model closest to bf16\").",
+   "action": "Line 56: \"That fastest case\". Line 80: \"XLA's fastest group-128 path\". Line 194: \"Part 2's method, GPTQ with the Hadamard rotation (the one closest to bf16)\" or \"the recipe's method\".",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "text",
+   "severity": "medium",
+   "claim": "TL;DR and the XLA paragraph in 'What a decode step should cost': through XLA, \"The per-block scale and zero point are the cost, not the 4-bit bytes.\"",
+   "evidence": "The section explains the mechanism (XLA dequantizes first, or runs one dot per block) but gives no number that separates the blocks from XLA's int4 handling. The number that does is in docs/results.md P3-1: XLA int4 per channel 16.47 ms vs XLA int4 g128 35.21 ms at batch 8. The post only shows it at line ~190, in 'Were the blocks worth keeping?', framed as a quality trade-off. At batch 1, XLA int4 per channel without blocks is also no faster than int8 (21.19 vs 20.66 ms, unpadded), and P32 v2 measured XLA's int4 per channel at about 320 GB/s against int8's 530. So a reader at the TL;DR has no evidence for the attribution, and the batch-1 data alone would not show it.",
+   "action": "In the XLA paragraph, add one clause tying the cause to the measurement: the same int4 weights with one scale per channel take 16.47 ms at batch 8 through XLA, against 35.21 ms with g128 blocks. Alternatively, soften the TL;DR to \"mostly the per-block scale and zero point\".",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "figure",
+   "severity": "low",
+   "claim": "Cover (image: /img/posts/20261226/cover.png, identical to cover-conveyor.png): \"half the bytes, unpacked on the way\". The image_alt says the lower belt flows \"into a compute block that unpacks them inside\".",
+   "evidence": "Rules that pass: no numbers; the message line (6 words) reuses no title phrase; text is at least 80 px from the edges; the mint-on-dark-teal palette differs from 20261219/cover.png (dark brown rack, green meters) and 20261212/cover.jpg (warm photo of scales). Weaknesses: the two stations are the same gray box, so the picture itself does not show where unpacking happens. Only the mono labels \"unpack, then compute\" and \"unpack inside compute\" carry it, which fails plotkit's swap check (swap the labels and the drawing still reads). The output boxes are the same size on both belts but purple above and teal below, a color difference with no meaning, while the alt text speaks of \"a few large boxes\" vs \"full-size boxes\". The saturated purple also pulls the eye to the slow path.",
+   "action": "Draw the difference in the stations: the upper one as a separate unpack box with enlarged bf16 boxes travelling on to a compute box, the lower one as one block with the unpack inside it. Give both belts' outputs one color. Align image_alt with what is drawn.",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "text",
+   "severity": "low",
+   "claim": "Headings should carry this post's content, not a role.",
+   "evidence": "No heading repeats one from the other posts (checked with the grep over _posts/*.md; the closest is Part 1's \"What a TPU v5e runs, and what the scale costs there\" vs this post's \"What int4 buys on a v5e\", which is not a repeat). \"The dead ends, and a benchmark that misled me\" opens with a role (\"The dead ends\"), and \"Two changes that made it fast\" is generic. Reading the headings alone hides the post's two most concrete turns: the exponent trick and the 1.12x microbenchmark vs 1.68x whole-model split.",
+   "action": "For example \"Two changes, and then nothing\" / \"A benchmark that saw a wall at 1.12x\", or \"Build the float from bits, load the whole input at once\". Optional.",
+   "cost": "",
+   "where": "body"
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "gaps": [
+  {
+   "kind": "scope",
+   "severity": "medium",
+   "claim": "The draft spends a paragraph on a thread the repo has already parked: why the per-shape microbenchmarks don't add up to the model step. The repo's own note says the answer would not change any post sentence.",
+   "evidence": "Draft lines 151-157 cover stacked vs separate arrays (1.51x), the 0.02 to 0.04 ms per-op floor, subtracting the floor not fixing the ranking, and 'I don't yet know why the standalone timings are so far off'. docs/notes.md 'Why per-shape decode microbenchmarks do not add up to the model step (parked 2026-12-07)' says: 'the cause does not change any post sentence'. The lesson is already made in lines 144-149 (projected 12% vs real 68%, 21.0 ms microbench sum vs the 12.31 ms step). Line 152 ('the same matmuls gave 1.51x') is also one of the verification checks scattered through the story.",
+   "action": "Cut lines 151-154 to one sentence, e.g. 'Timed a second way the same matmuls still disagreed with the model; why is an open question in the repo.' Then keep 'which number to trust' and the line about the MXU wall leaving my notes. The 1.51x and the per-op floor details go to results.md P3-7 and the notes.md parked entry, where they already are. The post loses nothing the promise needs, and the lesson and the reveal stay.",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "scope",
+   "severity": "medium",
+   "claim": "Close the optional Gate B reruns from Round 46. None of them would change a sentence in the draft either way.",
+   "evidence": "docs/journal.md Round 46 lists 'Optional reruns, if the owner wants them at Gate B: full-model v0 / s1, padded int4 per channel at batch 1, decode-path agreement, retimed 8k rows (about 1.9 h TPU, about 6.5 units)'. Against the draft: (1) The brief's structure note already settles the journey on whole-model endpoints with step gains named as microbenchmark sums. Draft lines 155-156 and 222-224 say exactly that, so v0 / s1 runs would only feed a per-step chart the brief dropped. (2) The draft shows no int4 per channel batch 1 row. It uses only batch 8 (16.47, line 191), so padding it changes nothing. (3) P3-6 passed its preset bar (results.md P3-6) and appears as one clause in the measurement note. (4) The 8k claim is a batch limit (16 vs 8, set by HBM). A retime could move 494 vs 258 by a few percent, but 'double the batch' would stand. Asking for this at Gate B would also need a new runtime, which needs the owner's approval.",
+   "action": "Record the four optional reruns as closed (not offered at Gate B) in journal.md and plan.md, with one line on why each changes no sentence. The post loses nothing.",
+   "cost": "",
+   "where": "repo"
+  },
+  {
+   "kind": "scope",
+   "severity": "low",
+   "claim": "The dead-ends paragraph is longer than the brief's one line and carries an 'unavailable' aside the owner doesn't want in the body.",
+   "evidence": "Draft lines 127-132 spend about 95 words on three non-gains: the 8-bit zero point inside the 8% spread, 'A third weight buffer ... does not exist in this version of Pallas for TPU', and the transposed matmul being slower. The brief's structure note after E9 says 'the zero-point fold and three-deep buffering get one line'. Owner preference: no 'wasn't run' asides in the body. All three already sit in docs/notes.md 'Part 3, P3-2 causes beyond (a)-(d)'. In the same spirit, lines 168-169 ('Per token of output it is cheaper still ... 2.1 ms each') add a derived number no other sentence uses.",
+   "action": "Replace lines 127-132 with one or two sentences: 'The next changes (an 8-bit zero point, a transposed matmul) stayed inside the 8% run-to-run spread, and the stop rule I had set ended the search there.' Drop the triple-buffer sentence (it stays in notes.md) and the 2.1 ms per-token aside. The post loses nothing.",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "figure",
+   "severity": "low",
+   "claim": "The unpack trick is told four times, by prose, a figure and runnable code with its output. One of the figure and the code can go.",
+   "evidence": "The trick appears in the TL;DR (lines 34-35), the prose in lines 85-89, the p3_unpack figure (line 91), the code block plus printed output (lines 93-115), and the ending bullet (lines 219-220). The figure's alt text repeats the prose almost word for word. The draft is 3,076 words against the brief's section budget of about 2,250 (300 + 350 + 500-600 + 300 + 450 + 300).",
+   "action": "Keep the code block, since its output is the evidence. Drop the p3_unpack figure, or keep the figure and move the code to the repo README. Either way, shorten the TL;DR bullet to one line. The post loses a duplicate explanation, not content.",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "text",
+   "severity": "low",
+   "claim": "Measurement method still shows up in the story outside the 'How it was measured' note.",
+   "evidence": "The grep count is 11. Most hits are ordinary prose (lines 7, 55, 93, 114, 196) or the key finding (line 144, '626 GB/s'). The method-and-check hits are line 152 (covered by gap 1), line 176 ('in three paired rebuilds of the same model with and without it ... (12.33 to 12.47 ms)') and lines 205-206 (already ledger E9-13). The rotation section only needs the result (1.1% at batch 1, nothing measurable at batch 8, under the 5% bar).",
+   "action": "In the rotation section, keep '1.1% at batch 1, nothing at batch 8, under my 5% bar, so it stays a separate op'. Move 'three paired rebuilds' and the 12.33 / 12.47 pair into the measurement note or results.md P3-4. The post loses nothing.",
+   "cost": "",
+   "where": "repo"
+  }
+ ]
+}

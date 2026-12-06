@@ -119,3 +119,20 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | E9-11 | experiments | scope | medium | body | body table too wide (7 rows, b8, 8k, g32) | refuted | none (repo table; body plan already lists five formats) | closed |
 | E9-12 | experiments | scope | low | body | rotation does not need its own 300-word section | unverified | fold into the result section at drafting | open (draft) |
 | E9-13 | experiments | scope | low | repo | P3-6 / P3-0 verification stays in the repo | unverified | one "how it was measured" line in the post | open (draft) |
+| D10-1 | draft | text | high | body | timed kernel stores an 8-bit zero point: post said 4-bit, bytes ratio 1.68 (P33 4-bit z), and listed the 8-bit zero point as a dead end | yes | format stated as bf16 scale + 8-bit zero point, 7.19 GiB, ratio 1.67 ("within half a percent" of the 1.68x speed); kept step named as kept; results.md P33 gains the int8-z bytes | done |
+| D10-2 | draft | text | medium | body | "per-block scale and zero point are the cost, not the 4-bit bytes" had no separating number in place | yes | XLA paragraph cites per channel 16.47 vs g128 35.21 at batch 8; TL;DR says "mostly" | done |
+| D10-3 | draft | text | medium | body | XLA "best case" was picked on the per-matmul benchmark, not in the model | yes | "timed both on each layer shape ... used the fastest per shape in the model"; results.md notes XLA_BEST's origin | done |
+| D10-4 | draft | text | medium | body | 1.68 setup sentence did not parse | yes | both totals include the same 1.88 GiB head, hence 1.67 not 2 | done |
+| D10-5 | draft | text | medium | body | per-channel comparison incomplete at batch 1; "XLA handles well" too broad | yes | batch 1 XLA per channel 21.19 (no faster than int8) vs kernel 12.31 in one sentence | done |
+| D10-6 | draft | scope | low | body | heading/intro say the two changes "made it fast" though only benchmark-measured | yes | heading "Build the float from bits, load whole inputs"; intro "the two changes that sped it up" with the benchmark caveat kept | done |
+| D10-7 | draft | text | low | body | bare "best" three times (owner preference) | yes | "fastest" (twice, with benchmark), "Part 2's method" | done |
+| D10-8 | draft | scope | medium | body | harness-check paragraph (1.51x, per-op floor) is a parked side thread | yes | one sentence pointing to the repo's open question | done |
+| D10-9 | draft | code | high | repo | README had no Part 3 section for the post's anchor | refuted (working tree had it) | README Part 3 section, intro link, What's here rows committed | done |
+| D10-10 | draft | scope | low | repo | optional Gate B reruns from E9 change no post sentence | yes | closed in journal Round 48 and plan | done |
+| D10-11 | draft | text | low | body | dead ends out of order; stop rule wording; triple-buffer aside | unverified | order as tried (transposed slower, 8-bit zero point kept), stop rule "no measurable gain", buffer aside cut | done |
+| D10-12 | draft | text | low | body | benchmark sums on a different scale arrive unannounced | unverified | clause: sums run higher than the decode step, used only to rank | done |
+| D10-13 | draft | text | low | body | Tunix and "streamed side" undefined | unverified | Tunix glossed; streamed side removed | done |
+| D10-14 | draft | figure | low | body | cover stations identical, output colours meaningless | unverified | redrawn: separate unpack station vs unpack inside compute, one output colour; alt updated | done |
+| D10-15 | draft | text | low | body | role-like headings | unverified | "A benchmark that saw a wall at 1.12x" | done |
+| D10-16 | draft | figure | low | body | unpack told four times (TL;DR, prose, figure, code) | unverified | TL;DR bullet shortened; figure and code kept (diagram for readers, code as runnable evidence) | partly |
+| D10-17 | draft | text | low | repo | rotation paired-rebuild detail in the story | unverified | moved to the measurement note | done |

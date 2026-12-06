@@ -374,6 +374,9 @@ Tables (`results/p3/`, `results/probe/`):
   weights 10.90 B params plus the tied bf16 embedding / head, 1.01 B params): int8 per channel
   12.03 GiB, int4 g128 asym (bf16 scale, 4-bit zero point) 7.15 GiB, of which the head is 26%.
   Ratio 1.68: the ideal int4 g128 speedup over int8 at equal bandwidth with the head in bf16.
+  As the kernel stores it (bf16 scale, int8 zero point, `prepare2(..., z8=True)`), int4 g128 is
+  10.90 B x (0.5 + 3/128) B = 5.31 GiB of linear weights (P3-1's `linear_GiB` for k128: 5.314) plus
+  the 1.875 GiB head = 7.19 GiB; ratio 12.03 / 7.19 = 1.67. HBM after load gives 12.04 / 7.21 = 1.67.
 - P32 v2 (`results/probe/p32/p32_v2.jsonl`, `python results/probe/p32_summary.py
   results/probe/p32/p32_v2.jsonl`; scan harness, sums over the 48 layers at batch 1): bf16 37.6
   ms, int8 per channel 23.2, int4 per channel 19.4, XLA int4 g128 asym best of {unpadded, padded
@@ -387,7 +390,9 @@ linear layer in one format, the tied bf16 embedding / head unchanged (2 GB). 256
 prompt filled through the decode step, 128 greedy tokens, median of 3 runs after a warm-up
 (spread under 0.2%), cache 512. HBM = `bytes_in_use` after load. Batch 1 is padded to 8 rows
 only on the XLA g128 path (best of padded and unpadded per shape) and in the kernel; int8 and int4
-per channel through XLA run unpadded at batch 1.
+per channel through XLA run unpadded at batch 1. The XLA g128 path per shape (`XLA_BEST` in `q/decode.py`: dequantize or
+per-block dot, padded or not) was picked on P32 v2's per-matmul benchmark at batch 1 and reused at
+batch 8; the whole model ran only that mix.
 
 | format | b1 ms/token | b8 ms/token | vs int8 (b1 / b8) | HBM GiB |
 |---|---|---|---|---|

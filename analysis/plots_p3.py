@@ -27,7 +27,7 @@ def decode(size="blog"):
     base = dict((l, v) for l, v, _ in rows)["int8 per channel, XLA"]
     fig, ax = pk.figure(size, height=3.6, title="The kernel turns int4 from 0.58x int8 into 1.68x",
                         subtitle="Gemma 4 12B decode on one TPU v5e, batch 1: ms per token (lower is faster)",
-                        note="Every linear layer in one format; bf16 output head in all. 1.68x is also int8's bytes over int4's.",
+                        note="Every linear layer in one format; bf16 output head in all. int8 reads 1.67x the bytes of int4 group 128 per step.",
                         left=2.9, right=0.3, bottom=0.15)
     n = len(rows)
     ax.set_ylim(n - 0.5, -0.5)
@@ -89,7 +89,7 @@ if __name__ == "__main__":
                        alt=f"Decode time per token at batch 1 for Gemma 4 12B on one TPU v5e: int4 group 128 through XLA "
                            f"{d['int4 group 128, XLA']:.2f} ms (0.58x int8), int8 per channel {d['int8 per channel, XLA']:.2f} ms, "
                            f"int4 group 128 through the Pallas kernel {d['int4 group 128, Pallas kernel']:.2f} ms (1.68x int8, "
-                           f"the ratio of the bytes each reads), and {d['same + online rotation']:.2f} ms with Part 2's online rotation.")
+                           f"about the ratio of the bytes each reads), and {d['same + online rotation']:.2f} ms with Part 2's online rotation.")
     print(r.picture(OUT + "/"))
     r = pk.render_both(unpack, "p3_unpack", OUT,
                        alt="A 32-bit word holds eight 4-bit codes, four in each 16-bit half. Masking the low 4 bits of each half "

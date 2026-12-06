@@ -1,0 +1,25 @@
+{
+ "verdicts": [
+  {
+   "idx": 6,
+   "real": true,
+   "severity": "low",
+   "where": "body",
+   "reason": "Confirmed, but only in part. The heading at line 83 ('Two changes that made it fast') and the intro at line 25 ('two changes that made it fast') say the changes caused the speedup. Lines 155-156 and 222-224 then admit that only the end point was timed in the whole model. The brief's E9 note already settles this: step gains are named as microbenchmark sums and the journey lands on the whole-model endpoints. So the post needs no new run, and it can't get one without a new runtime. The TL;DR bullet (lines 34-35) describes how the trick works and claims no speedup, so it can stay, or lose one clause at most. The fix is a rewording: change the heading and line 25 to say the changes won on the per-matmul benchmark (line 155 already uses that wording). That is a small trim, not a structural problem."
+  },
+  {
+   "idx": 15,
+   "real": true,
+   "severity": "medium",
+   "where": "body",
+   "reason": "Confirmed. Lines 151-154 bring in a second harness (separate arrays, 1.51x), the 0.02-0.04 ms per-op floor, and 'I don't yet know why'. notes.md parks exactly this thread (lines 77-88) and says 'the cause does not change any post sentence'. results.md P3-5/P3-7 already holds the numbers. The lesson is fully made in lines 144-149 (projected 12% vs real 68%, 21.0 ms sum vs 12.31 ms step). This is the kind of side comparison and open question the owner asked to cut. Cut it to one sentence that points to the repo, and keep 'which number to trust' and the line about the MXU wall leaving the notes."
+  },
+  {
+   "idx": 16,
+   "real": true,
+   "severity": "low",
+   "where": "repo",
+   "reason": "Confirmed as a repo loose end with no effect on the post. Journal Round 46 (lines 1159-1162) leaves four optional Gate B reruns open (about 1.9 h of TPU, 6.5 units). Round 47 does not close them. Checked against the draft, none would change a sentence. The brief's E9 note drops per-step model numbers (v0/s1), and lines 222-224 already state that. The draft has no XLA int4 per-channel row at batch 1 to pad. Its per-channel figures are XLA at batch 8 (16.47) and the kernel at batch 1 (12.12). Decode-path agreement is one clause that passed its preset bar. A retime of the 8k runs would not overturn the claim that half the bytes double the batch (16 vs 8 sequences). Any of the reruns would also need owner approval for a new runtime. Close them in journal.md and plan.md with one line each on why no sentence changes. This is bookkeeping only."
+  }
+ ]
+}

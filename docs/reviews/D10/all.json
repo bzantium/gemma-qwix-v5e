@@ -1,0 +1,222 @@
+[
+ {
+  "kind": "text",
+  "severity": "medium",
+  "claim": "The post describes the format as \"a bf16 scale and a 4-bit zero point per block\". It calls storing the zero point as 8 bits a dead end (\"Then the gains stopped. Storing the zero point as 8 bits ... gained 3 to 5% ... inside the 8% spread\"). It also says 12.31 ms is \"1.68x int8: the bytes ratio, to the second decimal\" and \"1.68x is the ratio of the bytes each step reads\".",
+  "evidence": "The kernel that was timed stores the zero point as int8, not 4 bits. q/decode.py:112 calls prepare2(..., z8=True) for k128/kpc/k32. Journal Round 41 says \"Final config: magic unpack, per-shape tiles, int8 zero point\". Round 45 says \"zs stays as int8 z with s * (z + 128) in f32\". HBM after load agrees: kernel g128 7.21 minus kernel per channel 6.98 is 0.23 GiB. A bf16 scale plus an int8 zero point per 128 weights over 10.90 B weights predicts 0.238 GiB; a 4-bit zero point predicts 0.198. The 1.68 comes from P33 (results/probe/p33_bytes_model.json: int4 g128 'bf16 s, 4-bit z' 7.149 GiB, 12.026/7.149 = 1.682). With the int8 zero point that actually ran, the bytes are about 7.19 GiB and the ratio is 1.673. The measured HBM ratio is 12.04/7.21 = 1.670, and the speed ratio is 20.66/12.31 = 1.678. So step (c) was kept, not dropped, and the 'to the second decimal' match depends on a byte count for a format that was not run.",
+  "action": "Say the timed kernel stores the zero point in 8 bits. Move step (c) out of the dead ends: it was kept, at no measurable cost. Change 'the bytes ratio, to the second decimal' to 'the bytes ratio (1.67 to 1.68)'. Add a 1-byte zero-point row to the P33 bytes model in results.md.",
+  "cost": "",
+  "where": "body",
+  "lens": "facts",
+  "idx": 0
+ },
+ {
+  "kind": "text",
+  "severity": "medium",
+  "claim": "XLA baseline: \"I timed both, with the batch-1 input as is and padded to 8 rows, and kept the fastest per layer shape. That best case is the 35.54 ms above.\"",
+  "evidence": "The per-shape choice is fixed in q/decode.py:38-41 as XLA_BEST, labelled '# P32 v2, batch 1: best XLA path'. It was picked from the scan per-matmul benchmark, the harness the post later says priced formats wrongly (results.md P3-5/P3-7; notes.md parked thread). The whole model only ran this one fixed mix. No other dequantize / per-block dot / pad combination was timed in the model. The same batch-1 choices were also used for the batch-8 row (35.21 ms). So 'best case' and 'fastest' mean best on the microbenchmark, not best in the model.",
+  "action": "Change the wording to 'the fastest per shape on the per-matmul benchmark', and note in results.md P3-1 that XLA_BEST comes from P32 v2 at batch 1. The 0.58x headline probably holds, since the scan sums also put XLA g128 far below int8 (42.2 vs 23.2), but the post should not call it the best case.",
+  "cost": "",
+  "where": "repo",
+  "lens": "facts",
+  "idx": 1
+ },
+ {
+  "kind": "text",
+  "severity": "low",
+  "claim": "\"There is a simpler 4-bit format: one scale per output channel, no blocks, which XLA already handles well.\"",
+  "evidence": "results.md P3-1: XLA int4 per channel at batch 1 takes 21.19 ms, 0.97x int8 (slower than int8). results.md calls XLA's int4 matrix-vector path 'the slow one'. XLA handles per channel well only at batch 8 (16.47 ms). The sentence reads as general, while the evidence is for batch 8 only.",
+  "action": "Change to 'which XLA handles well at batch 8', or drop 'already handles well'. The next sentence's batch-8 number then carries the point.",
+  "cost": "",
+  "where": "body",
+  "lens": "facts",
+  "idx": 2
+ },
+ {
+  "kind": "text",
+  "severity": "low",
+  "claim": "Dead ends: \"I had set a stop rule before starting: two changes in a row under the run-to-run spread end the search. It ended there.\" The changes are listed as 8-bit zero point, then third buffer, then transposed matmul.",
+  "evidence": "Journal Round 41 gives a different order. s3/s4 (diagnostics and the transposed dot, 'slower on every shape') came before s5 (int8 zero point, under the spread). After s5, (d) three-deep buffering could not be built at all ('unsupported by this Mosaic'). Only one change was measured under the spread. The second 'change' in the stop rule could not be built, and the transposed dot was slower, not inside the spread. Also, s5 was kept in the final config (see gap 1).",
+  "action": "Give the order as tried: transposed (slower), 8-bit zero point (inside the spread, kept), third buffer (not buildable). Say the stop rule ended the search there, counting the unbuildable step. Or reword the stop rule as 'two steps in a row with no measurable gain'.",
+  "cost": "",
+  "where": "repo",
+  "lens": "facts",
+  "idx": 3
+ },
+ {
+  "kind": "text",
+  "severity": "low",
+  "claim": "\"Each standalone call also carries a fixed cost of 0.02 to 0.04 ms that a fused decode step does not pay, and taking it out does not fix the ranking.\"",
+  "evidence": "In every harness the kernel already ranks ahead of int8, so the ranking needs no fixing. What does not get fixed is the ratio. Journal Round 44, minus the noop floor: scan 17.4 vs 15.3 (1.14x), unrolled 22.2 vs 11.6 (1.91x), against 1.68x in the whole model. Taking out the floor makes the unrolled ratio overshoot.",
+  "action": "Change to 'and taking it out does not bring either harness to the model's 1.68x (1.14x scan, 1.91x unrolled)', or just 'does not fix the ratio'.",
+  "cost": "",
+  "where": "body",
+  "lens": "facts",
+  "idx": 4
+ },
+ {
+  "kind": "text",
+  "severity": "medium",
+  "claim": "The 1.68x ceiling that the whole post measures against is set up by a sentence that does not parse.",
+  "evidence": "Line 47-48: \"it reads 7.15 GiB, a quarter of that the bf16 head. The ratio is 1.68.\" I had to work out for myself that 'a quarter of that' means about 1.86 GiB of the 7.15 is the bf16 head, and that the same head is inside int8's 12.03. Without that, the ratio looks like it comes from nowhere, and it is the post's anchor number.",
+  "action": "Rewrite as: \"With int4 group 128 it reads 7.15 GiB. Both totals include the same 1.86 GiB bf16 head, which is why the ratio is 1.68 and not 2.\"",
+  "cost": "",
+  "where": "body",
+  "lens": "reader",
+  "idx": 5
+ },
+ {
+  "kind": "scope",
+  "severity": "medium",
+  "claim": "The heading 'Two changes that made it fast' and the TL;DR bullet 'Unpack with the exponent trick' present these changes as the cause of the speedup, but the post later says it cannot show what either one did in the model.",
+  "evidence": "Line 155-156: \"how much each was worth in the model I can only say for the end point.\" The only evidence for the two changes is the per-matmul benchmark, and the post itself says that benchmark misjudged this kernel by a factor of six. So a reader cannot tell whether the exponent trick matters on the chip at all.",
+  "action": "Run the first kernel version (shift/convert unpack, 1024x2048 blocks) through the whole model to get one in-model before/after number. If that run isn't done, rename the heading to 'Two changes that won on the benchmark' and soften the TL;DR bullet.",
+  "cost": "",
+  "where": "body",
+  "lens": "reader",
+  "idx": 6
+ },
+ {
+  "kind": "text",
+  "severity": "medium",
+  "claim": "'Were the blocks worth keeping' concludes that the kernel gives 'Part 2's quality at per-channel speed', but the per-channel speeds it compares are incomplete.",
+  "evidence": "Per-channel int4 through plain XLA is given only at batch 8 (16.47 ms). Per-channel through the kernel is given only at batch 1 (12.12 ms). The obvious question, whether plain-XLA per-channel int4 already gets close to 12 ms at batch 1, is never answered. That is the case that decides whether you need the kernel or just a different format.",
+  "action": "Add per-channel int4 through XLA at batch 1 and per-channel through the kernel at batch 8, either as a row in the results table or as one sentence.",
+  "cost": "",
+  "where": "body",
+  "lens": "reader",
+  "idx": 7
+ },
+ {
+  "kind": "text",
+  "severity": "low",
+  "claim": "The per-matmul benchmark numbers arrive with no warning that they are on a different scale from the model numbers, and that reads like a contradiction.",
+  "evidence": "Line 80-81: XLA's best group-128 path is '42 ms' and int8 is '23 ms', but the intro gave 35.54 and 20.66 for the same formats. On first read I thought something had changed. The scales only make sense five paragraphs later.",
+  "action": "Add one clause where the benchmark is introduced, e.g. \"(these sums run above the real decode step: 42 ms for XLA's path, 23 for int8; more on that later)\".",
+  "cost": "",
+  "where": "body",
+  "lens": "reader",
+  "idx": 8
+ },
+ {
+  "kind": "text",
+  "severity": "low",
+  "claim": "The harness-check paragraph and a few undefined terms slow down the reveal.",
+  "evidence": "Line 151-154 lists side checks (1.51x when timed as separate arrays, a 0.02-0.04 ms fixed cost per call, 'does not fix the ranking') and then concludes 'I don't yet know why'. This is where I started skimming. Elsewhere, 'the streamed side of the matmul' (line 130) and 'Tunix' (line 201) are never explained for someone who hasn't written Pallas.",
+  "action": "Cut the paragraph to one sentence plus 'details in the repo'. Gloss 'streamed side' or drop that dead end, and add a few words saying what Tunix is.",
+  "cost": "",
+  "where": "body",
+  "lens": "reader",
+  "idx": 9
+ },
+ {
+  "kind": "code",
+  "severity": "high",
+  "claim": "The post closes with \"The code and the commands to rerun every number are in [the repo](https://github.com/bzantium/gemma-qwix-v5e#part-3-a-4-bit-decode-kernel).\"",
+  "evidence": "In ~/project/gemma-qwix-v5e-p3/README.md (branch part3, HEAD cb24358) the headings are \"## Reproduce\", \"### Part 2: outliers, GPTQ and rotation\", \"## What's here\" and so on. No Part 3 heading exists, so the #part-3-a-4-bit-decode-kernel anchor leads nowhere. The README intro still says \"This is Part 1 of a series; Part 2 ... is in the same repo\". \"What's here\" has no Part 3 rows, only \"Later parts of the series are in progress\". The Part 3 run commands (results/probe/p3_1_decode.py, p3_4_6.py, p3_2_kernel.py, p3_7_unrolled.py, q/w4kernel.py tests) are not in the README. The analysis commands appear only in docs/results.md, in the '# Results (Part 3)' section. structure.md asks for the code link to point at a README section that holds the rerun commands, and the Part 2 post's link (#part-2-outliers-gptq-and-rotation) does resolve.",
+  "action": "Add '### Part 3: a 4-bit decode kernel' under Reproduce, with the runtime commands (P3-0 queue, p3_1_decode.py, p3_4_6.py, the P3-5/P3-7 probes) and the analyze_p3_* / *_summary.py lines. Add Part 3 rows to 'What's here', update the intro paragraph, then confirm the GitHub anchor matches the post's link.",
+  "cost": "",
+  "where": "repo",
+  "lens": "craft",
+  "idx": 10
+ },
+ {
+  "kind": "text",
+  "severity": "medium",
+  "claim": "The owner's preference is that a crowned row says exactly what it is best at, never just \"best\". The draft uses a bare \"best\" three times.",
+  "evidence": "Line 56: \"That best case is the 35.54 ms above.\" Line 80: \"faster than XLA's best group-128 path (42 ms)\". Line 194: \"I ran Part 2's best method, GPTQ with the Hadamard rotation\". On lines 56 and 80, \"best\" means fastest. On line 194, \"best\" means closest to bf16 by KL (the opening paragraph already says \"brought the model closest to bf16\").",
+  "action": "Line 56: \"That fastest case\". Line 80: \"XLA's fastest group-128 path\". Line 194: \"Part 2's method, GPTQ with the Hadamard rotation (the one closest to bf16)\" or \"the recipe's method\".",
+  "cost": "",
+  "where": "body",
+  "lens": "craft",
+  "idx": 11
+ },
+ {
+  "kind": "text",
+  "severity": "medium",
+  "claim": "TL;DR and the XLA paragraph in 'What a decode step should cost': through XLA, \"The per-block scale and zero point are the cost, not the 4-bit bytes.\"",
+  "evidence": "The section explains the mechanism (XLA dequantizes first, or runs one dot per block) but gives no number that separates the blocks from XLA's int4 handling. The number that does is in docs/results.md P3-1: XLA int4 per channel 16.47 ms vs XLA int4 g128 35.21 ms at batch 8. The post only shows it at line ~190, in 'Were the blocks worth keeping?', framed as a quality trade-off. At batch 1, XLA int4 per channel without blocks is also no faster than int8 (21.19 vs 20.66 ms, unpadded), and P32 v2 measured XLA's int4 per channel at about 320 GB/s against int8's 530. So a reader at the TL;DR has no evidence for the attribution, and the batch-1 data alone would not show it.",
+  "action": "In the XLA paragraph, add one clause tying the cause to the measurement: the same int4 weights with one scale per channel take 16.47 ms at batch 8 through XLA, against 35.21 ms with g128 blocks. Alternatively, soften the TL;DR to \"mostly the per-block scale and zero point\".",
+  "cost": "",
+  "where": "body",
+  "lens": "craft",
+  "idx": 12
+ },
+ {
+  "kind": "figure",
+  "severity": "low",
+  "claim": "Cover (image: /img/posts/20261226/cover.png, identical to cover-conveyor.png): \"half the bytes, unpacked on the way\". The image_alt says the lower belt flows \"into a compute block that unpacks them inside\".",
+  "evidence": "Rules that pass: no numbers; the message line (6 words) reuses no title phrase; text is at least 80 px from the edges; the mint-on-dark-teal palette differs from 20261219/cover.png (dark brown rack, green meters) and 20261212/cover.jpg (warm photo of scales). Weaknesses: the two stations are the same gray box, so the picture itself does not show where unpacking happens. Only the mono labels \"unpack, then compute\" and \"unpack inside compute\" carry it, which fails plotkit's swap check (swap the labels and the drawing still reads). The output boxes are the same size on both belts but purple above and teal below, a color difference with no meaning, while the alt text speaks of \"a few large boxes\" vs \"full-size boxes\". The saturated purple also pulls the eye to the slow path.",
+  "action": "Draw the difference in the stations: the upper one as a separate unpack box with enlarged bf16 boxes travelling on to a compute box, the lower one as one block with the unpack inside it. Give both belts' outputs one color. Align image_alt with what is drawn.",
+  "cost": "",
+  "where": "body",
+  "lens": "craft",
+  "idx": 13
+ },
+ {
+  "kind": "text",
+  "severity": "low",
+  "claim": "Headings should carry this post's content, not a role.",
+  "evidence": "No heading repeats one from the other posts (checked with the grep over _posts/*.md; the closest is Part 1's \"What a TPU v5e runs, and what the scale costs there\" vs this post's \"What int4 buys on a v5e\", which is not a repeat). \"The dead ends, and a benchmark that misled me\" opens with a role (\"The dead ends\"), and \"Two changes that made it fast\" is generic. Reading the headings alone hides the post's two most concrete turns: the exponent trick and the 1.12x microbenchmark vs 1.68x whole-model split.",
+  "action": "For example \"Two changes, and then nothing\" / \"A benchmark that saw a wall at 1.12x\", or \"Build the float from bits, load the whole input at once\". Optional.",
+  "cost": "",
+  "where": "body",
+  "lens": "craft",
+  "idx": 14
+ },
+ {
+  "kind": "scope",
+  "severity": "medium",
+  "claim": "The draft spends a paragraph on a thread the repo has already parked: why the per-shape microbenchmarks don't add up to the model step. The repo's own note says the answer would not change any post sentence.",
+  "evidence": "Draft lines 151-157 cover stacked vs separate arrays (1.51x), the 0.02 to 0.04 ms per-op floor, subtracting the floor not fixing the ranking, and 'I don't yet know why the standalone timings are so far off'. docs/notes.md 'Why per-shape decode microbenchmarks do not add up to the model step (parked 2026-12-07)' says: 'the cause does not change any post sentence'. The lesson is already made in lines 144-149 (projected 12% vs real 68%, 21.0 ms microbench sum vs the 12.31 ms step). Line 152 ('the same matmuls gave 1.51x') is also one of the verification checks scattered through the story.",
+  "action": "Cut lines 151-154 to one sentence, e.g. 'Timed a second way the same matmuls still disagreed with the model; why is an open question in the repo.' Then keep 'which number to trust' and the line about the MXU wall leaving my notes. The 1.51x and the per-op floor details go to results.md P3-7 and the notes.md parked entry, where they already are. The post loses nothing the promise needs, and the lesson and the reveal stay.",
+  "cost": "",
+  "where": "body",
+  "lens": "scope",
+  "idx": 15
+ },
+ {
+  "kind": "scope",
+  "severity": "medium",
+  "claim": "Close the optional Gate B reruns from Round 46. None of them would change a sentence in the draft either way.",
+  "evidence": "docs/journal.md Round 46 lists 'Optional reruns, if the owner wants them at Gate B: full-model v0 / s1, padded int4 per channel at batch 1, decode-path agreement, retimed 8k rows (about 1.9 h TPU, about 6.5 units)'. Against the draft: (1) The brief's structure note already settles the journey on whole-model endpoints with step gains named as microbenchmark sums. Draft lines 155-156 and 222-224 say exactly that, so v0 / s1 runs would only feed a per-step chart the brief dropped. (2) The draft shows no int4 per channel batch 1 row. It uses only batch 8 (16.47, line 191), so padding it changes nothing. (3) P3-6 passed its preset bar (results.md P3-6) and appears as one clause in the measurement note. (4) The 8k claim is a batch limit (16 vs 8, set by HBM). A retime could move 494 vs 258 by a few percent, but 'double the batch' would stand. Asking for this at Gate B would also need a new runtime, which needs the owner's approval.",
+  "action": "Record the four optional reruns as closed (not offered at Gate B) in journal.md and plan.md, with one line on why each changes no sentence. The post loses nothing.",
+  "cost": "",
+  "where": "repo",
+  "lens": "scope",
+  "idx": 16
+ },
+ {
+  "kind": "scope",
+  "severity": "low",
+  "claim": "The dead-ends paragraph is longer than the brief's one line and carries an 'unavailable' aside the owner doesn't want in the body.",
+  "evidence": "Draft lines 127-132 spend about 95 words on three non-gains: the 8-bit zero point inside the 8% spread, 'A third weight buffer ... does not exist in this version of Pallas for TPU', and the transposed matmul being slower. The brief's structure note after E9 says 'the zero-point fold and three-deep buffering get one line'. Owner preference: no 'wasn't run' asides in the body. All three already sit in docs/notes.md 'Part 3, P3-2 causes beyond (a)-(d)'. In the same spirit, lines 168-169 ('Per token of output it is cheaper still ... 2.1 ms each') add a derived number no other sentence uses.",
+  "action": "Replace lines 127-132 with one or two sentences: 'The next changes (an 8-bit zero point, a transposed matmul) stayed inside the 8% run-to-run spread, and the stop rule I had set ended the search there.' Drop the triple-buffer sentence (it stays in notes.md) and the 2.1 ms per-token aside. The post loses nothing.",
+  "cost": "",
+  "where": "body",
+  "lens": "scope",
+  "idx": 17
+ },
+ {
+  "kind": "figure",
+  "severity": "low",
+  "claim": "The unpack trick is told four times, by prose, a figure and runnable code with its output. One of the figure and the code can go.",
+  "evidence": "The trick appears in the TL;DR (lines 34-35), the prose in lines 85-89, the p3_unpack figure (line 91), the code block plus printed output (lines 93-115), and the ending bullet (lines 219-220). The figure's alt text repeats the prose almost word for word. The draft is 3,076 words against the brief's section budget of about 2,250 (300 + 350 + 500-600 + 300 + 450 + 300).",
+  "action": "Keep the code block, since its output is the evidence. Drop the p3_unpack figure, or keep the figure and move the code to the repo README. Either way, shorten the TL;DR bullet to one line. The post loses a duplicate explanation, not content.",
+  "cost": "",
+  "where": "body",
+  "lens": "scope",
+  "idx": 18
+ },
+ {
+  "kind": "text",
+  "severity": "low",
+  "claim": "Measurement method still shows up in the story outside the 'How it was measured' note.",
+  "evidence": "The grep count is 11. Most hits are ordinary prose (lines 7, 55, 93, 114, 196) or the key finding (line 144, '626 GB/s'). The method-and-check hits are line 152 (covered by gap 1), line 176 ('in three paired rebuilds of the same model with and without it ... (12.33 to 12.47 ms)') and lines 205-206 (already ledger E9-13). The rotation section only needs the result (1.1% at batch 1, nothing measurable at batch 8, under the 5% bar).",
+  "action": "In the rotation section, keep '1.1% at batch 1, nothing at batch 8, under my 5% bar, so it stays a separate op'. Move 'three paired rebuilds' and the 12.33 / 12.47 pair into the measurement note or results.md P3-4. The post loses nothing.",
+  "cost": "",
+  "where": "repo",
+  "lens": "scope",
+  "idx": 19
+ }
+]
