@@ -6,7 +6,7 @@
 - post-branch: <blog branch, written before the branch is created>
 - github: bzantium/gemma-qwix-v5e (private; Part 3 on branch part3)
 
-- [ ] plan-review: Phase 1 plan review | evidence: docs/reviews/P<n>/
+- [x] plan-review: Phase 1 plan review | evidence: docs/reviews/P8/
 - [ ] gate-a: the owner approved brief, plan and cap | evidence: docs/brief.md approved <YYYY-MM-DD>
 - [ ] exp-review-1: Phase 2 round 1 ran and was reviewed | evidence: docs/reviews/E<n>/
 - [ ] exp-review-2 (optional): round 2 ran and was reviewed | evidence: docs/reviews/E<n>/

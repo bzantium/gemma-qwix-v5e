@@ -973,3 +973,24 @@ and asks what a kernel wins back and what the online rotation costs. Next: previ
   rotation applied online as in Part 2; correctness = kernel vs XLA path on the same weights.
   P3-v (vLLM) dropped. NVFP4-like is optional, repo only.
 - **Next:** plan review P8 (stage plan), then Gate A to the coordinator.
+
+## Round 38: plan review P8 (step: plan-review), 2026-12-06, about 14:05-14:15 UTC
+
+- **Review:** three lenses (method, promise, scope) as subagents (no Workflow tool), skeptic checks
+  in-session; 14 findings confirmed (high 4, medium 6, low 4), none refuted. `docs/reviews/P8/`,
+  ledger P8-1..P8-14.
+- **Ran:** P32 v2 (about 4 min of TPU) to test the two method highs: with per-step activations and
+  padded XLA rows, XLA's int4 g128 is 1.8x slower than int8 at batch 1 (v1 said 5x: an unpadded
+  M = 1 artifact), the first-cut kernel 1.26x slower than int8 and 1.45x faster than XLA's g128;
+  the rotation still times at the per-op floor. Brief and feasibility restated.
+- **Decisions:** P3-0 added (int4 per channel KL, RTN and GPTQ + Hadamard), with a stop-and-ask
+  rule if per-channel matches the recipe; int4 per channel XLA joins the whole-model rows; kernel
+  parameterized (block, sym/asym); H12 made testable (ring KV cache, measured free HBM and KV per
+  sequence); kernel stores the zero point at 4 bits as a journey step; stop rule for the kernel
+  journey; P3-3 merged into P3-4 (fused prologue only if the separate rotation op costs over 5%);
+  P5 grid trimmed; NVFP4-like parked; gmm_v2 optional.
+- **Coordinator (14:08):** Part 2 uses the runtime for one MMLU-Pro build/eval; Part 3 keeps only
+  keepalive ticks until told it is done.
+- **Compute:** Part 3 TPU work so far about 0.3 h of probes; runtime wall time since handoff about
+  0.5 h, about 1.7 units at 3.4/h.
+- **Next:** Gate A to the coordinator; then (after approval and the runtime back) P3-7, P3-2 (a)-(b).

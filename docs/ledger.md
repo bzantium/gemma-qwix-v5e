@@ -92,3 +92,17 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | D7-6 | draft | scope | high | body | owner cut: Block-AP section out of the post, H8 to repo | owner | section, TL;DR, lessons, reading removed; README "what else was tried" | done |
 | D7-7 | draft | text | medium | body | ending reopened Part 1's decode measurement | confirmed | ending cites Part 1 timing, asks kernel and online-rotation cost | done |
 | D7-8 | draft | text | low | body | MMLU resolution clause scope; "every rotated layer" overstated | confirmed | scoped | done |
+| P8-1 | plan | experiment | high | body | XLA int4 g128 at batch 1 timed unpadded while the kernel pads to 8 rows; hook overstated | yes (P32 v2) | XLA baseline best of {M=1, padded 8} x {dequantize, per-block dot} + qwix library row | done (plan, brief) |
+| P8-2 | plan | code | high | repo | loop-invariant x let rotation and x-sums be hoisted in P32 | yes (P32 v2) | per-step activations; rotation claim restated | done (p32 v2) |
+| P8-3 | plan | scope | medium | repo | Part 4 gate needs kernel rows beyond g128 asym | yes | kernel parameterized (block, sym/asym); g128 asym, g32 sym, per channel kernel rows | open (P3-2/P3-5) |
+| P8-4 | plan | experiment | medium | repo | H12 arithmetic and set by Tunix's default full sliding KV cache | yes (config.py:199) | ring cache on; log free HBM, KV/seq; z stored 4-bit | open (P3-4) |
+| P8-5 | plan | experiment | low | repo | no pass threshold for kernel = XLA | unverified | KL < 5% of 0.046 and token agreement >= XLA self-agreement | open (P3-6) |
+| P8-6 | plan | experiment | high | body | int4 per channel XLA omitted end to end; why g128 blocks are worth it unstated | yes | per-channel XLA rows + KL of per-channel RTN and GPTQ + Hadamard | open (P3-0, P3-1) |
+| P8-7 | plan | experiment | medium | body | memory gain not shown as throughput | yes | tokens/s at 8k at each format's max batch | open (P3-4) |
+| P8-8 | plan | experiment | medium | repo | tokamax gmm_v2 not timed | yes | time gmm_v2 g32 at two shapes if <= 0.2 h | open (P3-5, optional) |
+| P8-9 | plan | code | low | repo | whole-model XLA may hoist dequantize | unverified | HBM vs packed size + HLO grep | open (P3-1) |
+| P8-10 | plan | scope | high | repo | P3-5 grid oversized | yes | trimmed grid | done (plan) |
+| P8-11 | plan | scope | medium | repo | kernel journey has no stop rule | yes | stop rule in plan | done (plan) |
+| P8-12 | plan | scope | medium | repo | fused rotation unconditional; P3-3/P3-4 duplicate | yes | merged; fused only if separate op > 5% | done (plan) |
+| P8-13 | plan | scope | low | repo | XLA + rotation row feeds nothing | unverified | dropped | done (plan) |
+| P8-14 | plan | scope | low | repo | NVFP4-like lookup is a side comparison | unverified | parked | done (notes) |

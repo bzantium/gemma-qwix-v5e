@@ -399,8 +399,9 @@ Part 2's final title: "A Few Loud Channels: Why Rotation Alone Isn't Enough for 
   int8 as XLA compiles it, because of the per-block scales and zero points; a fused Pallas kernel
   that unpacks the 4-bit codes and applies the block scales in VMEM turns int4's half-size weights
   into a real decode speedup over int8 (H10 decides how much), the online rotation of Part 2's
-  recipe costs little on top (H11), and half-size weights free about 4.9 GiB of HBM for KV cache
-  and batch (H12).
+  recipe costs little on top (H11), and half-size weights free about 4.8 GiB of HBM for KV cache
+  and batch (H12). (P32 v2: 1.8x slower than int8 at XLA level in the linear layers; first-cut
+  kernel already 1.45x faster than XLA's g128.)
 - **Main question:** where does int4's speed go on a v5e, and how much of it can one hand-written
   kernel win back for Part 2's recipe?
 - **Narrative style:** optimization journey (structure.md 2), because the material is a baseline
@@ -410,9 +411,10 @@ Part 2's final title: "A Few Loud Channels: Why Rotation Alone Isn't Enough for 
 - **Prior work:**
   - Marlin (Frantar et al., https://arxiv.org/abs/2408.11743): FP16 x INT4 GPU kernel for
     decode that fuses unpacking and dequantization into the GEMM and reaches near-ideal 4x at small
-    batch on GPUs. The TPU analogue is what this post builds; v5e's vector unit is believed to
-    lack bf16 arithmetic (to verify from the Pallas TPU docs), so the unpack runs as f32/int32
-    vector ops.
+    batch on GPUs. The TPU analogue is what this post builds; the Pallas TPU docs
+    (https://docs.jax.dev/en/latest/pallas/tpu/details.html) say "the hardware generally only
+    supports elementwise computation using 32-bit types" and list jnp.int4 as unsupported (uint4
+    passes, P32), so the unpack runs as 32-bit vector ops.
   - tokamax `gmm_v2` and tpu-inference `blockwise_kernel.py` (survey p30): Pallas TPU kernels that
     dequantize int4 tiles in VMEM, and on v5e only for groups smaller than 128; group 128 and per
     channel fall back to XLA dequantize-then-matmul. No decode numbers for v5e (no v5e CI, issue
@@ -429,31 +431,32 @@ Part 2's final title: "A Few Loud Channels: Why Rotation Alone Isn't Enough for 
     codes x bf16, per-128-block scale and zero point applied to each block's partial sum) matches a
     float reference in Pallas interpret mode on CPU (relative error 0.3%, bf16 rounding), for both
     weight carriers (jnp.uint4 as is; int32 with 8 nibbles unpacked by shift and mask).
-  - P32 (`results/probe/p32_tpu_shapes.py`, `results/probe/p32/p32.jsonl`, runtime gqv5e-p2a3,
-    about 5 min of TPU): ms per weight at Gemma 4 12B's shapes, batch 1 (scan over 8 weights;
-    includes about 0.02 ms of per-step overhead, see `noop`):
+  - P32 (`results/probe/p32_tpu_shapes.py`, runtime gqv5e-p2a3, about 15 min of TPU over four
+    runs). v1 (`p32/p32.jsonl`, `p32_n3840.jsonl`) had two flaws found by plan review P8: XLA's int4
+    g128 at batch 1 ran unpadded while the kernel pads to 8 rows, and the activation was loop-invariant
+    so x-only work could be hoisted. **v2** (`p32/p32_v2.jsonl`, summary `p32_summary.py`) gives each
+    scan step its own activation and also times XLA with the batch padded to 8. ms per weight at
+    batch 1 (scan over 8 weights; the per-op floor, `noop`, is 0.017 to 0.025 ms and is included):
 
-    | shape (K x N) | bf16 | int8 per channel | int4 per channel | int4 g128 asym, XLA best | first-cut kernel |
+    | shape (K x N) | bf16 | int8 per channel | int4 per channel | int4 g128 asym, XLA (best of 4) | first-cut kernel |
     |---|---:|---:|---:|---:|---:|
-    | q, kv (3840 x 4096) | 0.070 | 0.053 | 0.042 | 0.060 | 0.055 |
-    | q global (3840 x 8192) | 0.114 | 0.073 | 0.058 | 0.242 | 0.083 |
-    | gate, up (3840 x 15360) | 0.189 | 0.111 | 0.094 | 0.718 | 0.139 |
-    | o (4096 x 3840) | 0.072 | 0.051 | 0.045 | 0.065 | not run (N = 3840) |
-    | down (15360 x 3840) | 0.188 | 0.110 | 0.093 | 0.762 | not run (N = 3840) |
+    | q, kv (3840 x 4096) | 0.071 | 0.050 | 0.042 | 0.062 | 0.056 |
+    | q global (3840 x 8192) | 0.112 | 0.070 | 0.058 | 0.136 | 0.084 |
+    | gate, up (3840 x 15360) | 0.186 | 0.109 | 0.091 | 0.226 | 0.141 |
+    | o (4096 x 3840) | 0.078 | 0.055 | 0.045 | 0.065 | 0.061 |
+    | down (15360 x 3840) | 0.185 | 0.108 | 0.091 | 0.225 | 0.151 |
 
-    Summed over the 48 layers, int4 g128 asym through XLA spends about 116 ms per token in the
-    linear layers at batch 1, against about 24 for int8 per channel and 38 for bf16 (which does not
-    fit): **XLA's int4 g128 is about 5x slower than int8**, worst on the wide MLP shapes, where XLA
-    materializes the dequantized weight or the per-block partial sums. At batch 8 the per-block
-    dot is better (0.22 ms for gate/up) but still 2x int8. The first-cut kernel is 1.1x to 5x
-    faster than XLA's g128 and still slower than int8 (0.139 vs 0.111 on gate/up, about 225 GB/s
-    of int4 traffic against 625 GB/s for bf16): the journey has room (ideal for gate/up at bf16's
-    bandwidth about 0.05 ms). The online block Hadamard (block 256 for K = 3840, 1024 otherwise) on
-    its own times at the per-step overhead (0.018 to 0.026 ms, same as `noop`) and adds nothing
-    measurable in front of the XLA matmul; its whole-model cost (192 extra small ops per token)
-    is what H11 measures. int8 per channel already reaches 530 GB/s on the big shapes; int4 per
-    channel (no blocks) only 315, so even without block scales XLA's int4 unpack falls short of
-    bandwidth.
+    Summed over the 48 layers at batch 1: bf16 37.6 ms per token (does not fit), int8 per channel
+    23.2, int4 per channel 19.4, **int4 g128 asym through XLA 42.2 (1.8x slower than int8)**,
+    first-cut kernel 29.2 (1.26x slower than int8, 1.45x faster than XLA's g128). At batch 8 XLA's
+    g128 is 44.8 and int8 23.5. Unpadded at batch 1, XLA's g128 would be 116.6 ms (its per-block
+    dot at M = 1 is 3x slower than at M = 8 on the wide shapes), which v1 had reported as "5x".
+    The online block Hadamard (block 256 for K = 3840, 1024 otherwise), now on a fresh activation
+    every step, times at the per-op floor (0.018 to 0.029 ms vs noop 0.017 to 0.028): its own work
+    is below what this harness resolves; its cost in the whole model (four extra ops per layer) is
+    H11's to measure. int8 per channel reaches about 530 GB/s on the big shapes, int4 per channel
+    about 320 (XLA's int4 unpack already falls short of bandwidth without any blocks), the
+    first-cut kernel about 215 in int4 bytes.
   - P33 (`results/probe/p33_bytes_model.{py,json}`): bytes a batch-1 decode step reads, text
     weights: linear 10.90 B params, tied embedding 1.01 B (bf16 lm_head, 1.88 GiB). int8 per
     channel 12.03 GiB, int4 g128 asym 7.15 GiB (lm_head 26% of it), NVFP4-like 7.59. At 642 GB/s
@@ -462,21 +465,29 @@ Part 2's final title: "A Few Loud Channels: Why Rotation Alone Isn't Enough for 
   - Colab balance: about 40 units at about 13:55 UTC (owner, from the Colab UI). Part 2 started at
     84.17 with runtime gqv5e-p2a3 up from 00:51 UTC, so the real burn is about (84.17 - 40) / 13.1 h
     = **3.4 units per hour** of runtime, used or idle (not the assumed 5).
-- **Hypotheses (predictions written before the Phase 2 runs):**
+- **Hypotheses (predictions written before the Phase 2 runs; restated after plan review P8):**
   - H9 (XLA baseline): with Part 2's int4 g128 asym weights held in HBM, whole-model batch-1 decode
-    through XLA is slower than int8 per channel (false if int4 g128 tokens/s is above int8's by more
-    than the run-to-run spread). P32 predicts about 4x slower.
-  - H10 (the kernel): a fused Pallas kernel brings int4 g128 asym to at least 1.4x int8 per channel's
-    batch-1 decode tokens/s end to end (ideal 1.68x from P33), and every big shape (q global, gate,
-    up, down) to at least 70% of bf16's measured bandwidth in int4 bytes (false if under 1.2x
-    end to end). Each kernel step is kept only if it moves the per-shape time by more than the
-    spread, and is explained by a measured cause (profile, bytes, VPU op count).
+    through XLA (the best of unpadded and padded-to-8, dequantize and per-block dot, and qwix's own
+    int4 path) is slower than int8 per channel (false if its tokens/s is above int8's by more than
+    the run-to-run spread). P32 v2 predicts about 1.8x slower in the linear layers.
+  - H10 (the kernel): a fused Pallas kernel brings int4 g128 asym, stored at its true bytes (4-bit
+    zero point), to at least 1.4x int8 per channel's batch-1 decode tokens/s end to end (ideal 1.68x
+    from P33) and above int4 per channel through XLA (false if under 1.2x int8). Steps follow the
+    stop rule in plan.md (P3-2).
   - H11 (rotation): the online block Hadamard of Part 2's recipe (four rotated inputs per layer:
-    attention input, o input, MLP input, down input) costs under 5% of the decode step on the kernel
-    path (false if over 10%); fused into the kernel's prologue it costs under 2%.
-  - H12 (memory): int4 g128 frees about 4.9 GiB of HBM over int8 at the same model (12.03 vs 7.15
-    GiB of weights), measured as resident HBM; at a fixed context (8k), the largest batch that fits
-    in 15.75 GiB is at least 2x int8's (false if under 1.5x).
+    attention input, o input, MLP input, down input), as a separate op, costs under 5% of the decode
+    step on the kernel path (false if over 10%); only if it is over 5% is a fused prologue built.
+  - H12 (memory, made testable after P8-4): with the sliding-window KV cache on (a ring of 1024 for
+    the 40 sliding layers, stated), int4 g128 frees about 4.8 GiB of HBM over int8 (measured after
+    load, `memory_stats`), and the largest batch at 8k context matches free HBM / measured KV bytes
+    per sequence within one sequence for both formats (false otherwise), at least 2x int8's
+    (false if under 1.5x). Tokens/s at 8k at each format's largest batch says what the memory buys.
+  - P3-0 check (P8-6, decides whether the kernel story stands): int4 per channel already decodes
+    faster than int8 through plain XLA (P32 v2: 19.4 vs 23.2 ms). The recipe keeps g128 blocks
+    because they cost less quality; P3-0 measures how much: KL of int4 per channel with RTN and with
+    GPTQ + Hadamard. Prediction: per-channel GPTQ + Hadamard lands well above the recipe's 0.046
+    (outside its interval). If it does not, the blocks buy nothing with rotation and GPTQ, the kernel
+    is not needed for this recipe, and the promise changes: stop and ask.
 - **Structure (draft):**
 
   | part | section | job | words |
@@ -484,9 +495,9 @@ Part 2's final title: "A Few Loud Channels: Why Rotation Alone Isn't Enough for 
   | hook | The recipe that runs slower than int8 | Part 2's recipe at XLA level vs int8, batch-1 tokens/s (H9); the question | 300 |
   | explainer | What a decode step should cost | bytes per token per format (P33), the ideal int4 speedup with the bf16 lm_head, why XLA misses it (where the scale and zero point land) | 350 |
   | journey 1 | Unpack inside the kernel | the first fused kernel: codes to the MXU, scale and zero point on each block's partial sum; its gain over XLA and why it is still short of int8 | 450 |
-  | journey 2..n | grouped by cause | e.g. the unpack cost on v5e's f32-only VPU, weight layout and tiling, the zero point fold, pipelining; each with a profile number and the per-shape gain (running chart) | 900 |
-  | rotation | The rotation's bill | online Hadamard cost per token, XLA vs fused into the kernel (H11) | 350 |
-  | result | The whole model on one v5e | tokens/s at batch 1 (and 8), HBM, largest batch at 8k context: int8, int4 XLA, int4 kernel, int4 kernel + rotation (H10, H12); outputs match the XLA path | 400 |
+  | journey 2..n | grouped by cause | e.g. the unpack cost on a vector unit that computes only in 32-bit types, weight layout and tiling, the zero point fold, pipelining; each with a profile number and the per-shape gain (running chart) | 900 |
+  | rotation | The rotation's bill | online Hadamard cost per token as a separate op on the kernel path; fused only if over 5% (H11) | 300 |
+  | result | The whole model on one v5e | tokens/s at batch 1 (and 8), HBM, largest batch at 8k context and its tokens/s: int8, int4 per channel (XLA, with its KL from P3-0), int4 g128 XLA, int4 kernel, int4 kernel + rotation (H10, H12); outputs match the XLA path | 450 |
   | ending | What int4 buys on a v5e | cumulative table, two or three bold lessons, measured vs inferred; hand-off to the next part only | 300 |
 
 - **Title candidates:** (1) "Slower Than int8: Making 4-bit Gemma 4 Pay Off on a TPU v5e";
@@ -502,7 +513,7 @@ Part 2's final title: "A Few Loud Channels: Why Rotation Alone Isn't Enough for 
   prefill speed beyond one line; KV cache quantization; speculative decoding; multi-chip; other
   models; quality (Part 2's numbers stand; the kernel is checked to reproduce the XLA path's
   outputs, so quality is unchanged); MXFP4 kernels (no E2M1 or E8M0 hardware on v5e; an NVFP4-like
-  lookup row only if the margin allows, repo only); quantizing the bf16 lm_head (one sentence on
+  lookup parked, P8-14; P33's bytes give one sentence if needed); quantizing the bf16 lm_head (one sentence on
   its 26% share).
 - **Weights used for speed:** decode speed depends on the format, the shapes and the rotation, not
   on the code values, so the speed runs use RTN int4 g128 asym codes of the real 12B with the
