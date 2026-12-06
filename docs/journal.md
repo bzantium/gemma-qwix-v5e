@@ -947,3 +947,13 @@ tried. D7 round a (reader, facts) and round b (cut draft) acted on (docs/reviews
 lens found rotation alone helps int4 RTN slightly (0.010 KL, resolved), so the title dropped "Only
 With GPTQ" for "Most With GPTQ" (coordinator check). The ending cites Part 1's decode matmul timing
 and asks what a kernel wins back and what the online rotation costs. Next: preview, cover-loop.
+
+## Round 37: runtime handoff to Part 3; title pick (2026-12-06, 13:45 UTC)
+
+- Owner (relayed): runtime gqv5e-p2a3 now belongs to Part 3. Handoff at **13:45 UTC**: Part 2's
+  keepalive monitor and mirror loop stopped; nothing more runs on it from Part 2. The Part 3 agent
+  holds the keepalive from here.
+- Part 2 units, final: runtime life 00:51 to 13:45 UTC, 12.9 h at 5 units/h = **about 64.5
+  units** against the 70 cap (the API shows no balance; estimate from runtime life as before).
+  Image API for the cover: USD 0.18, separate (ledger-p2.jsonl).
+- Owner title pick: "A Few Loud Channels: Why Rotation Alone Isn't Enough for 4-bit Gemma 4".

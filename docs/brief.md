@@ -359,8 +359,10 @@ above (Parts table, eval suite, P2-* plan row), this section wins.
   So "only with GPTQ" overstates int4 and was dropped. Candidates: (1) "A Few Loud Channels: Why
   Rotation Helps 4-bit Gemma 4 Most With GPTQ" (in the draft); (2) "A Few Loud Channels: Why
   Rotation Pays Off for 4-bit Gemma 4 Once GPTQ Joins It". Earlier candidates "Only With GPTQ",
-  "Rotation Alone Made It Worse" and "Rotation Needs GPTQ to Fix It" overclaim for int4. Settled
-  at Gate B.
+  "Rotation Alone Made It Worse" and "Rotation Needs GPTQ to Fix It" overclaim for int4.
+- **Title (owner pick 2026-12-06):** "A Few Loud Channels: Why Rotation Alone Isn't Enough for
+  4-bit Gemma 4". Chosen for the story: the twist (rotation alone barely helps int4 and hurts
+  MXFP4) in the title, GPTQ as the payoff in the body.
 - **Cover (owner's choice for this post, 2026-12-06):** B of the photoreal round, the console's
   meter bridge twice (two of sixteen meters pinned above, all sixteen even below), without the
   message line; meter lights drawn in code (`analysis/cover_ai_p2_composite.py`). A per-post
