@@ -61,6 +61,9 @@ def test_disk_store_matches_ram_store(tmp_path):
     disk = ptq.build(c, "gptq", fmt, chunk=4, log=lambda m: None, store_dir=str(tmp_path))
     assert any(isinstance(v[0], np.memmap) for v in disk[0][0].values())
     np.testing.assert_array_equal(np.asarray(forward(c, store=ram)), np.asarray(forward(c, store=disk)))
+    p4 = ptq.build(c, "gptq", fmt, chunk=4, log=lambda m: None, store_dir="pack4")
+    assert any(isinstance(v[0], ptq.Packed4) for v in p4[0][0].values())
+    np.testing.assert_array_equal(np.asarray(forward(c, store=ram)), np.asarray(forward(c, store=p4)))
 
 
 @pytest.mark.parametrize("fmt", ["g:int4a/128/bf16", "g:e2m1/32/e8m0ocp"])

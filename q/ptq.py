@@ -32,16 +32,45 @@ def path_str(path):
     return s
 
 
+class Packed4:
+    """int8 half-codes with at most 16 distinct values, kept as 4-bit indices (two per byte) plus a
+    lookup table: half the host memory of int8, and nothing read back from disk."""
+    def __init__(self, code):
+        lut, idx = np.unique(code, return_inverse=True)
+        assert len(lut) <= 16, len(lut)
+        idx = idx.reshape(-1).astype(np.uint8)
+        if idx.size % 2:
+            idx = np.append(idx, np.uint8(0))
+        self.packed = idx[0::2] | (idx[1::2] << 4)
+        self.lut = np.zeros(16, np.int8); self.lut[:len(lut)] = lut
+        self.shape = code.shape
+
+
+def pack4(code):
+    """Packed4 when the codes fit in 16 levels (int4, int4 asym and E2M1 half-codes do), else code."""
+    return Packed4(code) if len(np.unique(code)) <= 16 else code
+
+
+def _unpack(packed, lut, shape):
+    idx = jnp.stack([packed & 15, packed >> 4], -1).reshape(-1)[: int(np.prod(shape))]
+    return lut[idx.astype(jnp.int32)].reshape(shape)
+
+
 _dec = {}
 
 
 def _decode(code, S, cs, t, shape, b):
-    key = (t, tuple(shape), cs is None, b)
+    p4 = isinstance(code, Packed4)
+    key = (t, tuple(shape), cs is None, b, p4, code.shape if p4 else None)
     if key not in _dec:
+        cshape = code.shape
         def f(code, S, cs=None):
+            if p4:
+                code = _unpack(code[0], code[1], cshape)
             return from_kn(from_half_codes(code, S, b, cs), t, shape).astype(jnp.bfloat16)
         _dec[key] = jax.jit(f)
-    return _dec[key](code, S) if cs is None else _dec[key](code, S, cs)
+    arg = (code.packed, code.lut) if p4 else code
+    return _dec[key](arg, S) if cs is None else _dec[key](arg, S, cs)
 
 
 def apply_layer(st_dev, lay, b):
@@ -58,7 +87,8 @@ def apply_layer(st_dev, lay, b):
 def build(c, method, fmt, chunk=4, log=print, store_dir=None):
     """With store_dir, the int8 codes go to .npy files there and are memory-mapped back, so the
     host keeps about 12 GB less in anonymous memory (the in-RAM store plus GPTQ temporaries got the
-    server OOM-killed on a 47 GB host, 2026-12-06). Page cache is reclaimable."""
+    server OOM-killed on a 47 GB host, 2026-12-06). Page cache is reclaimable, but reading the codes
+    back made each eval pass about 3x slower; store_dir="pack4" keeps them in RAM as 4-bit indices."""
     model, dev = c["model"], c["tpu"]
     cal = c["calib"]
     n, T = cal.shape
@@ -72,7 +102,7 @@ def build(c, method, fmt, chunk=4, log=print, store_dir=None):
     vd = jax.device_put(valid, dev)
     xs = [c["embed"](c["emb_dev"], jax.device_put(jnp.asarray(cal[k:k + chunk]), dev)) for k in range(0, n, chunk)]
     store, t0 = [], time.time()
-    if store_dir:
+    if store_dir and store_dir != "pack4":
         os.makedirs(store_dir, exist_ok=True)
     from q.serve_core import layer_fn
     for i, (gdef, st) in enumerate(c["layer_defs"]):
@@ -105,7 +135,9 @@ def build(c, method, fmt, chunk=4, log=print, store_dir=None):
         lay = {}
         for k, (out, S, cs) in new.items():
             code = np.asarray(half_codes(out, S, b))
-            if store_dir:
+            if store_dir == "pack4":
+                code = pack4(code)
+            elif store_dir:
                 f = os.path.join(store_dir, f"{i}_{len(lay)}.npy"); np.save(f, code)
                 code = np.load(f, mmap_mode="r")
             lay[k] = (code, np.asarray(S),

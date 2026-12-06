@@ -261,7 +261,7 @@ def run_line(line, c):
             G.parse(fmt); assert c.get("calib") is not None, "serve needs --calib for ptq lines"
             tb = time.time()
             c["store"] = ptq.build(c, method, fmt, log=lambda m: print(m, flush=True),
-                                   store_dir=os.path.join(c["args"].out, "store_tmp"))
+                                   store_dir=os.environ.get("Q_STORE", "pack4"))
             build_s = time.time() - tb
             spec, clip = {t: fmt for t in ALL}, True   # for eff_bits; stream_chunk uses the store
         else:
