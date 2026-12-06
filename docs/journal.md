@@ -619,3 +619,20 @@ parameters restored to bf16.
 - **Cost:** GPTQ about 20 s per layer plus training about 20 to 40 s per layer: about 50 min with
   the host load; about 5 units. One run, no learning-rate sweep (the knob budget is spent on the
   start-row pick).
+
+## Round 21: run-3 results and the 08:28 server loss (2026-12-06)
+
+- **Full-precision GPTQ/AWQ reruns** (all-window KL / MMLU-Pro; run-2 low-precision values in
+  brackets): GPTQ int4 g128 0.0832 / 55.16 (0.0816 / 55.04); GPTQ MXFP4 0.0989 / 54.60
+  (0.0963 / 54.88); AWQ int4 g128 0.0947 / 56.72 (0.0932 / 55.60); AWQ MXFP4 0.1217 / 54.24
+  (0.1340 / 56.04). The bf16-pass default moved GPTQ by under 0.003 KL; AWQ MXFP4 moved most.
+  These rows replace the run-2 rows in every table.
+- MXFP4 Hadamard at full precision: all tensors 0.2605 (low precision 0.261), q/kv/k only 0.2170;
+  both worse than MXFP4 RTN (0.1589).
+- **08:28 the run-3 server was OOM-killed, my error:** I started the P2-7 PyTorch job on the
+  runtime host (about 6 GB RSS: the 270M in float32 plus the whole C4 shard in memory) while the
+  server was at the peak of the GPTQ + Hadamard build (host available memory 4 GB). Lost: about
+  8 min of that build. The QAT KL chain started on the server's exit as designed; the P2-1 server
+  restarts after it (`chain_p2_1.sh`, log `serve.log`, the run-3 log kept as `serve_run3.log`);
+  finished lines are skipped. Rule from now on: no side job on the runtime host while a 12B
+  server is up; P2-7 runs after the queue.
