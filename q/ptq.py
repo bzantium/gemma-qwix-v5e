@@ -46,14 +46,48 @@ class Packed4:
         self.shape = code.shape
 
 
-def pack4(code):
-    """Packed4 when the codes fit in 16 levels (int4, int4 asym and E2M1 half-codes do), else code."""
-    return Packed4(code) if len(np.unique(code)) <= 16 else code
+class Packed4Blk:
+    """int8 half-codes that need more than 16 levels per tensor but at most 16 per block (int4 asym:
+    c = 2 (q - z) with a per-block zero point z, so one block spans 0..15 steps of 2 and includes 0):
+    4-bit indices plus a per-(block, column) int8 offset and a global step."""
+    def __init__(self, code, b, step, off, idx):
+        idx = idx.reshape(-1).astype(np.uint8)
+        if idx.size % 2:
+            idx = np.append(idx, np.uint8(0))
+        self.packed = idx[0::2] | (idx[1::2] << 4)
+        self.off, self.step, self.b, self.shape = off, step, b, code.shape
+
+
+def _try_blk(code, b):
+    K, N = code.shape
+    if K % b:
+        return None
+    step = 2 if not np.any(code & 1) else 1
+    blk = code.reshape(K // b, b, N).astype(np.int16)
+    off = np.minimum(blk.min(1), 0)                          # (K / b, N), keeps 0 representable
+    idx = (blk - off[:, None, :]) // step
+    if idx.max() > 15:
+        return None
+    return Packed4Blk(code, b, step, off.astype(np.int8), idx.reshape(K, N))
+
+
+def pack4(code, b=None):
+    """Packed4 when the codes fit in 16 levels per tensor (int4 sym, E2M1), Packed4Blk when they fit
+    per block (int4 asym), else the int8 code unchanged."""
+    if len(np.unique(code)) <= 16:
+        return Packed4(code)
+    return (_try_blk(code, b) if b else None) or code
 
 
 def _unpack(packed, lut, shape):
     idx = jnp.stack([packed & 15, packed >> 4], -1).reshape(-1)[: int(np.prod(shape))]
     return lut[idx.astype(jnp.int32)].reshape(shape)
+
+
+def _unpack_blk(packed, off, shape, step, b):
+    K, N = shape
+    idx = jnp.stack([packed & 15, packed >> 4], -1).reshape(-1)[: K * N].astype(jnp.int32).reshape(K, N)
+    return (idx * step + jnp.repeat(off.astype(jnp.int32), b, axis=0)).astype(jnp.int8)
 
 
 _dec = {}
@@ -62,15 +96,17 @@ _dec = {}
 def _decode(code, S, cs, t, shape, b, ex=None):
     """ex: None or dict(rows=(idx, bf16 values) of input rows kept exact, h=Hadamard block)."""
     ex = ex or {}
-    p4 = isinstance(code, Packed4)
+    p4 = isinstance(code, Packed4); pb = isinstance(code, Packed4Blk)
     rows = ex.get("rows"); h = ex.get("h")
-    key = (t, tuple(shape), cs is None, b, p4, code.shape if p4 else None,
-           None if rows is None else len(rows[0]), h)
+    key = (t, tuple(shape), cs is None, b, p4, pb, code.shape if (p4 or pb) else None,
+           code.step if pb else None, None if rows is None else len(rows[0]), h)
     if key not in _dec:
-        cshape = code.shape
+        cshape = code.shape; cstep = code.step if pb else None
         def f(code, S, cs=None, rows=None):
             if p4:
                 code = _unpack(code[0], code[1], cshape)
+            elif pb:
+                code = _unpack_blk(code[0], code[1], cshape, cstep, b)
             w = from_half_codes(code, S, b, cs)
             if rows is not None:
                 w = w.at[rows[0]].set(rows[1].astype(jnp.float32))
@@ -78,7 +114,7 @@ def _decode(code, S, cs, t, shape, b, ex=None):
                 w = rot_k(w, h)
             return from_kn(w, t, shape).astype(jnp.bfloat16)
         _dec[key] = jax.jit(f)
-    arg = (code.packed, code.lut) if p4 else code
+    arg = (code.packed, code.lut) if p4 else (code.packed, code.off) if pb else code
     return _dec[key](arg, S, cs, rows)
 
 
@@ -190,8 +226,8 @@ def build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None)
         for k, (out, S, cs) in new.items():
             code = np.asarray(half_codes(out, S, b))
             if store_dir == "pack4":
-                code = pack4(code)
-                if not isinstance(code, Packed4) and fallback_dir:   # int4 asym: up to 31 levels
+                code = pack4(code, b)
+                if not isinstance(code, (Packed4, Packed4Blk)) and fallback_dir:   # int4 asym: up to 31 levels
                     os.makedirs(fallback_dir, exist_ok=True)
                     f = os.path.join(fallback_dir, f"{i}_{len(lay)}.npy"); np.save(f, code)
                     code = np.load(f, mmap_mode="r")

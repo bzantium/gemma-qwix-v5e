@@ -97,3 +97,13 @@ def test_h7_arms_run(method):
     if "orow" in method:
         assert kept > 0
         assert e < base * 1.05
+
+
+@pytest.mark.parametrize("method", ["rtn", "rtn+orow0.02"])
+def test_pack4_int4_asym(method):
+    c = ctx(); fmt = "g:int4a/128/bf16"
+    ram = ptq.build(c, method, fmt, chunk=4, log=lambda m: None)
+    p4 = ptq.build(c, method, fmt, chunk=4, log=lambda m: None, store_dir="pack4")
+    kinds = {type(v[0]).__name__ for lay in p4[0] for v in lay.values()}
+    assert kinds <= {"Packed4", "Packed4Blk"}, kinds
+    np.testing.assert_array_equal(np.asarray(forward(c, store=ram)), np.asarray(forward(c, store=p4)))
