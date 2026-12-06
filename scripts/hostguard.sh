@@ -8,7 +8,7 @@ while true; do
   if [ "$avail" -lt 3072 ]; then
     echo "$(date -u +%FT%TZ) KILL avail=${avail}MiB" >> $LOG
     ps -eo pid,rss,cmd --sort=-rss | head -5 >> $LOG
-    pkill -9 -f "q.exp_"
+    pkill -9 -f "q\.(exp_|serve|p2_)"
     sleep 30
   fi
   if [ $((n % 12)) -eq 0 ]; then
