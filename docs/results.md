@@ -368,6 +368,18 @@ Tables (`results/p3/`, `results/probe/`):
     python results/probe/p3_5_summary.py results/probe/p3_5/p3_5.jsonl
     python results/probe/p3_7_summary.py results/probe/p3_7/p3_7.jsonl
 
+## Probes before the runs: bytes model and first cut (P33, P32 v2)
+
+- P33 (`results/probe/p33_bytes_model.{py,json}`): bytes a batch-1 decode step reads (linear
+  weights 10.90 B params plus the tied bf16 embedding / head, 1.01 B params): int8 per channel
+  12.03 GiB, int4 g128 asym (bf16 scale, 4-bit zero point) 7.15 GiB, of which the head is 26%.
+  Ratio 1.68: the ideal int4 g128 speedup over int8 at equal bandwidth with the head in bf16.
+- P32 v2 (`results/probe/p32/p32_v2.jsonl`, `python results/probe/p32_summary.py
+  results/probe/p32/p32_v2.jsonl`; scan harness, sums over the 48 layers at batch 1): bf16 37.6
+  ms, int8 per channel 23.2, int4 per channel 19.4, XLA int4 g128 asym best of {unpadded, padded
+  to 8} x {dequantize, per-block dot} 42.2 (unpadded only: 116.6), first-cut kernel (f32 converts)
+  about 29.2. Microbenchmark sums; see P3-7 for why they do not predict the model.
+
 ## P3-1. The whole model (`p3_1_decode.tsv`, `p3_1_maxbatch.tsv`)
 
 Resident decode, Tunix's Gemma 4 with `use_sliding_window_kv_cache=True` (window 1024), every

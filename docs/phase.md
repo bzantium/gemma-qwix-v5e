@@ -3,7 +3,7 @@
 - skill: research-post
 - rounds: P E D R
 - cycle: Part 3
-- post-branch: <blog branch, written before the branch is created>
+- post-branch: post/gemma4-int4-decode-kernel (bzantium.github.io, stacked on post/gemma4-4bit-outliers-rotation; worktree ~/project/bzantium.github.io-p3)
 - github: bzantium/gemma-qwix-v5e (private; Part 3 on branch part3)
 
 - [x] plan-review: Phase 1 plan review | evidence: docs/reviews/P8/
