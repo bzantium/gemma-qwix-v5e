@@ -1037,3 +1037,17 @@ and asks what a kernel wins back and what the online rotation costs. Next: previ
     under the spread. Final config: magic unpack, per-shape tiles, int8 zero point.
 - Final per-shape table (P3-5 kernel and XLA rows, P3-7 spread) running as 3 separate processes
   (runs/p3_5). Units since 14:52: about 1.2 (rate 3.4/h).
+- Final per-shape table (runs/p3_5, 3 processes; results/probe/p3_5/p3_5_summary.txt), per-token
+  sums at batch 1: bf16 37.5, int8 per channel 23.4, int4 per channel XLA 19.8, XLA g128 best-of
+  42.2, kernel g128 21.3 (1.10x int8, 1.98x XLA g128), kernel per channel 20.8; batch 8: int8 23.3,
+  int4 per channel XLA 16.8, kernel g128 21.0. Rotation on the 4 rotated inputs per layer (minus
+  floor) 0.7 ms at batch 1. Spread across processes mostly under 10% per row (noop and tiny shapes
+  up to 30 to 55%, which is why sums and not single small rows carry the story). Kernel g32 for
+  down: VMEM overflow at tn 3840 (fixed in decode tiles; row missing in this table).
+- P3-1 first process (15:22): int8 per channel full model at batch 1: 20.6 ms per token (48.5
+  tokens/s), HBM 12.04 GiB after load. Two bugs ended the rest: one-shot prefill at batch 8 made
+  XLA materialize dequantized weights (17.9 GB temporaries; prefill now runs through the decode
+  step), and `nnx.merge` reused the host state's variables, so the first build's QW leaked into the
+  next (`copy=True` now, test added). Rerun after P3-0.
+- 15:39 UTC: P3-0 server started (runs/p3_0, Part 2's KL windows and reference copied; one 12B
+  process). Units since 14:52: about 2.7.
