@@ -386,3 +386,13 @@ Dial and tile positions were measured by hand on each plate.
   and runs in a later pass. First try failed on startup: the QAT repo ships `chat_template.jinja`
   separately and the download filter skipped it (fixed).
 - P2-1 server started 01:56 by `scripts/chain_p2_1.sh` (queue `scripts/p2_1_queue.txt`).
+- **Stale KL windows caught at 02:13.** The P2-1 ref row gave NLL 3.399, the Round 5 value for the
+  windows *without* the empty thought block, not the frozen Part 1 value (1.55). Cause: the local
+  mirror skipped re-downloading `kl_windows/windows.npy` after it was regenerated on the remote,
+  because the new file had the same size (same shape), so the upload tar carried the old windows.
+  Regenerated on the runtime with `q.chat_windows` (64 x 512, first window shows the thought block),
+  confirmed all 64 windows differ from the uploaded copy. Fixes: the server reloads the KL windows
+  in place when `OUT/kl_windows/RELOAD` exists (old KL outputs move to `kl_stale/`, the KL reference
+  is recomputed), the RTN rows and the RTN-store row are requeued KL-only, and the mirror now
+  refetches when the remote file is newer. MMLU-Pro rows are unaffected (ref 57.88, RTN int4 g128
+  51.92 and MXFP4 52.84, matching Part 1). The KL numbers in `kl_stale/` are not used.
