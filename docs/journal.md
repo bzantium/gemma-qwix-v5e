@@ -717,3 +717,20 @@ parameters restored to bf16.
   parameters are copied to the host. Run 5 queue: MXFP4 story lines, GPTQ + Hadamard MMLU, the
   +had Block-AP line (H8 primary), then the GPTQ Block-AP line (secondary). P2-7 runs while no
   12B server is up.
+
+## Round 24: P2-7 (L2) PyTorch reference check (2026-12-06, 09:54 UTC, runtime host CPU, no 12B server up)
+
+- `q/p2_7.py` on `unsloth/gemma-3-270m-it` (sha 23cf460f, an ungated copy of Google's 270M; the
+  google repo needs a token), 64 C4 windows x 512 tokens, layers 0, 8, 17, all 7 linear types (21
+  tensors), int4 g128 asym, clip search off on our side (the references have none). Raw:
+  `results/raw/v5e-p2-7-2026-12-06/l2.json` (the 500 MB `l2_ref.npz` with W, H and the reference
+  outputs stays on the runtime).
+- **GPTQ:** our output error tr(E H E^T) / tr(W H W^T) equals the reference port with our
+  quantizer rule (block min..max, bf16 scale) to 3 to 4 significant digits on all 21 tensors;
+  99.91% to 100% of codes identical. Against the reference as published (range includes 0, fp32
+  scale) the error differs by about 1% either way. GPTQ is 4 to 6 times below RTN on every tensor.
+- **AWQ:** the ratio picked by our search equals the llm-awq port in 11 of 12 groups (17/o_proj:
+  0.30 vs 0.35 with our quantizer rule, 0.30 with the published rule); loss curves agree within
+  2% for most groups, up to 7.7% (8/down_proj), where both curves are flat near the minimum. Our
+  loss is the per-linear output error; llm-awq scores the module output, a stated difference.
+- Verdict: the qwix-based GPTQ is a faithful GPTQ; AWQ's search matches up to rounding noise.

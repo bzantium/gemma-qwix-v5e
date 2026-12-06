@@ -1,0 +1,323 @@
+{
+ "format": "g:int4a/128/bf16",
+ "gptq": [
+  {
+   "tensor": "0/q_proj",
+   "K": 640,
+   "N": 1024,
+   "rel_rtn": 0.006345680915804124,
+   "rel_ours": 0.0012705279209283438,
+   "rel_ref_matched": 0.0012704597164607478,
+   "rel_ref_published": 0.0012661974973750573,
+   "codes_same_matched": 0.9999099731445312,
+   "max_abs_diff_matched": 0.01300048828125
+  },
+  {
+   "tensor": "0/k_proj",
+   "K": 640,
+   "N": 256,
+   "rel_rtn": 0.009643368113503609,
+   "rel_ours": 0.0020599443124029613,
+   "rel_ref_matched": 0.002059841892164649,
+   "rel_ref_published": 0.0020534982003297445,
+   "codes_same_matched": 0.99912109375,
+   "max_abs_diff_matched": 0.03515625
+  },
+  {
+   "tensor": "0/v_proj",
+   "K": 640,
+   "N": 256,
+   "rel_rtn": 0.02927529125121189,
+   "rel_ours": 0.005883448237183435,
+   "rel_ref_matched": 0.005883448237183435,
+   "rel_ref_published": 0.005877192160333298,
+   "codes_same_matched": 1.0,
+   "max_abs_diff_matched": 0.0
+  },
+  {
+   "tensor": "0/o_proj",
+   "K": 1024,
+   "N": 640,
+   "rel_rtn": 0.004205645083571131,
+   "rel_ours": 0.0010144190533281621,
+   "rel_ref_matched": 0.0010143953520243398,
+   "rel_ref_published": 0.0010147079683601816,
+   "codes_same_matched": 0.9999557495117187,
+   "max_abs_diff_matched": 0.01953125
+  },
+  {
+   "tensor": "0/gate_proj",
+   "K": 640,
+   "N": 2048,
+   "rel_rtn": 0.010450478970968267,
+   "rel_ours": 0.0031153428328897234,
+   "rel_ref_matched": 0.003115231734594775,
+   "rel_ref_published": 0.0031172632701026827,
+   "codes_same_matched": 0.9999626159667969,
+   "max_abs_diff_matched": 0.0169677734375
+  },
+  {
+   "tensor": "0/up_proj",
+   "K": 640,
+   "N": 2048,
+   "rel_rtn": 0.018634938220284523,
+   "rel_ours": 0.005525912443777782,
+   "rel_ref_matched": 0.005525826335901014,
+   "rel_ref_published": 0.005519104734474707,
+   "codes_same_matched": 0.9999008178710938,
+   "max_abs_diff_matched": 0.0166015625
+  },
+  {
+   "tensor": "0/down_proj",
+   "K": 2048,
+   "N": 640,
+   "rel_rtn": 0.00685359859837304,
+   "rel_ours": 0.0017043657073667912,
+   "rel_ref_matched": 0.0017044356514740006,
+   "rel_ref_published": 0.0017171554568339584,
+   "codes_same_matched": 0.9998039245605469,
+   "max_abs_diff_matched": 0.0155029296875
+  },
+  {
+   "tensor": "8/q_proj",
+   "K": 640,
+   "N": 1024,
+   "rel_rtn": 0.008214871625286784,
+   "rel_ours": 0.0015437663947908784,
+   "rel_ref_matched": 0.0015437663947908784,
+   "rel_ref_published": 0.0015558021211908091,
+   "codes_same_matched": 1.0,
+   "max_abs_diff_matched": 0.0
+  },
+  {
+   "tensor": "8/k_proj",
+   "K": 640,
+   "N": 256,
+   "rel_rtn": 0.017532147183406788,
+   "rel_ours": 0.0030841232804122835,
+   "rel_ref_matched": 0.0030841232804122835,
+   "rel_ref_published": 0.0030461702390022255,
+   "codes_same_matched": 1.0,
+   "max_abs_diff_matched": 0.0
+  },
+  {
+   "tensor": "8/v_proj",
+   "K": 640,
+   "N": 256,
+   "rel_rtn": 0.03541592582218794,
+   "rel_ours": 0.006764784722335985,
+   "rel_ref_matched": 0.006764784722335985,
+   "rel_ref_published": 0.0068198310178682695,
+   "codes_same_matched": 1.0,
+   "max_abs_diff_matched": 0.0
+  },
+  {
+   "tensor": "8/o_proj",
+   "K": 1024,
+   "N": 640,
+   "rel_rtn": 0.00990589509972975,
+   "rel_ours": 0.0016901682230319025,
+   "rel_ref_matched": 0.001689984946860181,
+   "rel_ref_published": 0.0017027122559342472,
+   "codes_same_matched": 0.9996688842773438,
+   "max_abs_diff_matched": 0.01263427734375
+  },
+  {
+   "tensor": "8/gate_proj",
+   "K": 640,
+   "N": 2048,
+   "rel_rtn": 0.0094787395593995,
+   "rel_ours": 0.00285462605970416,
+   "rel_ref_matched": 0.002855400828162754,
+   "rel_ref_published": 0.0028603200703364315,
+   "codes_same_matched": 0.9994483947753906,
+   "max_abs_diff_matched": 0.03662109375
+  },
+  {
+   "tensor": "8/up_proj",
+   "K": 640,
+   "N": 2048,
+   "rel_rtn": 0.016455822984633724,
+   "rel_ours": 0.005071188260575398,
+   "rel_ref_matched": 0.005072393034027036,
+   "rel_ref_published": 0.005055047468930611,
+   "codes_same_matched": 0.9996971130371094,
+   "max_abs_diff_matched": 0.018310546875
+  },
+  {
+   "tensor": "8/down_proj",
+   "K": 2048,
+   "N": 640,
+   "rel_rtn": 0.007499574918461087,
+   "rel_ours": 0.0017906119855802774,
+   "rel_ref_matched": 0.0017906563716238153,
+   "rel_ref_published": 0.0017940586794028246,
+   "codes_same_matched": 0.9999526977539063,
+   "max_abs_diff_matched": 0.0062255859375
+  },
+  {
+   "tensor": "17/q_proj",
+   "K": 640,
+   "N": 1024,
+   "rel_rtn": 0.015414214325092102,
+   "rel_ours": 0.0028068949830447327,
+   "rel_ref_matched": 0.00280704900415132,
+   "rel_ref_published": 0.002800827030521476,
+   "codes_same_matched": 0.9999435424804688,
+   "max_abs_diff_matched": 0.03271484375
+  },
+  {
+   "tensor": "17/k_proj",
+   "K": 640,
+   "N": 256,
+   "rel_rtn": 0.032120071345758554,
+   "rel_ours": 0.006013301061476105,
+   "rel_ref_matched": 0.006013301061476105,
+   "rel_ref_published": 0.006029727419938701,
+   "codes_same_matched": 1.0,
+   "max_abs_diff_matched": 0.0
+  },
+  {
+   "tensor": "17/v_proj",
+   "K": 640,
+   "N": 256,
+   "rel_rtn": 0.06562683696243095,
+   "rel_ours": 0.012259750062379166,
+   "rel_ref_matched": 0.012259750062379166,
+   "rel_ref_published": 0.012251430506954299,
+   "codes_same_matched": 1.0,
+   "max_abs_diff_matched": 0.0
+  },
+  {
+   "tensor": "17/o_proj",
+   "K": 1024,
+   "N": 640,
+   "rel_rtn": 0.008953280163901026,
+   "rel_ours": 0.0026011647878188063,
+   "rel_ref_matched": 0.002601151423178897,
+   "rel_ref_published": 0.00261087318532688,
+   "codes_same_matched": 0.9999893188476563,
+   "max_abs_diff_matched": 0.011962890625
+  },
+  {
+   "tensor": "17/gate_proj",
+   "K": 640,
+   "N": 2048,
+   "rel_rtn": 0.007756363624538629,
+   "rel_ours": 0.0031559164909355504,
+   "rel_ref_matched": 0.0031558155150114378,
+   "rel_ref_published": 0.003155236891586988,
+   "codes_same_matched": 0.9999046325683594,
+   "max_abs_diff_matched": 0.013427734375
+  },
+  {
+   "tensor": "17/up_proj",
+   "K": 640,
+   "N": 2048,
+   "rel_rtn": 0.00967028113504382,
+   "rel_ours": 0.004024621887559576,
+   "rel_ref_matched": 0.004024621887559576,
+   "rel_ref_published": 0.004016427187625788,
+   "codes_same_matched": 1.0,
+   "max_abs_diff_matched": 0.0
+  },
+  {
+   "tensor": "17/down_proj",
+   "K": 2048,
+   "N": 640,
+   "rel_rtn": 0.012519316156733786,
+   "rel_ours": 0.0027734536210090965,
+   "rel_ref_matched": 0.002774277954405784,
+   "rel_ref_published": 0.0027655240747324217,
+   "codes_same_matched": 0.9996231079101563,
+   "max_abs_diff_matched": 0.022705078125
+  }
+ ],
+ "awq": [
+  {
+   "group": "0/q_proj",
+   "alpha_ours": 0.3,
+   "alpha_ref_matched": 0.3,
+   "alpha_ref_published": 0.3,
+   "loss_curve_max_rel_diff": 0.00948660851111571
+  },
+  {
+   "group": "0/gate_proj",
+   "alpha_ours": 0.3,
+   "alpha_ref_matched": 0.3,
+   "alpha_ref_published": 0.3,
+   "loss_curve_max_rel_diff": 0.0027429604685702126
+  },
+  {
+   "group": "0/o_proj",
+   "alpha_ours": 0.3,
+   "alpha_ref_matched": 0.3,
+   "alpha_ref_published": 0.3,
+   "loss_curve_max_rel_diff": 0.014472796407146866
+  },
+  {
+   "group": "0/down_proj",
+   "alpha_ours": 0.35,
+   "alpha_ref_matched": 0.35,
+   "alpha_ref_published": 0.35,
+   "loss_curve_max_rel_diff": 0.04300980885446144
+  },
+  {
+   "group": "8/q_proj",
+   "alpha_ours": 0.4,
+   "alpha_ref_matched": 0.4,
+   "alpha_ref_published": 0.4,
+   "loss_curve_max_rel_diff": 0.01272948946520362
+  },
+  {
+   "group": "8/gate_proj",
+   "alpha_ours": 0.4,
+   "alpha_ref_matched": 0.4,
+   "alpha_ref_published": 0.4,
+   "loss_curve_max_rel_diff": 0.005079079721082008
+  },
+  {
+   "group": "8/o_proj",
+   "alpha_ours": 0.25,
+   "alpha_ref_matched": 0.25,
+   "alpha_ref_published": 0.25,
+   "loss_curve_max_rel_diff": 0.01587672961854899
+  },
+  {
+   "group": "8/down_proj",
+   "alpha_ours": 0.35,
+   "alpha_ref_matched": 0.35,
+   "alpha_ref_published": 0.35,
+   "loss_curve_max_rel_diff": 0.07693361648316935
+  },
+  {
+   "group": "17/q_proj",
+   "alpha_ours": 0.5,
+   "alpha_ref_matched": 0.5,
+   "alpha_ref_published": 0.5,
+   "loss_curve_max_rel_diff": 0.0035229813516974204
+  },
+  {
+   "group": "17/gate_proj",
+   "alpha_ours": 0.45,
+   "alpha_ref_matched": 0.45,
+   "alpha_ref_published": 0.45,
+   "loss_curve_max_rel_diff": 0.002393762041046855
+  },
+  {
+   "group": "17/o_proj",
+   "alpha_ours": 0.3,
+   "alpha_ref_matched": 0.35,
+   "alpha_ref_published": 0.3,
+   "loss_curve_max_rel_diff": 0.009514422619063139
+  },
+  {
+   "group": "17/down_proj",
+   "alpha_ours": 0.45,
+   "alpha_ref_matched": 0.45,
+   "alpha_ref_published": 0.45,
+   "loss_curve_max_rel_diff": 0.02143739364454249
+  }
+ ],
+ "jax": "0.11.2"
+}

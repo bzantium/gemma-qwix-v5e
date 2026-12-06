@@ -1,0 +1,10 @@
+{
+ "repo": "unsloth/gemma-3-270m-it",
+ "sha": "23cf460f6bb16954176b3ddcc8d4f250501458a9",
+ "torch": "2.15.0+cpu",
+ "transformers": "5.26.0",
+ "n": 64,
+ "seq": 512,
+ "tokens": 32768,
+ "ref_s": 33.5
+}
