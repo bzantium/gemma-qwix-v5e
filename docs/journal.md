@@ -340,3 +340,40 @@ Dial and tile positions were measured by hand on each plate.
   NVFP4-like and the Part 2 fix paths and closes with a vLLM TPU section (survey now, zero units);
   Part 4 minimizes measured decode latency under a KL budget. Prefill W8A8/W4A8 and speculative
   decoding parked in notes.md.
+
+## Round 16: first Part 2 session, P2-0 (2026-12-06, runtime gqv5e-p2a3)
+
+- **Runtime:** gqv5e-p2a3 (TPU v5e-1, us-west4), requested from 00:29 UTC (timeouts and "service
+  unavailable" on p2a1 and p2a2, nothing created), granted 00:51 UTC. Driven with the keepalive
+  rules from creation (get_runtime within 5 min, execute_code within 10 min, a 4.5 min local timer),
+  results mirrored every 90 s. Bootstrap done 00:57 (venv, 12B in the HF cache).
+- **qwix fork:** the full `tests/contrib/gptq_core_test.py` passes on the host CPU at branch
+  fix-gptq-bf16 (5 passed, 538 s, about 5.4 GB RSS: too big for the local cap, hence here).
+- **P2-0** (`q/p2_0.py`, raw in `results/raw/v5e-p2-0-2026-12-06/`), slice = layers 4 (sliding)
+  and 5 (first global), 16 KL pick windows (8,090 tokens), int4 g128 asym and MXFP4:
+  - Host load of the 12B 542 s. Hessian capture 0.008 to 0.010 s per 1k tokens per layer.
+  - GPTQ first run: out of HBM, 55.5 GB of temporaries. A compile-only probe
+    (`scripts/mem_gptq.py`) put it in the inverse-Hessian step: XLA's Cholesky and triangular
+    solve on TPU need about 16 K x K float32 temporaries (1.08 GB at K = 4096, 54.8 GB at
+    K = 15360, down_proj). Fix: that step runs on the host CPU for K > 4096 (XLA CPU calls LAPACK;
+    11.3 s for down_proj, 2.2 s for the global attn_vec at K = 8192), computed once per tensor and
+    reused across formats. The GPTQ sweep itself stays on the TPU: 0.01 to 0.27 s per tensor.
+    Peak HBM 12.3 GB.
+  - The GPTQ / RTN error ratios here (0.005 to 0.09, H-weighted) are in-sample with fewer tokens
+    than input channels (rank-deficient H) and say nothing about quality; P2-1 uses 128 x 2048 C4
+    tokens and scores held-out KL.
+  - Block-AP (all slice linears trained in float32 through an STE fake quantizer, Adam): 466 M
+    trainable, peak 11.5 GB of 15.75, 0.168 s per step at 4 x 512 tokens, 0.224 s at 8 x 512.
+  - LoRA r16 on the RTN slice: first run stalled (29.6 s per step, 18 GB host RSS): the jitted step
+    closed over the frozen weights, which XLA embedded as about 0.9 GB of constants. Passed as an
+    argument: 2.7 M trainable, peak 2.0 GB, 0.054 s per step at 4 x 512, 0.101 s at 8 x 512.
+  - The queue printed rc=0 for failed steps (`$(date)` reset `$?`); fixed.
+- **Training method for P2-5: Block-AP.** It fits a 2-layer block with 4 GB to spare, and its
+  result is a plain int4 g128 model with no adapters, which keeps Part 2's premise (format fixed).
+  LoRA stays the fallback (2 GB, 3x faster per step). The 12-step losses (Block-AP 79.9 -> 35.3,
+  LoRA 79.9 -> 56.5) use different learning rates and are not a quality comparison.
+- **Re-derived P2-1:** per layer, GPTQ for both formats is about 15 s on 262k calibration tokens
+  (capture about 2.6 s, inverse Hessians about 14 s on the host, sweeps under 1 s), so both GPTQ
+  models take about 12 min plus streaming; the P2-1 estimate of 1.5 h holds.
+- QAT checkpoint: MMLU-Pro only (KL needs the base model's reference, run later in the P2-1 pass)
+  on the Part 1 server, raw, re-quantized to int4 g128 asym, and int4 g32 (repo row): started 01:35.
