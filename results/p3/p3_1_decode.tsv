@@ -1,0 +1,15 @@
+format	batch	ms_per_token	tokens_per_s	vs_int8	hbm_after_load_GiB
+int8 per channel (XLA)	1	20.66	48.4	1.00	12.04
+int8 per channel (XLA)	8	24.60	325.2	1.00	12.04
+int4 g128 asym (kernel)	1	12.31	81.2	1.68	7.21
+int4 g128 asym (kernel)	8	16.75	477.7	1.47	7.21
+int4 g128 asym + rotation (kernel)	1	12.45	80.3	1.66	7.22
+int4 g128 asym + rotation (kernel)	8	16.69	479.4	1.47	7.22
+int4 per channel (XLA)	1	21.19	47.2	0.97	6.97
+int4 per channel (XLA)	8	16.47	485.7	1.49	6.97
+int4 g128 asym (XLA, best path)	1	35.54	28.1	0.58	7.29
+int4 g128 asym (XLA, best path)	8	35.21	227.2	0.70	7.29
+int4 per channel (kernel)	1	12.12	82.5	1.70	6.98
+int4 per channel (kernel)	8	16.53	483.9	1.49	6.98
+int4 g32 sym (kernel)	1	16.70	59.9	1.24	7.92
+int4 g32 sym (kernel)	8	20.86	383.5	1.18	7.92

@@ -91,6 +91,9 @@ def w4_matmul(x, w, s, zs, *, carrier="i32n", tk=512, tn=1024, interpret=False):
     """x (M, K) bf16; w carrier; s, zs (K/128, N) bf16. Returns (M, N) bf16."""
     M, K = x.shape
     N = s.shape[-1]
+    if M > MT:   # prefill-size inputs (P3-6 full windows): row chunks, weights read once per chunk
+        return jnp.concatenate([w4mm(x[i:i + MT], w, s, zs, b=b, conv=conv, tk=tk, tn=tn, interpret=interpret,
+                                     probe=probe, nbuf=nbuf) for i in range(0, M, MT)], 0)
     Mp = max(8, -(-M // 8) * 8)
     xp = jnp.pad(x, ((0, Mp - M), (0, 0)))
     nk = K // tk
@@ -138,6 +141,7 @@ def prepare(q, s, z, carrier, tn):
 # ----------------------------------------------------------------------------------------------
 
 MAGIC_OR = 0x43004300
+MT = 128   # largest row block per pallas_call (decode uses 8)
 MAGIC_OFF = 128.0
 
 
@@ -279,6 +283,9 @@ def prepare2(q, s, z, b, conv, tk, tn, s3=False, z8=False):
 def w4mm(x, w, s, zs, *, b=128, conv="magic", tk=1024, tn=1024, interpret=False, probe="", nbuf=2):
     M, K = x.shape
     N = s.shape[-1]
+    if M > MT:   # prefill-size inputs (P3-6 full windows): row chunks, weights read once per chunk
+        return jnp.concatenate([w4mm(x[i:i + MT], w, s, zs, b=b, conv=conv, tk=tk, tn=tn, interpret=interpret,
+                                     probe=probe, nbuf=nbuf) for i in range(0, M, MT)], 0)
     Mp = max(8, -(-M // 8) * 8)
     xp = jnp.pad(x, ((0, Mp - M), (0, 0)))
     nk = K // tk

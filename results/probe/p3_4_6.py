@@ -1,6 +1,6 @@
 """P3-4 (rotation, paired) and P3-6 (kernel = XLA path, end to end) on Gemma 4 12B, one host load.
 
-  python results/probe/p3_4_6.py OUT KL_WINDOWS_DIR [extra kinds for P3-1, e.g. k32]
+  python results/probe/p3_4_6.py OUT KL_WINDOWS_DIR [extra kinds for P3-1, e.g. k32] [--only6]
 
 P3-4: the kernel without and with Part 2's online rotation, alternated 3 times (k128, k128+had,
 k128, ...), batch 1 and 8, 256-token prompt, 128 decoded tokens, median of 3 runs each; the pairing
@@ -17,7 +17,9 @@ import numpy as np, jax, jax.numpy as jnp
 from flax import nnx
 
 OUT, WIN = sys.argv[1], sys.argv[2]
-EXTRA = sys.argv[3].split(",") if len(sys.argv) > 3 else []
+ONLY6 = "--only6" in sys.argv
+ARGS = [a for a in sys.argv[3:] if not a.startswith("--")]
+EXTRA = ARGS[0].split(",") if ARGS else []
 os.makedirs(OUT, exist_ok=True)
 f = open(os.path.join(OUT, "p3_4_6.jsonl"), "a")
 
@@ -54,7 +56,7 @@ def free():
 
 
 # ---------- P3-4: rotation, paired ----------
-for rep in range(3):
+for rep in range(0 if ONLY6 else 3):
     for spec in ("k128", "k128+had"):
         try:
             m, nb = build("k128", had=spec.endswith("+had"))
