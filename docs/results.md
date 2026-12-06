@@ -262,6 +262,12 @@ Each family picks its knob on windows 0-15 (journal Round 19). Score-window KL, 
   GPTQ + targeted 1% (pick 0.0735); d = KL(GPTQ + Hadamard) - KL(best targeted) = -0.0087
   [-0.0122, -0.0053], entirely below 0: story **A** (prediction was D). The int4 rows give the same
   sign (-0.0093 [-0.0134, -0.0062]).
+- Extra paired checks (review D7, 48-window / 2,500-item bootstrap, seed 0):
+  int4 RTN + Hadamard vs RTN, KL -0.010 [-0.019, -0.002] (rotation alone helps int4 slightly end
+  to end while its summed local error rises, see P2-4b);
+  MXFP4 GPTQ + Hadamard vs Part 1 NVFP4-like RTN (E2M1/16/E4M3), KL -0.011 [-0.016, -0.007] but
+  MMLU-Pro -1.92 [-3.32, -0.48] (crosses runtimes and reference files);
+  int4 AWQ vs QAT re-quantized to int4 g128, MMLU-Pro +1.64 [0.20, 3.08].
 
 ## P2-4b. Where rotation helps GPTQ (`p2_h6rot.tsv`, `p2_h6rot_types.tsv`, review P5-1)
 
