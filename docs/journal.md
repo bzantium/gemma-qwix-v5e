@@ -859,3 +859,25 @@ parameters restored to bf16.
   as generated (two cones, one level raked bed, checked by eye). Each with and without the message
   line (`sheet6.png`, `sheet6-msg.png`); the owner decides whether covers carry one.
 - Title candidates now name GPTQ (rotation alone made both formats worse); recorded in the brief.
+
+## Round 31 (step: draft-review-1, H8): rotated Block-AP improves its local loss and makes the model worse (2026-12-06, about 12:20 UTC)
+
+- `ptq:gptq+had+bap:g:int4a/128/bf16`: KL 0.1489 (GPTQ + Hadamard 0.0438, so 3.4x worse), MMLU-Pro
+  54.6 (GPTQ + Hadamard 56.4). Raw files copied to `results/raw/v5e-p2-4-2026-12-06/{kl,mmlu}/`.
+- Per layer (stats in the KL file's `bap` list): 29 of 48 layers kept a trained copy; layers 0-19
+  kept the start (their held-out loss rises at every check), layers 20-46 cut the held-out loss
+  by 2-32% (layer 46: 0.678). The trained layers are exactly the ones whose block-output MSE is in
+  the hundreds (127 to 738, against 1 to 60 earlier): the loss is the summed squared error of the
+  residual-stream output, so a few huge residual dimensions dominate it.
+- Not a write-back bug: `tests/test_blockap_consistency.py` (tiny model, CPU, guarded on the
+  runtime host; 3 passed) shows (1) with both learning rates at 0 the +bap build stores exactly the
+  GPTQ + Hadamard codes and scales, (2) after training, the stored and served layer gives the same
+  loss as the student Block-AP optimized, with and without the rotation.
+- Read: the layer objective (summed MSE of the block output on C4 calibration windows) is not the
+  model's objective; improving it on the large-norm layers moves the chat KL the wrong way. The
+  stop rule only sees the local loss. This is the H8 result as specified: Block-AP on top of
+  GPTQ + Hadamard hurts at this budget. The Round 26 GPTQ + Block-AP fallback is not run (the
+  rotated line is not a zero; it is a loss, and the same objective would drive it).
+- Open question for the coordinator (compute): one rerun with a normalized objective (per-token
+  MSE divided by the teacher's per-token squared norm) is the obvious fix, about 35 min and about
+  3 units, past the budget line. Not queued without a go.
