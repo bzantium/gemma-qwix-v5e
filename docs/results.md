@@ -11,6 +11,10 @@ events, dead ends and incidents are in [journal.md](journal.md) (Rounds 4 to 10)
 - Software: jax 0.11.2, qwix 0.1.10, Tunix main 29989b5 (Gemma 4 model code), `google/gemma-4-12B-it`.
 - Forward: bf16 weights on the host, streamed to the chip one layer at a time and fake-quantized
   on the way in (`q/serve.py`, `q/serve_core.py`); activations bf16 (weight-only, W4A16).
+  Loading the checkpoint into host RAM takes 10 to 13 min per process (disk and loader bound), so
+  one long-lived server loads it once and takes configurations from a queue. Fake quantization
+  (quantize, then dequantize in place) makes the quality numbers hold for any hardware storing the
+  same format; v5e has no native E2M1 or NF4 type.
 - Quantizer (`q/grid.py`): round to nearest, per block along the input dimension; per block the
   lowest squared error over clip factors 1.0 to 0.7 (E8M0: round up, or one or two powers of two
   down). E4M3 scales are two-level (a per-tensor fp32 factor maps the largest block scale to 448;
