@@ -144,7 +144,12 @@ def quantize_layer(c, st_dev, spec, clip):
             if fm.startswith("g:"):
                 jtr[key] = jax.jit(lambda ww: G.fake_quant_grid(ww, fm, CONTRACT_AXIS[t], clip_search=clip).astype(ww.dtype))
             else:
-                jtr[key] = jax.jit(lambda ww: fake_quant(ww, FORMATS[fm], CONTRACT_AXIS[t], clip_search=clip).astype(ww.dtype))
+                def fq(ww, fm=fm, t=t):
+                    # full-precision f32 matmuls (the Hadamard rotation of *_had formats); Part 1's
+                    # int4_t64_had row ran at the TPU default (bf16 passes), rerun 2026-12-06
+                    with jax.default_matmul_precision("highest"):
+                        return fake_quant(ww, FORMATS[fm], CONTRACT_AXIS[t], clip_search=clip).astype(ww.dtype)
+                jtr[key] = jax.jit(fq)
         return jtr[key](w)
     return jax.tree_util.tree_map_with_path(f, st_dev)
 
