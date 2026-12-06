@@ -1202,3 +1202,14 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
   v0 / s1, padded int4 per channel at batch 1, decode-path agreement, retimed 8k rows). Not offered
   at Gate B.
 - README: Part 3 Reproduce section and What's here rows.
+
+## Round 49: D11, F11, R12, blog PR and code review (2026-12-07)
+
+- D11 (second draft review), F11 (three fresh readers on the rendered page), R12 (repo review):
+  details in docs/reviews/D11, F11, R12 and ledger rows D11-*, F11-*, R12-*.
+- Blog PR #85 (draft, stacked on #84): https://github.com/bzantium/bzantium.github.io/pull/85.
+  Build and Preview workflows green; local preview on port 4002.
+- /code-review medium on #85 (CR13-1..6): two nits fixed in text; future date refuted (hourly
+  publish cron); link 404s and the repo anchor resolve by merge order (#83, #84, #85; part3 into
+  main before publishing).
+- No runtime. Part 3 compute stays at about 11.4 of 30 units.

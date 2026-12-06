@@ -157,3 +157,9 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | R12-9 | repo | readme | medium | repo | results/README.md is the template | yes | rewritten on main (Part 2 R1); add a Part 3 line after the rebase | open (rebase) |
 | R12-10 | repo | provenance | low | repo | 77% rounds up; raw linear_GiB misleading for XLA int4 | unverified | 76 to 77% / 76%; note in results.md | done |
 | R12-11 | repo | code | low | repo | analysis scripts brittle on smaller data; hard-coded ratios in plots | unverified | plots_p3 computes ratios and skips missing formats; analyze_p3_1 left | partly |
+| CR13-1 | post | links | important | blog | Part 1/2 links 404 until #83/#84 merge | yes | merge order #83, #84, then #85 (Gate B note) | open (merge order) |
+| CR13-2 | post | links | important | blog | repo anchor #part-3 exists only on part3 | yes | merge part3 into main before publishing (Gate B note) | open (merge order) |
+| CR13-3 | post | date | important | blog | future date with future: false | refuted | publish.yml rebuilds hourly (cron 5 * * * *), post appears on its date | done |
+| CR13-4 | post | cover | nit | blog | unused cover candidates in img folder | yes | kept for Gate B choice, prune after | open (Gate B) |
+| CR13-5 | post | facts | nit | blog | "8 rows, smallest a vector register holds" wrong for bf16 | yes | "smallest row block Pallas accepts here" | done |
+| CR13-6 | post | facts | nit | blog | "1.5% faster" is 1.6% as speed | yes | "1.5% less time per token" | done |
