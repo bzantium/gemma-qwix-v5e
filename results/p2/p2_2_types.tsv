@@ -1,0 +1,15 @@
+format	type	param_share	err_share	ratio
+int4 g128 asym	attn_vec_einsum	0.0808	0.0238	0.29
+int4 g128 asym	down_proj	0.2597	0.1824	0.70
+int4 g128 asym	gate_proj	0.2597	0.0753	0.29
+int4 g128 asym	k_einsum	0.0014	0.0050	3.49
+int4 g128 asym	kv_einsum	0.0577	0.2887	5.00
+int4 g128 asym	q_einsum	0.0808	0.3609	4.47
+int4 g128 asym	up_proj	0.2597	0.0639	0.25
+MXFP4	attn_vec_einsum	0.0808	0.0276	0.34
+MXFP4	down_proj	0.2597	0.1853	0.71
+MXFP4	gate_proj	0.2597	0.0900	0.35
+MXFP4	k_einsum	0.0014	0.0046	3.21
+MXFP4	kv_einsum	0.0577	0.2990	5.18
+MXFP4	q_einsum	0.0808	0.3237	4.01
+MXFP4	up_proj	0.2597	0.0698	0.27

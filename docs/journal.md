@@ -475,3 +475,36 @@ Part 1.
   letter KL (0.500) is in line with the other GPTQ/AWQ rows. Read as: AWQ preserves the
   answer-letter decision but not the full distribution in MXFP4. KL stays primary.
 - Units at 04:05: runtime up since 00:51, about 3.2 h, about 16 units at 5 units/h.
+
+## Round 18: P2-2, H5 localization and H6 cause (2026-12-06)
+
+Tables: `results/p2/p2_2_restore.tsv`, `p2_2_cause.tsv`, `p2_2_types.tsv` (`scripts/analyze_p2_2.py`).
+KL on score windows 16-63; recovery = share of the RTN KL removed; byte share = share of linear
+parameters restored to bf16.
+
+- **H5 (restore the top tensors by local error per parameter; true if recovery >= 3x the byte
+  share and outside the random control):**
+  - int4 g128: 2.3% restored recovers 14.2% (6.2x), 5.2% recovers 17.3% (3.3x). Random at
+    matched share, 3 seeds: 0.15x to 1.1x. **True at both shares.**
+  - MXFP4: 2.3% recovers 7.1% (3.1x), 5.0% recovers 13.3% (2.6x); random 0.3x to 1.5x. **True at
+    2% (barely), false at 5%.** Overall: localized for int4, weakly for MXFP4.
+  - Whole-type rows beat the error-ranked selection at the same bytes: all kv (k=v global
+    included, 5.9%) recovers 37% for int4 (6.3x) and 25% for MXFP4 (4.3x); all o (attn_vec, 8.1%)
+    22% / 20% (2.7x / 2.4x); all down (26%) 27% / 21% (1.0x / 0.8x). The H5 prediction on types
+    holds (attention projections carry the loss per byte, down_proj does not), but ranking single
+    tensors by local error picks worse than "all kv": local error per parameter overweights a few
+    tensors (layer 0 kv/q/down/gate, global layers 5/41/47 q and k) and underweights o, whose
+    local error share is small (0.3x its parameter share) while restoring it recovers 2.7x.
+  - Local error share per type, int4 (MXFP4 alike): q 36% of error from 8% of parameters (4.5x),
+    kv 29% from 5.8% (5.0x), global k 3.5x, down 0.7x, gate/up/o about 0.3x. q has no whole-type
+    restore row; add one to H7's keep arms.
+- **H6 (cause, equal parameters):** share of local error removed, all 288 tensors per format:
+  - int4 g128: (a) top 1% input channels kept 56%, (b) same count in the top-max blocks 11%;
+    (a) wins on 287 of 288 tensors.
+  - MXFP4: (a) 53%, (c) exact block scale 41%, (b) 15%; (a) wins on 175, (c) on 113, (b) on 0.
+  - Same picture on the top 10 and top 5% tensors. **Prediction confirmed: activation outliers
+    for int4 g128; activation outliers then scale rounding for MXFP4; weight outliers last.**
+    The top tensors' inputs have max/median channel magnitude up to 884 to 3,473 (median over all
+    tensors 44).
+  - Not run: the Spearman check of local error vs single-layer KL (repo item; the type rows above
+    already show local error misranks o).

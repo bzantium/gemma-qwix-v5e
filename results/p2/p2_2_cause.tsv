@@ -1,0 +1,7 @@
+format	set	tensors	removed_a	removed_b	removed_c	wins_a	wins_b	wins_c
+int4 g128 asym	all	288	0.564	0.113		287	1	
+int4 g128 asym	top 10 by err/param	10	0.515	0.081		10	0	
+int4 g128 asym	top 5%	14	0.556	0.112		14	0	
+MXFP4	all	288	0.527	0.151	0.409	175	0	113
+MXFP4	top 10 by err/param	10	0.502	0.094	0.393	8	0	2
+MXFP4	top 5%	14	0.535	0.146	0.426	11	0	3

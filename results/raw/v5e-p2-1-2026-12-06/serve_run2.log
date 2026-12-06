@@ -63,3 +63,53 @@ mem after ptq:awq:g:e2m1/32/e8m0ocp: {'RssAnon': 29311, 'RssFile': 28} MB; live 
 mem after setup: {'RssAnon': 29310, 'RssFile': 29} MB; live cpu arrays 0 0.00 GB
 reloaded serve_core
 h5 stats layer 0 69s
+h5 stats layer 8 118s
+h5 stats layer 16 122s
+h5 stats layer 24 126s
+h5 stats layer 32 129s
+h5 stats layer 40 133s
+h5 stats done
+kl keep:g:int4a/128/bf16:top:0.02 {'kl_mean': 0.14851, 'nll_mean': 1.6212, 'stream_s': 10.53508, 'eff_bits': 4.42756, 'total_s': 11.2669}
+mem after keep:g:int4a/128/bf16:top:0.02: {'RssAnon': 29560, 'RssFile': 115} MB; live cpu arrays 0 0.00 GB
+kl keep:g:int4a/128/bf16:top:0.05 {'kl_mean': 0.14362, 'nll_mean': 1.62916, 'stream_s': 6.94361, 'eff_bits': 4.76937, 'total_s': 7.59648}
+mem after keep:g:int4a/128/bf16:top:0.05: {'RssAnon': 29560, 'RssFile': 115} MB; live cpu arrays 0 0.00 GB
+kl keep:g:int4a/128/bf16:rand:0.02:0 {'kl_mean': 0.17034, 'nll_mean': 1.66177, 'stream_s': 6.99421, 'eff_bits': 4.41688, 'total_s': 7.64559}
+mem after keep:g:int4a/128/bf16:rand:0.02:0: {'RssAnon': 29560, 'RssFile': 115} MB; live cpu arrays 0 0.00 GB
+kl keep:g:int4a/128/bf16:rand:0.02:1 {'kl_mean': 0.17292, 'nll_mean': 1.65815, 'stream_s': 6.98932, 'eff_bits': 4.41261, 'total_s': 7.6397}
+mem after keep:g:int4a/128/bf16:rand:0.02:1: {'RssAnon': 29560, 'RssFile': 115} MB; live cpu arrays 0 0.00 GB
+kl keep:g:int4a/128/bf16:rand:0.02:2 {'kl_mean': 0.17154, 'nll_mean': 1.65843, 'stream_s': 7.00986, 'eff_bits': 4.39979, 'total_s': 7.66121}
+mem after keep:g:int4a/128/bf16:rand:0.02:2: {'RssAnon': 29560, 'RssFile': 115} MB; live cpu arrays 0 0.00 GB
+kl keep:g:int4a/128/bf16:rand:0.05:0 {'kl_mean': 0.16313, 'nll_mean': 1.65395, 'stream_s': 6.90262, 'eff_bits': 4.78006, 'total_s': 7.55527}
+mem after keep:g:int4a/128/bf16:rand:0.05:0: {'RssAnon': 29560, 'RssFile': 115} MB; live cpu arrays 0 0.00 GB
+kl keep:g:int4a/128/bf16:rand:0.05:1 {'kl_mean': 0.17084, 'nll_mean': 1.6658, 'stream_s': 6.94816, 'eff_bits': 4.75442, 'total_s': 7.59701}
+mem after keep:g:int4a/128/bf16:rand:0.05:1: {'RssAnon': 29560, 'RssFile': 115} MB; live cpu arrays 0 0.00 GB
+kl keep:g:int4a/128/bf16:rand:0.05:2 {'kl_mean': 0.16751, 'nll_mean': 1.65241, 'stream_s': 6.92927, 'eff_bits': 4.75869, 'total_s': 7.58022}
+mem after keep:g:int4a/128/bf16:rand:0.05:2: {'RssAnon': 29560, 'RssFile': 115} MB; live cpu arrays 0 0.00 GB
+kl g:int4a/128/bf16@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj {'kl_mean': 0.10858, 'nll_mean': 1.59022, 'stream_s': 6.94858, 'eff_bits': 4.85696, 'total_s': 7.59949}
+mem after g:int4a/128/bf16@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj: {'RssAnon': 29560, 'RssFile': 115} MB; live cpu arrays 0 0.00 GB
+kl g:int4a/128/bf16@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj {'kl_mean': 0.1367, 'nll_mean': 1.62703, 'stream_s': 6.90522, 'eff_bits': 5.11332, 'total_s': 7.55669}
+mem after g:int4a/128/bf16@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj: {'RssAnon': 29560, 'RssFile': 115} MB; live cpu arrays 0 0.00 GB
+kl g:int4a/128/bf16@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj {'kl_mean': 0.12966, 'nll_mean': 1.60607, 'stream_s': 6.46654, 'eff_bits': 7.23255, 'total_s': 7.11716}
+mem after g:int4a/128/bf16@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj: {'RssAnon': 29560, 'RssFile': 115} MB; live cpu arrays 0 0.00 GB
+kl keep:g:e2m1/32/e8m0ocp:top:0.02 {'kl_mean': 0.14791, 'nll_mean': 1.59495, 'stream_s': 6.86276, 'eff_bits': 4.51705, 'total_s': 7.51179}
+mem after keep:g:e2m1/32/e8m0ocp:top:0.02: {'RssAnon': 29590, 'RssFile': 116} MB; live cpu arrays 0 0.00 GB
+kl keep:g:e2m1/32/e8m0ocp:top:0.05 {'kl_mean': 0.13823, 'nll_mean': 1.58285, 'stream_s': 4.93738, 'eff_bits': 4.84131, 'total_s': 5.58836}
+mem after keep:g:e2m1/32/e8m0ocp:top:0.05: {'RssAnon': 29590, 'RssFile': 116} MB; live cpu arrays 0 0.00 GB
+kl keep:g:e2m1/32/e8m0ocp:rand:0.02:0 {'kl_mean': 0.15382, 'nll_mean': 1.59882, 'stream_s': 4.91959, 'eff_bits': 4.50857, 'total_s': 5.56949}
+mem after keep:g:e2m1/32/e8m0ocp:rand:0.02:0: {'RssAnon': 29590, 'RssFile': 116} MB; live cpu arrays 0 0.00 GB
+kl keep:g:e2m1/32/e8m0ocp:rand:0.02:1 {'kl_mean': 0.15739, 'nll_mean': 1.60697, 'stream_s': 4.92469, 'eff_bits': 4.50433, 'total_s': 5.57377}
+mem after keep:g:e2m1/32/e8m0ocp:rand:0.02:1: {'RssAnon': 29590, 'RssFile': 116} MB; live cpu arrays 0 0.00 GB
+kl keep:g:e2m1/32/e8m0ocp:rand:0.02:2 {'kl_mean': 0.1567, 'nll_mean': 1.61132, 'stream_s': 4.94946, 'eff_bits': 4.49161, 'total_s': 5.60181}
+mem after keep:g:e2m1/32/e8m0ocp:rand:0.02:2: {'RssAnon': 29590, 'RssFile': 116} MB; live cpu arrays 0 0.00 GB
+kl keep:g:e2m1/32/e8m0ocp:rand:0.05:0 {'kl_mean': 0.14653, 'nll_mean': 1.60194, 'stream_s': 4.93089, 'eff_bits': 4.86887, 'total_s': 5.58109}
+mem after keep:g:e2m1/32/e8m0ocp:rand:0.05:0: {'RssAnon': 29590, 'RssFile': 116} MB; live cpu arrays 0 0.00 GB
+kl keep:g:e2m1/32/e8m0ocp:rand:0.05:1 {'kl_mean': 0.15515, 'nll_mean': 1.61495, 'stream_s': 4.91853, 'eff_bits': 4.84343, 'total_s': 5.56662}
+mem after keep:g:e2m1/32/e8m0ocp:rand:0.05:1: {'RssAnon': 29590, 'RssFile': 116} MB; live cpu arrays 0 0.00 GB
+kl keep:g:e2m1/32/e8m0ocp:rand:0.05:2 {'kl_mean': 0.15277, 'nll_mean': 1.61197, 'stream_s': 4.90254, 'eff_bits': 4.84767, 'total_s': 5.55323}
+mem after keep:g:e2m1/32/e8m0ocp:rand:0.05:2: {'RssAnon': 29590, 'RssFile': 116} MB; live cpu arrays 0 0.00 GB
+kl g:e2m1/32/e8m0ocp@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj {'kl_mean': 0.11889, 'nll_mean': 1.60147, 'stream_s': 5.1059, 'eff_bits': 4.94517, 'total_s': 5.75566}
+mem after g:e2m1/32/e8m0ocp@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj: {'RssAnon': 29590, 'RssFile': 116} MB; live cpu arrays 0 0.00 GB
+kl g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj {'kl_mean': 0.12803, 'nll_mean': 1.60791, 'stream_s': 4.9716, 'eff_bits': 5.19949, 'total_s': 5.62113}
+mem after g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj: {'RssAnon': 29590, 'RssFile': 116} MB; live cpu arrays 0 0.00 GB
+kl g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj {'kl_mean': 0.12584, 'nll_mean': 1.57585, 'stream_s': 4.95695, 'eff_bits': 7.30195, 'total_s': 5.60759}
+mem after g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj: {'RssAnon': 29590, 'RssFile': 116} MB; live cpu arrays 0 0.00 GB

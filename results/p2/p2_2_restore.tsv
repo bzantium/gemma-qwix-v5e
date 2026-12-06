@@ -1,0 +1,25 @@
+format	row	kind	byte_share	kl_score	recovered	recovery_over_share
+int4 g128 asym	g:int4a/128/bf16@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj	type:k_einsum+kv_einsum	0.0592	0.11399	0.370	6.25
+int4 g128 asym	g:int4a/128/bf16@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj	type:down_proj	0.2597	0.13298	0.265	1.02
+int4 g128 asym	g:int4a/128/bf16@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj	type:attn_vec_einsum	0.0808	0.14124	0.219	2.71
+int4 g128 asym	keep:g:int4a/128/bf16:rand:0.02:0	rand	0.0220	0.17700	0.021	0.96
+int4 g128 asym	keep:g:int4a/128/bf16:rand:0.02:1	rand	0.0216	0.18024	0.003	0.15
+int4 g128 asym	keep:g:int4a/128/bf16:rand:0.02:2	rand	0.0206	0.17911	0.009	0.46
+int4 g128 asym	keep:g:int4a/128/bf16:rand:0.05:0	rand	0.0527	0.16996	0.060	1.14
+int4 g128 asym	keep:g:int4a/128/bf16:rand:0.05:1	rand	0.0505	0.17775	0.017	0.34
+int4 g128 asym	keep:g:int4a/128/bf16:rand:0.05:2	rand	0.0509	0.17495	0.032	0.64
+int4 g128 asym	keep:g:int4a/128/bf16:top:0.02	top	0.0229	0.15512	0.142	6.21
+int4 g128 asym	keep:g:int4a/128/bf16:top:0.05	top	0.0518	0.14961	0.173	3.33
+int4 g128 asym	g:int4a/128/bf16	RTN	0	0.18082	0	
+MXFP4	g:e2m1/32/e8m0ocp@q_einsum+attn_vec_einsum+gate_proj+up_proj+down_proj	type:k_einsum+kv_einsum	0.0592	0.12335	0.254	4.30
+MXFP4	g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+attn_vec_einsum+gate_proj+up_proj	type:down_proj	0.2597	0.13119	0.207	0.80
+MXFP4	g:e2m1/32/e8m0ocp@q_einsum+kv_einsum+k_einsum+gate_proj+up_proj+down_proj	type:attn_vec_einsum	0.0808	0.13322	0.195	2.41
+MXFP4	keep:g:e2m1/32/e8m0ocp:rand:0.02:0	rand	0.0220	0.15981	0.034	1.54
+MXFP4	keep:g:e2m1/32/e8m0ocp:rand:0.02:1	rand	0.0216	0.16433	0.007	0.30
+MXFP4	keep:g:e2m1/32/e8m0ocp:rand:0.02:2	rand	0.0206	0.16363	0.011	0.53
+MXFP4	keep:g:e2m1/32/e8m0ocp:rand:0.05:0	rand	0.0527	0.15285	0.076	1.44
+MXFP4	keep:g:e2m1/32/e8m0ocp:rand:0.05:1	rand	0.0505	0.16198	0.021	0.41
+MXFP4	keep:g:e2m1/32/e8m0ocp:rand:0.05:2	rand	0.0509	0.16004	0.033	0.64
+MXFP4	keep:g:e2m1/32/e8m0ocp:top:0.02	top	0.0227	0.15365	0.071	3.13
+MXFP4	keep:g:e2m1/32/e8m0ocp:top:0.05	top	0.0503	0.14345	0.133	2.64
+MXFP4	g:e2m1/32/e8m0ocp	RTN	0	0.16542	0	
