@@ -912,3 +912,13 @@ parameters restored to bf16.
   `analysis/plots_p2.py` committed (it had never been added).
 - draft-review-1 ticked. Waiting on the coordinator: the Block-AP rerun (about 4 units) and the
   cover pick / message line.
+
+## Round 34 (H8 rerun; cover pick): owner decisions (2026-12-06, about 12:40 UTC)
+
+- Owner (relayed): cover B (the console's meter bridge twice, two meters pinned above, all sixteen
+  even below), without the message line; rerun rotated Block-AP once at W 2e-6 / S 1e-6, approved
+  past the budget line, whatever the outcome, no further sweeps; do not stop the runtime after.
+- Started 12:39 UTC: `q/blockap.py` defaults now W 2e-6 / S 1e-6; the first run's files moved to
+  `runs/p2_1/bap_lr2e-5_1e-4/` on the runtime and `results/raw/v5e-p2-4-2026-12-06/bap_lr2e-5_1e-4/`
+  here; queue `bap2_queue.txt` = the one `ptq:gptq+had+bap:g:int4a/128/bf16 | kl,mmlu` line, log
+  `serve_bap2.log`. Same pick/score windows; `analyze_p2_5.py` pairs both runs with GPTQ + Hadamard.

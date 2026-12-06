@@ -27,7 +27,7 @@ import optax
 from q.calib import from_kn, to_kn, type_of
 from q.gptq_awq import rot_k
 
-LR_W, LR_S = 2e-5, 1e-4
+LR_W, LR_S = 2e-6, 1e-6   # journal Round 34: the single rerun at the rate bapdiag found (was 2e-5, 1e-4)
 ACCUM = 1   # windows per optimizer step (gradient accumulation, optax.MultiSteps)
 MAX_EPOCHS, PATIENCE, MIN_REL, HOLDOUT = 4, 2, 0.005, 8
 
