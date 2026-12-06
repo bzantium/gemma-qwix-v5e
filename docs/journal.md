@@ -563,3 +563,12 @@ parameters restored to bf16.
   The one exception is the repo-only row `int4_t64_had` (`q/formats.py` rotates with an f32
   matmul): all-window KL 0.1658 in Part 1, rerun queued with full precision; not in the post.
 - Held until the corrected GPTQ rows are in: any comparison of the bf16-row arm with GPTQ.
+- 05:40 precision scope narrowed: the global "highest" also slowed the calibration forward
+  (about 4 s -> 12-17 s per layer) and made its numerics differ from evaluation. Now only the
+  quantization math runs at full precision (capture x^T x with an explicit HIGHEST matmul;
+  inverse Hessians, GPTQ, AWQ, rotations inside a `default_matmul_precision("highest")` block);
+  the forward stays at the default as in evaluation. Lines built 05:05-05:40 (MXFP4 had@flagged,
+  orow 0.005) had a full-precision forward too; their quantization math is the same.
+- Hadamard check on synthetic weights: the rotation is correct (heavy-tailed weights: weight MSE
+  drops 3.6x for int4 g128, 1.7x for MXFP4), and with outlier *inputs* it changes the output error
+  by under 6%: a weight-only rotation does not touch the activation-outlier cause H6 found.

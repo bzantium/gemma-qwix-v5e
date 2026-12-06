@@ -165,11 +165,11 @@ def apply_layer(st_dev, lay, b):
 
 
 def build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None):
-    """Runs _build with f32 matmuls at full precision (capture Hessians, GPTQ updates, AWQ losses,
-    rotations). On the TPU the default f32 matmul uses bf16 passes; the bf16 model forward is not
-    affected. The P2-1 GPTQ/AWQ rows before 2026-12-06 05:05 UTC ran at the default precision."""
-    with jax.default_matmul_precision("highest"):
-        return _build(c, method, fmt, chunk, log, store_dir, fallback_dir)
+    """On the TPU the default f32 matmul runs in bf16 passes. The quantization math (inverse
+    Hessians, GPTQ, AWQ, rotations) runs at full precision and the capture Hessian uses an explicit
+    HIGHEST matmul (q/calib.py), while the calibration forward keeps the default, as in evaluation.
+    The P2-1 GPTQ/AWQ rows before 2026-12-06 05:05 UTC ran entirely at the default precision."""
+    return _build(c, method, fmt, chunk, log, store_dir, fallback_dir)
 
 
 def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None):
@@ -206,43 +206,44 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
         lins = {path_str(p): w for p, w in jax.tree_util.tree_leaves_with_path(st_dev.to_pure_dict())
                 if type_of(path_str(p))}
         new, extra = {}, {}
-        if opt["base"] in ("rtn", "gptq"):
-            for k, w in lins.items():
-                t = type_of(k); w2 = to_kn(w, t).astype(jnp.float32)
-                Hx, act = hessian_of(acc[t])
-                K = w2.shape[0]; ex = {}
-                if _on(opt["had"], t):
-                    h = had_block(K); w2 = rot_k(w2, h); ex["h"] = h
-                    if opt["base"] == "gptq":
-                        Hx = rot_k(rot_k(Hx, h).T, h).T   # R^T H R with R = blockdiag(H_h), symmetric
-                    act = None   # rotated inputs: channel magnitudes no longer apply
-                keep = None
-                if opt["orow"] is not None and _on(opt["orow"][1], t) and act is not None:
-                    n_keep = max(1, int(round(opt["orow"][0] * K)))
-                    idx = np.sort(np.argsort(-np.asarray(act))[:n_keep])
-                    keep = np.zeros((K,), bool); keep[idx] = True
-                    c["ptq_extra"]["kept_rows"] += n_keep * w2.shape[1]
-                c["ptq_extra"]["numel"] += int(np.prod(w2.shape))
-                if opt["base"] == "rtn":
-                    out, S = rtn_kn(w2, fmt) if keep is None else rtn_kn_keep(w2, jnp.asarray(keep), fmt)
-                else:
-                    out, S = gptq(w2, Hx, fmt, scales=True, keep=None if keep is None else jnp.asarray(keep))
-                if keep is not None:
-                    ex["rows"] = (idx.astype(np.int32), np.asarray(out[idx]).astype(jnp.bfloat16))
-                    out = jnp.where(jnp.asarray(keep)[:, None], 0.0, out)
-                new[k] = (out, S, None); extra[k] = ex or None
-        elif opt["base"] == "awq":
-            for grp in GROUPS:
-                ks = [k for k in lins if type_of(k) in grp]
-                if not ks:
-                    continue
-                t0_ = type_of(ks[0])
-                qs, s_ch, alpha = awq([to_kn(lins[k], type_of(k)).astype(jnp.float32) for k in ks],
-                                      acc[t0_ + "/sample"], fmt, act=hessian_of(acc[t0_])[1], full=True)
-                for k, (out, S) in zip(ks, qs):
-                    new[k] = (out, S, s_ch)
-        else:
-            raise ValueError(method)
+        with jax.default_matmul_precision("highest"):   # quantization math only, not the forward
+            if opt["base"] in ("rtn", "gptq"):
+                for k, w in lins.items():
+                    t = type_of(k); w2 = to_kn(w, t).astype(jnp.float32)
+                    Hx, act = hessian_of(acc[t])
+                    K = w2.shape[0]; ex = {}
+                    if _on(opt["had"], t):
+                        h = had_block(K); w2 = rot_k(w2, h); ex["h"] = h
+                        if opt["base"] == "gptq":
+                            Hx = rot_k(rot_k(Hx, h).T, h).T   # R^T H R with R = blockdiag(H_h), symmetric
+                        act = None   # rotated inputs: channel magnitudes no longer apply
+                    keep = None
+                    if opt["orow"] is not None and _on(opt["orow"][1], t) and act is not None:
+                        n_keep = max(1, int(round(opt["orow"][0] * K)))
+                        idx = np.sort(np.argsort(-np.asarray(act))[:n_keep])
+                        keep = np.zeros((K,), bool); keep[idx] = True
+                        c["ptq_extra"]["kept_rows"] += n_keep * w2.shape[1]
+                    c["ptq_extra"]["numel"] += int(np.prod(w2.shape))
+                    if opt["base"] == "rtn":
+                        out, S = rtn_kn(w2, fmt) if keep is None else rtn_kn_keep(w2, jnp.asarray(keep), fmt)
+                    else:
+                        out, S = gptq(w2, Hx, fmt, scales=True, keep=None if keep is None else jnp.asarray(keep))
+                    if keep is not None:
+                        ex["rows"] = (idx.astype(np.int32), np.asarray(out[idx]).astype(jnp.bfloat16))
+                        out = jnp.where(jnp.asarray(keep)[:, None], 0.0, out)
+                    new[k] = (out, S, None); extra[k] = ex or None
+            elif opt["base"] == "awq":
+                for grp in GROUPS:
+                    ks = [k for k in lins if type_of(k) in grp]
+                    if not ks:
+                        continue
+                    t0_ = type_of(ks[0])
+                    qs, s_ch, alpha = awq([to_kn(lins[k], type_of(k)).astype(jnp.float32) for k in ks],
+                                          acc[t0_ + "/sample"], fmt, act=hessian_of(acc[t0_])[1], full=True)
+                    for k, (out, S) in zip(ks, qs):
+                        new[k] = (out, S, s_ch)
+            else:
+                raise ValueError(method)
         lay = {}
         for k, (out, S, cs) in new.items():
             code = np.asarray(half_codes(out, S, b))

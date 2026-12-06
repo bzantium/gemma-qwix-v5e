@@ -37,7 +37,9 @@ def _record(layer, valid, out, sample_every=0, with_xtx=True):
             return
         B, T = valid.shape
         xf = x.astype(jnp.float32).reshape(B * T, -1) * valid.reshape(-1, 1).astype(jnp.float32)
-        xtx = xf.T @ xf if with_xtx else jnp.zeros((1, 1), jnp.float32)   # RTN-based builds skip it
+        # full precision: on the TPU the default f32 matmul runs in bf16 passes
+        xtx = (jnp.matmul(xf.T, xf, precision=jax.lax.Precision.HIGHEST) if with_xtx
+               else jnp.zeros((1, 1), jnp.float32))   # RTN-based builds skip it
         out[t] = (xtx, jnp.sum(jnp.abs(xf), 0), jnp.sum(valid).astype(jnp.float32))
         if sample_every:
             out[t + "/sample"] = xf[::sample_every]
