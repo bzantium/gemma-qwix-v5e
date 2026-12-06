@@ -840,3 +840,22 @@ parameters restored to bf16.
 - `q/blockap.py` now logs the held-out and training curves per layer; `ACCUM` option
   (optax.MultiSteps); `q/ptq.py` `ptq_max_layers`; `bapdiag:` line in `q/serve_core.py`; tests
   `test_blockap_diag.py`, `test_bapdiag_tiny.py` pass on the host CPU.
+
+## Round 30 (step: draft-review-1, H8 and cover): rotated Block-AP trains on the deep layers; photoreal cover round (2026-12-06, about 12:10 UTC)
+
+- The +had+bap build finished (1945 s). Held-out ratio per sampled layer: 1.000 on layers 0, 8, 16
+  (their reconstruction loss is tiny: 6.3 on layer 16), then 0.948 (layer 24), 0.840 (32), 0.871
+  (40), 0.973 (47). So rotated Block-AP is not a genuine zero: the GPTQ + Block-AP fallback line
+  stays out (Round 26 rule, coordinator: run it only if rotated Block-AP is a genuine zero).
+- Round 29's rerun rule is revised before bapdiag lands: bapdiag only covers layers 0-2, where the
+  loss is near zero, so a setting that helps there says nothing about layers 24-40, where the
+  planned setting already helps. bapdiag stays as a diagnostic of the flat early layers; the
+  rotated line is not rerun. The result is the KL/MMLU pairing against GPTQ + Hadamard.
+- Cover: the owner rejected the three flat candidates and asked for new physical metaphors with
+  photoreal plates. Three Gemini plates (console, ice tray, zen garden), USD 0.180 in all
+  (`docs/figures/cover/ai/ledger-p2.jsonl`: 0.0599, 0.0589, 0.0607). Drawn in code
+  (`analysis/cover_ai_p2_composite.py`): the console's LED meters (two lit to the top, fourteen at
+  the same low level) and the ice tray's even water fill in all 32 cells; the garden plate is used
+  as generated (two cones, one level raked bed, checked by eye). Each with and without the message
+  line (`sheet6.png`, `sheet6-msg.png`); the owner decides whether covers carry one.
+- Title candidates now name GPTQ (rotation alone made both formats worse); recorded in the brief.
