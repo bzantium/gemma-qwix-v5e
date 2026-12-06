@@ -1213,3 +1213,9 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
   publish cron); link 404s and the repo anchor resolve by merge order (#83, #84, #85; part3 into
   main before publishing).
 - No runtime. Part 3 compute stays at about 11.4 of 30 units.
+
+## Gate B 2026-12-07
+
+- Report sent to the coordinator. It covers: PR #85 and the preview, covers A/B/C (A recommended), three title candidates, rounds E9 to CR13, about 11.4 of 30 units, and the announce drafts.
+- Open items: merge order (#83, #84, #85; part3 into main first), the R12-2 history rewrite, the rebase onto main after Part 2, and Part 4's fate (owner).
+- Waiting on the owner's choices for title and cover, and any edits.
