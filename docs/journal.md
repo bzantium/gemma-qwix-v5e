@@ -994,3 +994,13 @@ and asks what a kernel wins back and what the online rotation costs. Next: previ
 - **Compute:** Part 3 TPU work so far about 0.3 h of probes; runtime wall time since handoff about
   0.5 h, about 1.7 units at 3.4/h.
 - **Next:** Gate A to the coordinator; then (after approval and the runtime back) P3-7, P3-2 (a)-(b).
+
+## Round 39: Gate A approved (step: gate-a), 2026-12-06, about 15:00 UTC
+
+- **Owner (relayed):** "proceed as recommended": cap 30 units; release gqv5e-p2a3 after Phase 2's
+  runs (that point only; ask before any later Part 3 runtime); RTN codes + online rotation for speed,
+  P3-0's per-channel GPTQ + Hadamard the only GPTQ build. Title open until Gate B. gate-a ticked.
+- **Runtime:** Part 2 finishing one MXFP4 MMLU-Pro run (ETA 15:05-15:10 UTC) and sending keepalive;
+  Part 3 does zero-unit prep until it says the runtime is free.
+- **Next:** P3-0 code (per-channel block option in grid / GPTQ), kernel parameterization, then
+  P3-7 and P3-2 on the runtime.

@@ -521,3 +521,13 @@ Part 2's final title: "A Few Loud Channels: Why Rotation Alone Isn't Enough for 
   1024 otherwise); the end-to-end correctness check compares the kernel path against the XLA
   dequantize path on the same weights (logits and greedy tokens on the 64 chat windows' prompts).
 - **Companion repo:** `gemma-qwix-v5e` (same repo), branch `part3` (worktree), private.
+
+### Gate A (Part 3)
+
+- **Approved:** 2026-12-06 (about 15:00 UTC), by the owner (relayed by the coordinator: "proceed as
+  recommended"): cap 30 units; release (stop/delete) of runtime gqv5e-p2a3 approved for the end of
+  Phase 2's runs only, ask again before any later Part 3 runtime; speed runs on RTN codes of the real
+  12B with the online rotation, P3-0's per-channel GPTQ + Hadamard the only GPTQ build. Title open
+  until Gate B (coordinator recommends candidate 1). Stop and ask if P3-0 puts per-channel GPTQ +
+  Hadamard inside the recipe's interval, or if the kernel cannot beat int8 by the stop rule.
+- **Compute cap (Part 3):** 30 Colab units (about 8.9 h of v5e-1 runtime at about 3.4 units per hour).
