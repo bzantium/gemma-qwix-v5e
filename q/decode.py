@@ -82,7 +82,7 @@ def pick_tiles(K, N, b, conv):
     if N < 1024:
         tn = N
     elif N == 3840:
-        tn = 3840 if K == 15360 else 1280
+        tn = 3840 if K == 15360 and (b == 0 or b >= 128) else 1280   # g32 dequantizes in VMEM: tn 3840 overflows
     else:
         tn = next((t for t in (1024, 1280, 512, 256) if N % t == 0), N)
     return tk, tn
