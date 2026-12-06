@@ -48,6 +48,7 @@ def _trim_and_log(name):
 def setup(c):
     """Build device-side groups and jitted functions once per (re)load."""
     importlib.reload(G)
+    _trim_and_log("setup")
     redo_ref = _reload_kl_windows(c)
     su, tpu = c["su"], c["tpu"]
     groups = []  # dicts: task, gi, tokens, positions, attn, valid(np), n_tokens
