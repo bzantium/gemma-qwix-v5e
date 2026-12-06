@@ -22,7 +22,7 @@ TYPES = ("q_einsum", "kv_einsum", "k_einsum", "attn_vec_einsum", "gate_proj", "u
 
 
 @contextlib.contextmanager
-def _record(layer, valid, out, sample_every=0):
+def _record(layer, valid, out, sample_every=0, with_xtx=True):
     """While active, every Einsum / nnx.Linear call inside `layer` adds its input statistics to out."""
     names = {}
     for path, m in layer.iter_modules():
@@ -37,7 +37,8 @@ def _record(layer, valid, out, sample_every=0):
             return
         B, T = valid.shape
         xf = x.astype(jnp.float32).reshape(B * T, -1) * valid.reshape(-1, 1).astype(jnp.float32)
-        out[t] = (xf.T @ xf, jnp.sum(jnp.abs(xf), 0), jnp.sum(valid).astype(jnp.float32))
+        xtx = xf.T @ xf if with_xtx else jnp.zeros((1, 1), jnp.float32)   # RTN-based builds skip it
+        out[t] = (xtx, jnp.sum(jnp.abs(xf), 0), jnp.sum(valid).astype(jnp.float32))
         if sample_every:
             out[t + "/sample"] = xf[::sample_every]
 
@@ -54,8 +55,9 @@ def _record(layer, valid, out, sample_every=0):
         glayers.Einsum.__call__, nnx.Linear.__call__ = ein, lin
 
 
-def capture_fn(model, sample_every=0):
-    """sample_every > 0 also returns stats[t + '/sample']: every k-th token's input rows (for AWQ)."""
+def capture_fn(model, sample_every=0, with_xtx=True):
+    """sample_every > 0 also returns stats[t + '/sample']: every k-th token's input rows (for AWQ).
+    with_xtx=False skips the (K, K) x^T x (a placeholder is returned): RTN-based builds need only mean |x|."""
     _check(model)
     defs = [nnx.split(l)[0] for l in model.layers]
     fns = {}
@@ -68,7 +70,7 @@ def capture_fn(model, sample_every=0):
             def f(st, x, positions, mask, valid):
                 layer = nnx.merge(gdef, st)
                 stats = {}
-                with _record(layer, valid, stats, sample_every):
+                with _record(layer, valid, stats, sample_every, with_xtx):
                     _, y, _ = layer(x, positions, None, mask)
                 return y, stats
             fns[key] = jax.jit(f)

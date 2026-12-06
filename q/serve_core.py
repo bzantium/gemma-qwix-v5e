@@ -260,8 +260,8 @@ def run_line(line, c):
             c["keep"] = set(keep)
             spec, clip = {t: fmt for t in ALL}, True
         elif name.startswith("ptq:"):   # ptq:<rtn|gptq|awq>:<grid format>, built on the C4 calibration windows
-            from q import ptq, gptq_awq
-            importlib.reload(gptq_awq); importlib.reload(ptq)
+            from q import ptq, gptq_awq, calib
+            importlib.reload(calib); importlib.reload(gptq_awq); importlib.reload(ptq)
             _, method, fmt = name.split(":", 2)
             G.parse(fmt); assert c.get("calib") is not None, "serve needs --calib for ptq lines"
             tb = time.time()

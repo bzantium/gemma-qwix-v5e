@@ -184,7 +184,8 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
     _, b, _ = parse(fmt)
     opt = parse_method(method)
     c["ptq_extra"] = dict(kept_rows=0, numel=0)
-    run = capture_fn(model, sample_every=AWQ_SAMPLE_EVERY if opt["base"] == "awq" else 0)
+    run = capture_fn(model, sample_every=AWQ_SAMPLE_EVERY if opt["base"] == "awq" else 0,
+                     with_xtx=opt["base"] != "rtn")
     valid = jnp.ones((chunk, T), bool)
     su = c["su"]
     pos = jax.device_put(su.build_positions_from_mask(valid), dev)
