@@ -259,6 +259,35 @@ Each family picks its knob on windows 0-15 (journal Round 19). Score-window KL, 
   [-0.0122, -0.0053], entirely below 0: story **A** (prediction was D). The int4 rows give the same
   sign (-0.0093 [-0.0134, -0.0062]).
 
+## P2-4b. Where rotation helps GPTQ (`p2_h6rot.tsv`, `p2_h6rot_types.tsv`, review P5-1)
+
+`h6rot:` line (`q/h6rot.py`, raw `results/raw/v5e-p2-4-2026-12-06/h6rot/h6rot.jsonl`): bf16 model,
+layers 1, 5, ..., 45 (72 tensors per format, 4 of the 8 global layers), GPTQ fitted on the C4
+calibration Hessian (bf16 prefix), local error tr(D^T H D) on the KL pick windows 0-15.
+
+| | int4 g128 asym | MXFP4 |
+|---|---:|---:|
+| summed relative local error: RTN | 0.985 | 0.817 |
+| RTN + Hadamard (build blocks 256/1024) | 1.264 | 1.862 |
+| RTN + 32-wide Hadamard | 1.386 | 1.890 |
+| GPTQ | 0.363 | 0.355 |
+| GPTQ + Hadamard | 0.147 | 0.214 |
+| tensors where GPTQ + Hadamard < GPTQ | 72 of 72 | 71 of 72 |
+| Spearman, act_max_over_median vs log(GPTQ / GPTQ + Hadamard) | 0.71 | 0.67 |
+| Spearman, act_max_over_median vs log(RTN / RTN + Hadamard) | 0.03 | -0.42 |
+
+- Rule (journal Round 26, fixed before the run): the causal sentence stays if the GPTQ gain has
+  Spearman >= 0.3 in both formats and the summed GPTQ + Hadamard error is below GPTQ's. **Holds.**
+- Rotation alone raises the summed rounding error in both formats, most on q and the global k
+  (MXFP4 k 0.21 -> 0.86), and its RTN gain does not track the outliers; a 32-wide rotation does no
+  better, so MXFP4's loss under RTN is not from mixing across its scale blocks. With GPTQ, the
+  rotation's gain is largest where the input channels are most uneven (down_proj, median
+  max/median 106: int4 0.108 -> 0.029). Read: rotating spreads the outlier channels over the block,
+  and GPTQ, whose compensation runs through the same Hessian, can then use the other channels to
+  absorb the error; on its own the rotation only changes which weights get rounded.
+- Local error, not end-to-end KL; the end-to-end rows in P2-4 agree in sign (RTN + Hadamard worse
+  or flat, GPTQ + Hadamard best).
+
 ## P2-7. GPTQ and AWQ against PyTorch references (`results/raw/v5e-p2-7-2026-12-06/l2.json`)
 
 Gemma 3 270M (`unsloth/gemma-3-270m-it`, sha 23cf460f), 64 C4 windows x 512 tokens, layers 0, 8,

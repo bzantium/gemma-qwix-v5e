@@ -799,3 +799,17 @@ parameters restored to bf16.
 - From here: `phase_check.py check` before each step, the step named in journal headings, draft
   reviews in `docs/reviews/D<n>/`, fresh readers in `docs/reviews/F<n>/`; post-branch is written
   into phase.md before the blog branch is created.
+
+## Round 28 (step: draft-review-1): h6rot verdict, P5-1 closed (2026-12-06, about 11:50 UTC)
+
+- `h6rot:` line done in 9.5 min (567 s); GPTQ + Hadamard int4 MMLU-Pro 56.40 before it (paired
+  numbers in the next table refresh).
+- Round 26 rule: Spearman of act_max_over_median against the GPTQ gain from rotation 0.71 (int4)
+  and 0.67 (MXFP4), summed GPTQ + Hadamard local error below GPTQ's (and lower on 72 of 72 and 71
+  of 72 tensors). **Holds: the causal sentence stays**, as an inference from local errors (results.md
+  P2-4b). Rotation alone raises the summed rounding error (int4 0.99 -> 1.26, MXFP4 0.82 -> 1.86,
+  relative) and its gain does not track the outliers (0.03, -0.42); a 32-wide rotation does no
+  better, so MXFP4's RTN loss is not from crossing its scale blocks.
+- No open high or medium body gap remains; exp-review-2 stays skipped. Next: Phase 3 draft
+  (blog-post skill), after `phase_check.py check ... draft-review-1`. The H8 Block-AP line runs
+  meanwhile; its section is drafted when it lands.

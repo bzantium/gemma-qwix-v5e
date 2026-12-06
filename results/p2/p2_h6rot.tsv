@@ -1,0 +1,4 @@
+format	tensors	sum_rtn	sum_rtn_had	sum_rtn_had32	sum_gptq	sum_gptq_had	abs_gptq	abs_gptq_had	spearman_gptq_gain	spearman_rtn_gain	gptq_had_wins	rule
+int4 g128 asym	72	0.98543	1.26386	1.38552	0.36280	0.14661	15618.1	5812.7	0.713	0.033	72	holds
+MXFP4	72	0.81723	1.86213	1.89004	0.35496	0.21383	17104.2	8442.6	0.671	-0.424	71	holds
+causal sentence: stays
