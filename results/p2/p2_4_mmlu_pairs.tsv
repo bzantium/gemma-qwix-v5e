@@ -14,6 +14,8 @@ g:e2m1/32/e8m0ocp	ptq:gptq:g:e2m1/32/e8m0ocp	145	189	1.76	0.33	3.19
 g:e2m1/32/e8m0ocp	ptq:awq:g:e2m1/32/e8m0ocp	216	251	1.40	-0.29	3.09
 g:e2m1/32/e8m0ocp	ptq:gptq+had:g:e2m1/32/e8m0ocp	191	239	1.92	0.30	3.54
 g:e2m1/32/e8m0ocp	ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp	96	123	1.08	-0.08	2.24
+g:e2m1/32/e8m0ocp	ptq:gptq+orow0.01:g:e2m1/32/e8m0ocp	142	210	2.72	1.25	4.19
 ptq:gptq:g:e2m1/32/e8m0ocp	ptq:awq:g:e2m1/32/e8m0ocp	197	188	-0.36	-1.90	1.18
 ptq:gptq:g:e2m1/32/e8m0ocp	ptq:gptq+had:g:e2m1/32/e8m0ocp	163	167	0.16	-1.26	1.58
 ptq:gptq:g:e2m1/32/e8m0ocp	ptq:rtn+orow0.01:g:e2m1/32/e8m0ocp	160	143	-0.68	-2.04	0.68
+ptq:gptq:g:e2m1/32/e8m0ocp	ptq:gptq+orow0.01:g:e2m1/32/e8m0ocp	107	131	0.96	-0.25	2.17

@@ -1,0 +1,2 @@
+ptq:gptq+orow0.01:g:e2m1/32/e8m0ocp | mmlu
+STOP

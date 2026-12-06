@@ -1013,3 +1013,22 @@ Why: https://bzantium.github.io/posts/gemma4-4bit-outliers-rotation/
   "rotation fixes it"); (2) k/v localization stays an open question in the text; (3) caveat
   density in the GPTQ and rotation sections; (4) the site-wide author box names the employer
   (layout, not this post); (5) announcement drafts above; (6) going public and the scrub date.
+
+## Round 39: MXFP4 GPTQ + targeted 1% MMLU-Pro (owner: fill the "not run" cell) (2026-12-06)
+
+- Owner (relayed): fill the MXFP4 "GPTQ + exact rows, top 1%" MMLU-Pro cell; cut "GPTQ with 0.5%
+  was not run" from the post (now only in results.md P2-4).
+- No stored artifact on the runtime, so rebuilt: one q.serve on gqv5e-p2a3 (borrowed from Part 3),
+  queue `ptq:gptq+orow0.01:g:e2m1/32/e8m0ocp | mmlu` (KL already existed), 14:08 to 14:52 UTC
+  (host load 847 s with a cold cache, GPTQ about 31 s per layer, MMLU-Pro 107 s). Result 55.56
+  (eff bits 4.367): vs RTN +2.72 [1.25, 4.19]; vs GPTQ + Hadamard +0.80, AWQ +1.32, GPTQ +0.96, none
+  resolved. Raw: results/raw/v5e-p2-4-2026-12-06/mmlu/ptq_gptq+orow0.01_g_e2m1_32_e8m0ocp.*,
+  serve_fill.log, fill_queue.txt. TSVs regenerated (freshness test passes); P2-8 now 91 pairs, range
+  unchanged.
+- Units: 44 min at the real burn rate (about 3.4 units/h) = about 2.5 units, while the runtime had to
+  stay up anyway. Part 2 total: about 64.5 (earlier estimate at 5 units/h) + 2.5 = about 67 against
+  the 70 cap. Off the runtime at 14:53 UTC; Part 3 confirmed keepalive from 14:52 UTC (session
+  p3ka); Part 2's ticks stopped.
+- Post: cell filled (55.56); TL;DR parenthetical now notes GPTQ plus the targeted fix scores slightly
+  higher on MXFP4; the MMLU-Pro paragraph adds that its 0.8-point lead over the rotation is not
+  resolved. No headline or recommendation changes (it rests on KL).

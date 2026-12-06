@@ -256,7 +256,10 @@ Each family picks its knob on windows 0-15 (journal Round 19). Score-window KL, 
   [0.006, 0.013], MXFP4 by 0.009 [0.005, 0.012]. Under RTN, Hadamard makes MXFP4 worse (0.270 vs
   0.165); with GPTQ it is the best MXFP4 row and below the NVFP4-like reference (0.074 vs 0.0854).
 - MMLU-Pro (paired against RTN): int4 targeted 1% +4.0 [2.7, 5.3], GPTQ + targeted 1% +3.6
-  [2.1, 5.1]; MXFP4 targeted 1% +1.1 [-0.1, 2.2], GPTQ + Hadamard +1.9 [0.3, 3.5] (54.76). Against
+  [2.1, 5.1]; MXFP4 targeted 1% +1.1 [-0.1, 2.2], GPTQ + Hadamard +1.9 [0.3, 3.5] (54.76), GPTQ +
+  targeted 1% +2.7 [1.3, 4.2] (55.56; run 2026-12-06 14:08 to 14:52 UTC, `serve_fill.log`, `fill_queue.txt`;
+  vs GPTQ + Hadamard +0.80, vs AWQ +1.32, vs GPTQ +0.96 [-0.25, 2.17], none resolved). GPTQ + targeted
+  0.5% was not run (1%, the middle size, was the planned stack). Against
   GPTQ none of these resolve (MXFP4 GPTQ + Hadamard +0.2 [-1.3, 1.6]).
 - Story rule (journal Round 23, fixed before the run): best targeted MXFP4 row on windows 0-15 is
   GPTQ + targeted 1% (pick 0.0735); d = KL(GPTQ + Hadamard) - KL(best targeted) = -0.0087
@@ -354,5 +357,5 @@ codes identical. AWQ: the searched ratio equals the llm-awq port in 11 of 12 gro
 
 ## P2-8. What MMLU-Pro can resolve (`p2_8_power.tsv`)
 
-Over every pair of saved prediction sets (78 pairs), the gap resolvable at 95% is 1.14 to 1.75
+Over every pair of saved prediction sets (91 pairs), the gap resolvable at 95% is 1.14 to 1.75
 points (median 1.5). Differences between 4-bit fixes under 1.5 points are reported as not resolved.
