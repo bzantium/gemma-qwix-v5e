@@ -32,6 +32,13 @@ Interesting questions that don't serve this post's promise. One entry each:
 - **Why parked:** the owner agreed it does not change the Part 2 story.
 - **Own post?** no; a repo row if a later part needs it.
 
+### W8A8 / W4A8 prefill and speculative decoding on v5e (parked 2026-12-06)
+
+- **Seen so far:** nothing run. v5e runs int8 x int8 at 350 TOPS (Part 1), so int8 activations
+  could speed prefill; google/gemma-4-12B-it-assistant could serve as a draft model.
+- **Why parked:** arc review: neither is about the scale cost that ties the series together.
+- **Own post?** maybe, a serving-speed post later.
+
 ### Per-layer 16-entry codebook (SqueezeLLM-style) as a fifth format
 
 - **Why parked:** a method more than a number format; Part 1 keeps four element formats (P2-7).

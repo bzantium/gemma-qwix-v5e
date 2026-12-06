@@ -49,8 +49,8 @@ everything else is a quality-only simulation, said so in the text.
 |---|---|---|---|---|
 | 1 | number formats as design variables (RTN only; int8 as reference) | which design choices of a 4-bit format (block size, scale format, element format) buy quality per effective bit on Gemma 4 12B, what does v5e actually run, and what format would the data argue for in new hardware? | a block x scale x element sweep with scale overhead counted, the quality vs effective-bits frontier with the named formats placed on it, and a per-layer-type sensitivity check | none |
 | 2 | Gemma-specific failure and fix (GPTQ/AWQ/QAT baselines live here) | which Gemma 4 parts break at 4 bits (QK-norm, k=v global layers, sliding vs global, embeddings, down_proj outliers), and does a fix aimed at that cause beat GPTQ/AWQ? | the diagnosis and a targeted fix; then block-wise learned scales/clipping (OmniQuant / EfficientQAT Block-AP style) and LoRA recovery on a frozen int4 base, against Google's QAT int4 | light, block by block / LoRA |
-| 3 | fused 4-bit decode kernel (Pallas, v5e) | can a kernel that unpacks 4-bit codes and applies the per-block scales inside VMEM recover the 30 to 60% of int4's decode gain that the per-block scale cost ate at XLA level (Part 1 T0a, P1-E5), and can NVFP4-like storage (E2M1 codes through a 16-entry lookup, E4M3 block-16 scales) reach int4 decode speed, so NVFP4 quality comes at int4 speed? Side rows only: W8A8 / W4A8 on the int8 MXU for prefill; speculative decoding with google/gemma-4-12B-it-assistant as the draft | the kernel and its decode tokens/s against the XLA paths | none |
-| 4 | agent search | under a memory and KL budget, does an LLM agent proposing per-layer format/bits/method beat greedy sensitivity and random search at equal eval count? | the search setup and the equal-budget comparison | none |
+| 3 | fused 4-bit decode kernel (Pallas, v5e), then the same formats in vLLM TPU | can a kernel that unpacks 4-bit codes and applies the per-block scales inside VMEM recover the 30 to 60% of int4's decode gain that the per-block scale cost ate at XLA level (Part 1 T0a, P1-E5), and can NVFP4-like storage (E2M1 codes through a 16-entry lookup, E4M3 block-16 scales) reach int4 decode speed, so NVFP4 quality comes at int4 speed? Target formats: int4 g128, NVFP4-like, and the Part 2 fix paths (mixed int8/int4, online rotation) | the kernel and its decode tokens/s against the XLA paths; a closing vLLM TPU section | none |
+| 4 | agent search | under a KL budget, does an LLM agent proposing per-layer format/bits/method minimize measured v5e decode latency (Part 3's per-shape latency table) better than greedy sensitivity, ILP and random search at equal eval count? | the search setup and the equal-budget comparison | none |
 
 Order 1 -> 2 -> 3 -> 4: each part's levers feed the next (formats -> fixes -> the fast path for the
 chosen format -> the agent's action space).
@@ -153,12 +153,40 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
   12B" (approved for now at Gate A); after the framing change also "If I Could Add One 4-bit
   Format: Lessons from Gemma 4 12B on a TPU v5e"; "Block, Scale, Element: Designing a 4-bit Format
   with Gemma 4 on TPU v5e". The title is settled at Gate B.
-- **Out of scope:** any hardware not accessible; kernels for non-native formats;
-  KV cache quantization; 26B-A4B MoE and 31B; multi-chip; serving stacks.
+- **Out of scope (Parts 1 and 2):** any hardware not accessible; KV cache quantization; 26B-A4B
+  MoE and 31B; multi-chip. Kernels for non-native formats and a serving stack (vLLM TPU) are Part 3.
 - **Companion repo:** `gemma-qwix-v5e` (approved), github.com/bzantium/gemma-qwix-v5e, private.
 - **Part 1 compute used:** about 20 to 25 units (runtime gqv5e-c3, 13:15 to about 18:15 UTC on
   2026-12-05, 4.0 to 5.0 h at 5 units/h); runtime released.
 - **Published:** not yet (PR open); **Announced:** not yet
+
+## Series arc (2026-12-06, independent arc review; owner-approved with changes)
+
+This section wins over older text above where they differ.
+
+- **Through-line:** on a chip without FP4, the scale decides both quality and cost. Working series
+  title (internal, not in Part 1): "The Scale Decides: 4-bit Gemma 4 on One TPU v5e".
+- **Published text:** no forward reference beyond the next part, and no fixed part count. Part 1
+  says only that it is the first post of a series and hands off to Part 2.
+- **Navigation rule:** when a later part publishes, each earlier part gets a dated series-list link
+  at its end.
+- **Part 1** hand-off: even the v5e-shaped recipe (int4, block 32, E4M3 scale) lands at MXFP4's KL
+  (0.165), so format alone does not close the gap; the next post looks inside the model.
+- **Part 2** ends on the hand-off question: fixed models and fine scales still lose 30 to 60% of
+  the decode gain at XLA level; can a kernel remove that cost? P2-6 (fix cost on v5e, resident
+  run) moves to the start of Part 3 as its baseline. P2-2b and the stacked-GPTQ rows are repo-only.
+  The training section stays short.
+- **Part 3** targets int4 g128, NVFP4-like, and the Part 2 fix paths (mixed int8/int4, online
+  rotation). W8A8/W4A8 prefill and speculative decoding are parked (notes.md). Owner decision: a
+  closing "in a real server" section with vLLM's TPU backend only (no SGLang, no Ollama): (1) which
+  4-bit weight formats vLLM TPU supports on v5e today and which kernels run them; (2) Gemma 4 12B
+  served at 4 bits on one v5e-1, decode tokens/s, TTFT and HBM; (3) whether the fused kernel's
+  microbenchmark gain survives inside vLLM, or what blocks plugging it in. A zero-unit support
+  survey from docs and source starts now (results/probe/p30_vllm_tpu_survey.md, versions pinned);
+  no TPU time for Part 3 before its Gate A.
+- **Part 4** objective: minimize measured v5e decode latency (from Part 3's per-shape latency
+  table) under a KL budget, not bytes. Before planning it, write down why an agent could beat ILP
+  here: KL interactions across layers are not additive, which an ILP over per-layer costs assumes.
 
 ## Probe results
 
@@ -188,7 +216,7 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
 
 ## Gate A
 
-- **Approved:** 2026-12-05, by the owner (relayed by the coordinator). 3-part series approved; Parts 2 and 3 get a
+- **Approved:** 2026-12-05, by the owner (relayed by the coordinator). 3-part series approved (extended to 4 parts on 2026-12-06, see Series arc); Parts 2 and 3 get a
   short re-approval after Part 1 data. Recommendations accepted: if int4 is not packed in HBM,
   report it plainly (quality + that fact); Part 2 training methods decided after Part 1 data; L2
   reference comparison may use a Colab CPU high-mem runtime (small units); repo name

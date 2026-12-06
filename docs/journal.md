@@ -333,3 +333,10 @@ Dial and tile positions were measured by hand on each plate.
 - Colab balance at the start of Part 2 compute (owner, relayed by the coordinator, 2026-12-06):
   84.17 units available (our estimate was about 75). Part 2 cap stays 70 units; Part 3's cap is set
   at its own Gate A from what remains. Part 2 accounting starts from 84.17.
+- Arc review decisions (owner-approved, relayed by the coordinator), recorded in brief.md (Series
+  arc) and plan.md: through-line "on a chip without FP4, the scale decides both quality and cost";
+  no forward references beyond the next part or part counts in published text; P2-6 moves to
+  Part 3 as its baseline (P3-0); P2-2b and stacked GPTQ repo-only; Part 3 targets int4 g128,
+  NVFP4-like and the Part 2 fix paths and closes with a vLLM TPU section (survey now, zero units);
+  Part 4 minimizes measured decode latency under a KL budget. Prefill W8A8/W4A8 and speculative
+  decoding parked in notes.md.
