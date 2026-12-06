@@ -882,3 +882,21 @@ parameters restored to bf16.
 - Open question for the coordinator (compute): one rerun with a normalized objective (per-token
   MSE divided by the teacher's per-token squared norm) is the obvious fix, about 35 min and about
   3 units, past the budget line. Not queued without a go.
+
+## Round 32 (step: draft-review-1, H8): bapdiag says the scale learning rate, not only the objective (2026-12-06, about 12:30 UTC)
+
+- bapdiag on layers 0-2 (`results/raw/v5e-p2-4-2026-12-06/bapdiag/bapdiag.jsonl`), held-out ratio
+  of the kept copy per layer: W 2e-5 / S 1e-4 (the run's setting) 1.000, 1.000, 1.000; 2e-5 / 1e-5
+  1.000, 1.000, 0.995; 2e-6 / 1e-5 1.000, 1.000, 0.994; **2e-6 / 1e-6 0.984, 0.988, 0.971**, with
+  training loss falling too. The two accumulation settings ran out of TPU memory (optax.MultiSteps
+  keeps a second copy of the gradients; RESOURCE_EXHAUSTED loading `jit_step`), which ended the
+  server; the runtime is idle and kept alive.
+- So Round 31's "the objective misleads" is not the only reading: at the run's rates the early
+  layers cannot train at all, and the scale rate is what decides it. The D6 facts reviewer raised
+  the same alternative from the tiny sweep. The Round 29 rule (fixed before bapdiag ran: if one
+  setting improves held-out loss on the first layers, the rotated line reruns with it) points to a
+  rerun at W 2e-6 / S 1e-6; Round 30 had set that rule aside on the argument that layers 0-2 say
+  nothing about layers 20-46, which still holds, so the rerun decides between the two readings
+  rather than being sure to help.
+- Cost: server restart (host load about 12 min) plus the build (about 35 min) and eval (4 min),
+  about 50 min, about 4 units, past the budget line. Asked the coordinator; not started.
