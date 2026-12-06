@@ -431,3 +431,12 @@ Dial and tile positions were measured by hand on each plate.
     model is the fidelity metric and stays the headline (0.0816, half of RTN). Untested
     hypothesis for the direction: GPTQ calibrated on web text nudges predictions toward generic
     continuations that fit third-party chat text slightly better. Not a claim for the post.
+- **GPTQ MXFP4 (run 2, 03:32):** KL 0.0963 (RTN 0.1589, so 0.61x), NLL 1.504, MMLU-Pro 54.88
+  (RTN 52.84), letter KL 0.503, agreement 0.775. Build 779 s. So GPTQ narrows the gap: int4 g128
+  goes from worse than MXFP4 under RTN (0.174 vs 0.159) to better under GPTQ (0.082 vs 0.096).
+  Its eval stream took 613 s against 187 s for the int4 row: the memory-mapped codes were read
+  back from disk under page-cache pressure (timing only, not a quality issue).
+- malloc_trim at reload brought the server's RssAnon from about 36 GB to 29.3 GB, live CPU
+  arrays 0: the growth was freed-but-unreturned heap, not a leak.
+- 03:37 the app stopped this agent (not the owner); runtime and server kept running, keepalive and
+  mirror re-armed at 03:38.
