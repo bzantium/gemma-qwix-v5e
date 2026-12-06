@@ -255,6 +255,13 @@ scope 1, compute A. This section is Part 2's brief; where it differs from the se
 above (Parts table, eval suite, P2-* plan row), this section wins.
 
 - **Reader:** the Part 1 reader, now holding a format they cannot change.
+- **Motive (owner answer, 2026-12-06, F2):** "1편에 이어서 쓰는 글이니까 1편 진행하면서 생긴 의문점으로
+  보면 되지 않을까?" Part 2 opens by linking Part 1 and stating the question Part 1 left me with,
+  in first person, built only from what Part 1 says: in Part 1 I changed the format around a fixed
+  model and no format closed the gap (even the v5e-shaped recipe, int4 block 32 with E4M3 scales,
+  stayed at MXFP4's KL); so where inside the model do the lost points go, and does a fix aimed
+  there win them back (Part 1's last paragraph promises this). No new personal backstory, no
+  abstract curiosity; "I" throughout, as in Part 1.
 - **Promise:** int4 with group-128 scales and MXFP4's power-of-two scales are the 4-bit formats
   hardware and kernels already ship, and on Gemma 4 12B they lose about 6 and 5 MMLU-Pro points
   (Part 1: 51.9 and 52.8 against 57.9 for bf16). Part 2 finds where in the model those points go
