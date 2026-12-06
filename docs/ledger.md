@@ -163,3 +163,6 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | CR13-4 | post | cover | nit | blog | unused cover candidates in img folder | yes | kept for Gate B choice, prune after | open (Gate B) |
 | CR13-5 | post | facts | nit | blog | "8 rows, smallest a vector register holds" wrong for bf16 | yes | "smallest row block Pallas accepts here" | done |
 | CR13-6 | post | facts | nit | blog | "1.5% faster" is 1.6% as speed | yes | "1.5% less time per token" | done |
+| F12-1 | post | render | high | reader | line starting "128." became a numbered list, cut a sentence | yes | "group-128 blocks" on one line | done |
+| F12-2 | post | clarity | medium | reader | block-alignment sentence needs two reads | yes | simplified | done |
+| F12-3 | post | clarity | low | reader | "95% interval of the recipe's KL" not introduced | yes | "a gap well beyond the measurement's noise" | done |

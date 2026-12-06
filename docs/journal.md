@@ -1219,3 +1219,13 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
 - Report sent to the coordinator. It covers: PR #85 and the preview, covers A/B/C (A recommended), three title candidates, rounds E9 to CR13, about 11.4 of 30 units, and the announce drafts.
 - Open items: merge order (#83, #84, #85; part3 into main first), the R12-2 history rewrite, the rebase onto main after Part 2, and Part 4's fate (owner).
 - Waiting on the owner's choices for title and cover, and any edits.
+
+## Round 50: owner revision, series ends at Part 3 (2026-12-07)
+
+- Owner approved the coordinator's plan ("진행"): no Part 4 (brief.md; Part 4 parked in notes.md).
+- Post revised, no new runs. Body before/after (front matter, code, figures and further reading
+  excluded): words 2524 -> 2485, numbers 295 -> 260, Part 2 references 12 (15 with subtitle and alt
+  text) -> 4 (intro twice, rotation, closing), Part 1 references 1 -> 2, TL;DR bullets 5 -> 3.
+  Recipe named by what it is; table row "kernel + online rotation"; closing paragraph ties the three
+  posts through the scale, backward only.
+- Fresh reader F12 on the rendered page: reads straight through; three fixes (F12-1..3).
