@@ -1063,3 +1063,32 @@ and asks what a kernel wins back and what the online rotation costs. Next: previ
   (1.18x int8) for 40% more KL than the recipe; the g128 kernel gives 21.3 (1.10x) at the recipe's
   quality. Full-model numbers (P3-1 rerun, started 16:15) decide the final row.
 - Units since 14:52: about 4.8 (rate 3.4/h).
+
+## Round 43: P3-1 full model (2026-12-06, 16:15 to 16:58 UTC)
+
+Resident decode, Gemma 4 12B text, ring KV cache, 256-token prompt, 128 greedy tokens, median of 3
+runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl):
+
+| format | batch 1 ms/token | batch 8 ms/token | vs int8 (b1 / b8) | HBM after load |
+|---|---|---|---|---|
+| int8 per channel (XLA) | 20.66 | 24.60 | 1.00 / 1.00 | 12.04 GiB |
+| int4 per channel (XLA) | 21.19 | 16.47 | 0.97 / 1.49 | 6.97 |
+| int4 g128 asym (XLA, best path per shape) | 35.54 | 35.21 | 0.58 / 0.70 | 7.29 |
+| int4 g128 asym, kernel | 12.31 | 16.75 | 1.68 / 1.47 | 7.21 |
+| same + online rotation | 12.45 | 16.69 | 1.66 / 1.47 | 7.22 |
+| int4 per channel, kernel | 12.12 | 16.53 | 1.70 / 1.49 | 6.98 |
+| int4 g32 sym, kernel | 16.70 | 20.86 | 1.24 / 1.18 | 7.92 |
+
+- H9 holds: Part 2's format through XLA decodes at 0.58x int8. The kernel reaches the bytes ideal
+  (P33: 1.68x); int8 and the kernel both run at about 626 GB/s effective (77% of 819).
+- Largest batch at 8k context: int8 8 (fails at 9), 258 tokens/s; kernel g128 16 (fails at 18),
+  494 tokens/s.
+- Rotation costs 1.1% at batch 1, nothing measurable at batch 8: under the 5% bar, so no fused
+  prologue (P3-4 paired runs confirm next).
+- The per-shape scan sums (P3-5 table) predicted only 1.10x for the kernel and 1.18x for XLA int4
+  per channel: the scan harness is not additive for the kernel. Checking with an unrolled harness
+  (results/probe/p3_7_unrolled.py) before the Part 4 gate reads anything from the per-shape table;
+  the "dot is the wall" note in notes.md is on hold until then.
+- linear_GiB in these rows counts 4-bit arrays at 1 byte (fixed in q/decode.py); HBM after load is
+  the figure to use. hbm_peak is process-lifetime, not per format.
+- Units since 14:52: about 7.1. P3-4/P3-6 process started 16:58.
