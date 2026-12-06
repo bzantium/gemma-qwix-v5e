@@ -15,5 +15,5 @@
 - [x] cover-loop: fresh readers on the rendered page, cover included | evidence: docs/reviews/F2/, docs/reviews/F3/, docs/reviews/F4/
 - [x] repo-review: Phase 4 repo review, fix mode | evidence: docs/reviews/R1/
 - [x] blog-pr: preview checked, blog PR open, not merged | evidence: https://github.com/bzantium/bzantium.github.io/pull/84, preview local build (desktop light/dark, phone 390 light/dark via CDP mobile emulation; screenshots in the session scratchpad pv5/pv6)
-- [ ] gate-b: Gate B report sent | evidence: docs/journal.md Gate B <YYYY-MM-DD>
+- [x] gate-b: Gate B report sent | evidence: docs/journal.md Gate B 2026-12-06
 - [ ] repo-public (optional, owner): the owner approved going public | evidence: docs/brief.md going public <YYYY-MM-DD>

@@ -999,3 +999,17 @@ Then GPTQ went underneath, and the same rotation won in both formats.
 
 Why: https://bzantium.github.io/posts/gemma4-4bit-outliers-rotation/
 ```
+
+## Gate B report, 2026-12-06
+
+- Post: PR https://github.com/bzantium/bzantium.github.io/pull/84 (stacked on Part 1's #83; not
+  merged). Title (owner pick): "A Few Loud Channels: Why Rotation Alone Isn't Enough for 4-bit
+  Gemma 4". Date 2026-12-19 15:00 KST. PR checks pass; the review's two front-matter notes fixed.
+- Repo: private, pushed; R1 fixed (docs/reviews/R1/). History scrub pending (scheduled; R1-4 adds
+  two commits to it). Going public waits for the owner.
+- Compute: about 64.5 of 70 units; runtime handed to Part 3 at 13:45 UTC. Image API USD 0.18.
+- Reviews: D6, D7 (two rounds), F2-F4 rendered-page readers, R1.
+- Left for the owner: (1) cover B vs the new title (one of three readers read the even row as
+  "rotation fixes it"); (2) k/v localization stays an open question in the text; (3) caveat
+  density in the GPTQ and rotation sections; (4) the site-wide author box names the employer
+  (layout, not this post); (5) announcement drafts above; (6) going public and the scrub date.
