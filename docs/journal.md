@@ -417,3 +417,17 @@ Dial and tile positions were measured by hand on each plate.
 - Host memory in run 2: server RssAnon 36 GB at the start of the second GPTQ build (base model
   about 24 GB), about 6 GB more than during the first. Added gc + malloc_trim at reload and after
   each line, with a log of RssAnon and live CPU arrays, to find what is held.
+- **GPTQ NLL below bf16: overlap ruled out, gain is broad.** (coordinator check, 03:20)
+  - Sources are disjoint by construction: calibration is C4 `en/c4-validation.00000-of-00008`
+    (128 x 2048, seed 0), KL windows are UltraChat `test_sft` (64 x 512), MMLU-Pro is its test set.
+  - Hashed 13-gram overlap (`q/overlap_check.py`, `p2_1/overlap_check.json`): token 13-grams,
+    calibration vs KL windows: 1 hit in 1 window out of about 32k n-grams; lowercased word
+    13-grams: 0 hits against the KL windows, 0 of 2,500 MMLU-Pro items (question plus options).
+  - Per-window NLL delta, GPTQ minus bf16: mean -0.021, median -0.020, 45 of 64 windows below
+    the reference; the 5 most negative windows carry 33% of the negative total, and without them
+    the mean is still -0.012. RTN: +0.107, 2 of 64 below.
+  - Reading: NLL here scores text the model did not write (UltraChat replies come from another
+    model), so a perturbation can lower it while moving the model away from bf16; KL to the bf16
+    model is the fidelity metric and stays the headline (0.0816, half of RTN). Untested
+    hypothesis for the direction: GPTQ calibrated on web text nudges predictions toward generic
+    continuations that fit third-party chat text slightly better. Not a claim for the post.
