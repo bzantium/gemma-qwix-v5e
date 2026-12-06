@@ -27,6 +27,24 @@ def _reload_kl_windows(c):
     return True
 
 
+def _trim_and_log(name):
+    """Return freed host memory to the OS and log what is left (run 2 grew by about 6 GB per ptq line)."""
+    import gc, ctypes
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except OSError:
+        pass
+    try:
+        rss = {l.split(":")[0]: int(l.split()[1]) // 1024 for l in open("/proc/self/status")
+               if l.startswith(("RssAnon", "RssFile"))}
+        cpu = [a for a in jax.live_arrays() if a.devices() and next(iter(a.devices())).platform == "cpu"]
+        print(f"mem after {name}: {rss} MB; live cpu arrays {len(cpu)} "
+              f"{sum(a.nbytes for a in cpu) / 2**30:.2f} GB", flush=True)
+    except Exception as e:
+        print("mem log failed", type(e).__name__, e, flush=True)
+
+
 def setup(c):
     """Build device-side groups and jitted functions once per (re)load."""
     importlib.reload(G)
@@ -282,3 +300,4 @@ def run_line(line, c):
         c["store"] = None   # free the host copy of a ptq model before the next line
         shutil.rmtree(os.path.join(c["args"].out, "store_tmp"), ignore_errors=True)
         c["keep"] = ()
+        _trim_and_log(name)
