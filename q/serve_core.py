@@ -30,6 +30,7 @@ def _reload_kl_windows(c):
 def _trim_and_log(name):
     """Return freed host memory to the OS and log what is left (run 2 grew by about 6 GB per ptq line)."""
     import gc, ctypes
+    jax.clear_caches()   # compiled programs of earlier lines (host RSS grew to 34 GB after FORMATS rows)
     gc.collect()
     try:
         ctypes.CDLL("libc.so.6").malloc_trim(0)
