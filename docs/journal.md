@@ -900,3 +900,15 @@ parameters restored to bf16.
   rather than being sure to help.
 - Cost: server restart (host load about 12 min) plus the build (about 35 min) and eval (4 min),
   about 50 min, about 4 units, past the budget line. Asked the coordinator; not started.
+
+## Round 33 (step: draft-review-1, done): review D6 and fixes (2026-12-06, about 12:40 UTC)
+
+- D6 (facts, blind reader, craft, scope; skeptics on high/medium): 10 high/medium gaps, all
+  confirmed; ledger D6-1..13; `docs/reviews/D6/README.md`. Fixed in the draft: title verb ("Helps"),
+  the picked MXFP4 rotation row (0.226), AWQ rows and MMLU-Pro caveats, QAT caveats (drift 0.027,
+  0.039 at its own grid, MMLU unresolved), NVFP4-like comparison named as RTN, Block-AP stated as
+  one setting with the bapdiag evidence, shorter GPTQ engineering and NaN story. Repo: README Part 2
+  reproduce (every analysis command run), p2_2_act.tsv, bapdiag table, P2-8 over 78 pairs,
+  `analysis/plots_p2.py` committed (it had never been added).
+- draft-review-1 ticked. Waiting on the coordinator: the Block-AP rerun (about 4 units) and the
+  cover pick / message line.
