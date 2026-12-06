@@ -60,7 +60,7 @@ def mechanism(size="blog"):
     K = 48
     absx = np.abs(rng.normal(1.0, 0.25, K)); absx[17] = 14.0; absx[33] = 6.0
     err = 0.5 + 0.15 * rng.random(K)
-    fig, axs = pk.figure(size, height=5.4, nrows=2, title="One loud input channel makes even rounding error lopsided",
+    fig, axs = pk.figure(size, height=5.4, nrows=2, title="A few loud input channels make even rounding error lopsided",
                          subtitle="Example (made-up values): one block of weights feeding one output, row by input channel",
                          hspace=0.6)
     for ax, ys, lab, col in ((axs[0], err, "rounding error per weight row", t.gray),
@@ -72,7 +72,7 @@ def mechanism(size="blog"):
         ax.set_xlim(-1, K); ax.set_ylim(0, 1.15 * max(ys))
         pk.panel_title(ax, lab)
     axs[1].set_xlabel("input channels", fontsize=pk.fs(8.5), color=t.ink2)
-    pk.value_label(axs[1], "a channel with large activations", (17, err[17] * absx[17]), dx=8, dy=-6, ha="left", va="top", size=8)
+    pk.value_label(axs[1], "orange: channels with large activations", (17, err[17] * absx[17]), dx=8, dy=-6, ha="left", va="top", size=8)
     return fig
 
 
@@ -110,8 +110,8 @@ if __name__ == "__main__":
     print(r.picture(OUT + "/"))
     r = pk.render_both(mechanism, "p2_mechanism", OUT,
                        alt="Example with made-up values: rounding error is about even across the weight rows of a block, but "
-                           "multiplied by each input channel's activation size, the one channel with large activations "
-                           "carries most of the output error.")
+                           "multiplied by each input channel's activation size, the two channels with large activations "
+                           "carry most of the output error.")
     print(r.picture(OUT + "/"))
     rows = h6rot_rows()
     r = pk.render_both(rotation, "p2_rotation", OUT,
