@@ -44,7 +44,7 @@ import qwix
 
 tpu = jax.devices()[0]
 cpu = jax.devices("cpu")[0]
-d = hf.snapshot_download(args.repo, allow_patterns=["*.json", "*.safetensors", "tokenizer*"])
+d = hf.snapshot_download(args.repo, allow_patterns=["*.json", "*.jinja", "*.safetensors", "tokenizer*"])
 tok = transformers.AutoTokenizer.from_pretrained(d)
 
 # ---------- task inputs: list of groups (tokens [B,L] int32, valid [B,L] bool) ----------
