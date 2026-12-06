@@ -509,7 +509,7 @@ parameters restored to bf16.
   - Not run: the Spearman check of local error vs single-layer KL (repo item; the type rows above
     already show local error misranks o).
 
-## Round 19: P2-4 (H7) design and prediction, written before the runs (2026-12-06, 04:25)
+## Round 19: P2-4 (H7) design and prediction, written before the runs (2026-12-06, about 04:13 UTC)
 
 - **Cause from H6:** activation outliers (input channels with large mean |x|) on nearly every
   tensor, both formats; scale rounding second for MXFP4.
