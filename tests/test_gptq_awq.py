@@ -15,14 +15,15 @@ def data(K=256, N=64, n=512, seed=0):
     return jnp.asarray(W), jnp.asarray(X)
 
 
-@pytest.mark.parametrize("name", ["g:int4/32/bf16", "g:int4a/128/bf16", "g:e2m1/32/e8m0ocp", "g:e2m1/16/e4m3"])
+@pytest.mark.parametrize("name", ["g:int4/32/bf16", "g:int4a/128/bf16", "g:e2m1/32/e8m0ocp", "g:e2m1/16/e4m3",
+                                  "g:int4a/0/bf16"])
 def test_identity_hessian_is_rtn(name):
     W, _ = data()
     out = gptq(W, jnp.eye(W.shape[0]), name, clip_search=False, percdamp=0.0)
     np.testing.assert_allclose(np.asarray(out), np.asarray(fq2(W, name, clip_search=False)), atol=1e-6)
 
 
-@pytest.mark.parametrize("name", ["g:int4a/128/bf16", "g:e2m1/32/e8m0ocp", "g:int4/32/bf16"])
+@pytest.mark.parametrize("name", ["g:int4a/128/bf16", "g:e2m1/32/e8m0ocp", "g:int4/32/bf16", "g:int4a/0/bf16"])
 def test_gptq_beats_rtn_on_output_error(name):
     W, X = data()
     H = hessian(X)
@@ -55,7 +56,7 @@ def test_awq_not_worse_than_rtn():
     assert e_awq <= e_rtn * 1.0001 and 0.0 <= alpha < 1.0
 
 
-@pytest.mark.parametrize("name", ["g:int4/32/bf16", "g:int4a/128/bf16", "g:e2m1/32/e8m0ocp", "g:e2m1/16/e4m3"])
+@pytest.mark.parametrize("name", ["g:int4/32/bf16", "g:int4a/128/bf16", "g:e2m1/32/e8m0ocp", "g:e2m1/16/e4m3", "g:int4a/0/bf16"])
 def test_rtn_kn_equals_fq2_and_codes_roundtrip(name):
     from q.gptq_awq import from_half_codes, half_codes, rtn_kn
     from q.grid import parse

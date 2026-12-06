@@ -113,12 +113,12 @@ def _decode(code, S, cs, t, shape, b, ex=None):
     key = (t, tuple(shape), cs is None, b, p4, pb, code.shape if (p4 or pb) else None,
            code.step if pb else None, None if rows is None else len(rows[0]), h)
     if key not in _dec:
-        cshape = code.shape; cstep = code.step if pb else None
+        cshape = code.shape; cstep = code.step if pb else None; cb = code.b if pb else b
         def f(code, S, cs=None, rows=None):
             if p4:
                 code = _unpack(code[0], code[1], cshape)
             elif pb:
-                code = _unpack_blk(code[0], code[1], cshape, cstep, b)
+                code = _unpack_blk(code[0], code[1], cshape, cstep, cb)
             w = from_half_codes(code, S, b, cs)
             if rows is not None:
                 w = w.at[rows[0]].set(rows[1].astype(jnp.float32))
@@ -267,7 +267,7 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
         for k, (out, S, cs) in new.items():
             code = np.asarray(half_codes(out, S, b))
             if store_dir == "pack4":
-                code = pack4(code, b)
+                code = pack4(code, b or code.shape[0])
                 if not isinstance(code, (Packed4, Packed4Blk)) and fallback_dir:   # int4 asym: up to 31 levels
                     os.makedirs(fallback_dir, exist_ok=True)
                     f = os.path.join(fallback_dir, f"{i}_{len(lay)}.npy"); np.save(f, code)

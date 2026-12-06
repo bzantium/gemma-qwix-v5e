@@ -36,8 +36,11 @@ def parse(name):
     assert elem in QMAX and scale in SCALE_BITS, name
     return elem, int(block), scale
 
-def eff_bits(name):
+def eff_bits(name, K=None):
+    """Block 0 means one scale (and zero) per output channel over the whole contraction axis
+    (Part 3, P3-0); its bits depend on K, about 4.005 at K = 3840."""
     elem, block, scale = parse(name)
+    block = block or K or float("inf")
     return 4 + (SCALE_BITS[scale] + ZERO_BITS.get(elem, 0)) / block
 
 def _nearest(x, grid):
@@ -85,6 +88,7 @@ def fq2(w2, name, clip_search=True):
     """
     elem, b, scale = parse(name)
     K, N = w2.shape
+    b = b or K   # block 0: per channel
     assert K % b == 0, (K, b)
     wb = w2.reshape(K // b, b, N)
     if elem == "int4a":
