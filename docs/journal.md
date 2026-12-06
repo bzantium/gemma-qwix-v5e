@@ -1004,3 +1004,18 @@ and asks what a kernel wins back and what the online rotation costs. Next: previ
   Part 3 does zero-unit prep until it says the runtime is free.
 - **Next:** P3-0 code (per-channel block option in grid / GPTQ), kernel parameterization, then
   P3-7 and P3-2 on the runtime.
+
+## Round 40: zero-unit prep after Gate A (2026-12-06, ~14:10-14:45 UTC)
+
+- Per-channel block option (block 0) in q/grid.py, q/gptq_awq.py (GPTQ with a static per-channel
+  scale fixed before the sweep), q/ptq.py packing; tests pass. P3-0 queue: scripts/p3_0_queue.txt
+  (RTN and GPTQ + Hadamard per channel, KL only; Part 2's kl/ref.npz reused).
+- Generalized kernel `w4mm` (q/w4kernel.py): block 128 / 32 / per channel, sym or asym, unpack via
+  f32 converts or the magic-number bitcast (bf16 0x4300|q = 128 + q, 128 folded into the zero
+  term). CPU interpret check results/probe/p34_kernel2_cpu.json: rel. error 0.0017 to 0.0023 in all 24 cases.
+- Resident decode harness q/decode.py (QW weights routed through Tunix Einsum / nnx.Linear, bf16,
+  int8/int4 per channel, XLA g128 best-of, kernel paths, online rotation, greedy fori_loop decode
+  with Tunix's KV cache); tests/test_decode_tiny.py 17 pass (ring and full cache).
+- scripts/analyze_p3_0.py (reproduces the recipe row 0.04572 [0.04000, 0.05214]; stop rule coded);
+  results/probe/p3_2_kernel.py (P3-2 step bench, step label per row).
+- Runtime: Part 2's MMLU-Pro server still up at 14:43 runtime clock; no Part 3 TPU work, 0 units.
