@@ -75,3 +75,10 @@ open(os.path.join(outd, "p2_2_cause.tsv"), "w").write("\n".join(cause) + "\n")
 open(os.path.join(outd, "p2_2_types.tsv"), "w").write("\n".join(types) + "\n")
 for x in (out, cause, types):
     print("\n".join(x)); print()
+
+# H6 input statistic quoted in the post: largest-to-median input channel magnitude per tensor
+act = np.array([r["act_max_over_median"] for r in rows if r["format"] == "g:int4a/128/bf16"])
+top = np.sort(act)[::-1][:6]
+open(os.path.join(outd, "p2_2_act.tsv"), "w").write(
+    "tensors\tmedian\ttop6\n" + f"{len(act)}\t{np.median(act):.1f}\t{','.join(f'{v:.0f}' for v in top)}\n")
+print("act_max_over_median: median", round(float(np.median(act)), 1), "top", [round(float(v)) for v in top])

@@ -189,6 +189,10 @@ Tables (`results/p2/`):
 
 ## P2-2. Where and why (`p2_2_restore.tsv`, `p2_2_cause.tsv`, `p2_2_types.tsv`)
 
+Input statistic (`p2_2_act.tsv`, from the H6 statistics of 288 int4 tensors): the largest input
+channel's mean magnitude over the median channel's is 44 in the median tensor, and 884 to 3,473 in
+the top four (3,473, 1,602, 884, 884).
+
 H5 (restore the top tensors by local error per parameter to bf16):
 
 | format | byte share | KL gap recovered | recovery / share | random control, 3 seeds |
@@ -205,7 +209,7 @@ Whole types, end to end (int4 / MXFP4, KL gap recovered, recovery / byte share):
 
 | restored to bf16 | byte share | int4 | MXFP4 |
 |---|---:|---:|---:|
-| all kv (k=v global included) | 5.9% | 37% (6.3x) | 25% (4.3x) |
+| all kv (k=v global included) | 5.9% | 37% (6.2x) | 25% (4.3x) |
 | all o | 8.1% | 22% (2.7x) | 20% (2.4x) |
 | all q | 8.1% | 4.7% (0.6x) | 7.9% (1.0x) |
 | all down | 26% | 27% (1.0x) | 21% (0.8x) |
@@ -309,8 +313,12 @@ held out, patience 2, keep the start if held-out loss never improves).
   by the large-norm layers, and lowering it does not lower the chat KL.
 - Not a write-back bug: `tests/test_blockap_consistency.py` (zero learning rates store the start
   codes and scales exactly; the served layer gives the trained student's loss).
-- `bapdiag` (layers 0-2, six learning-rate and accumulation settings, `results/raw/v5e-p2-4-2026-12-06/bapdiag/`):
-  diagnostic of the flat early layers only.
+- `bapdiag` (layers 0-2, `results/raw/v5e-p2-4-2026-12-06/bapdiag/bapdiag.jsonl`), held-out ratio of the
+  kept copy per layer: W 2e-5 / S 1e-4 (the run) 1.000, 1.000, 1.000; 2e-5 / 1e-5 1.000, 1.000,
+  0.995; 2e-6 / 1e-5 1.000, 1.000, 0.994; 2e-6 / 1e-6 0.984, 0.988, 0.971. The two accumulation
+  settings ran out of TPU memory. So at the run's rates the early layers cannot train, and the
+  scale rate decides it: the result above is Block-AP at one (too high) setting, and the objective
+  reading is not separated from the learning rate.
 
 ## P2-7. GPTQ and AWQ against PyTorch references (`results/raw/v5e-p2-7-2026-12-06/l2.json`)
 
@@ -321,5 +329,5 @@ codes identical. AWQ: the searched ratio equals the llm-awq port in 11 of 12 gro
 
 ## P2-8. What MMLU-Pro can resolve (`p2_8_power.tsv`)
 
-Over every pair of saved prediction sets (55 pairs), the gap resolvable at 95% is 1.2 to 1.8
+Over every pair of saved prediction sets (78 pairs), the gap resolvable at 95% is 1.15 to 1.75
 points (median 1.5). Differences between 4-bit fixes under 1.5 points are reported as not resolved.

@@ -8,7 +8,9 @@ bits, FP8 E4M3 block scales match bf16 scales and beat power-of-two scales every
 mantissa bits on the scale do most of the work; the MXFP4 vs NVFP4 gap on MMLU-Pro splits about
 evenly between the scale format and the block size. The story is in
 [the blog post](https://bzantium.github.io/posts/gemma4-4bit-formats/). This is Part 1 of a
-series; it is research code, not a quantization library.
+series; Part 2 (where the 4-bit loss sits on this model, why, and which fix wins it back) is in the
+same repo, see [Part 2](#part-2-outliers-gptq-and-rotation). It is research code, not a quantization
+library.
 
 ## Results at a glance
 
@@ -51,6 +53,34 @@ python analysis/plots.py results/p1 docs/figures
 skipping configs already done, so it can be restarted. Config names are `g:<element>/<block>/<scale>`
 (`q/grid.py`).
 
+### Part 2: outliers, GPTQ and rotation
+
+Same runtime and checkpoint. Part 2 adds C4 calibration windows and runs one queue of `ptq:` lines
+(RTN, GPTQ, AWQ, exact outlier rows, Hadamard rotation, their stacks, bf16-restore rows, the
+per-tensor rotation statistics and Block-AP); the QAT checkpoint rows run as a second server with
+the QAT weights. Every GPTQ/AWQ row takes 15 to 35 min to build plus about 4 min of eval.
+
+```bash
+# on the runtime, from /content/q
+venv/bin/python -m q.c4_windows runs/c4_calib              # 128 C4 windows x 2,048 tokens
+cp scripts/p2_1_queue.txt runs/p2_1/p2_1_queue.txt          # ends with STOP
+venv/bin/python -m q.serve --out runs/p2_1 --tasks kl,mmlu --mmlu data/mmlu_pro_2500.json \
+  --calib runs/c4_calib/windows.npy --queue runs/p2_1/p2_1_queue.txt
+# back on any machine with numpy and plotkit
+python scripts/analyze_p2_1.py results/raw/v5e-p2-4-2026-12-06 results/p2
+python scripts/analyze_p2_1_qat.py results/raw/v5e-p2-1-qat-2026-12-06 results/raw/v5e-p2-4-2026-12-06 results/p2
+python scripts/analyze_p2_2.py results/raw/v5e-p2-1-2026-12-06 results/p2 results/raw/v5e-p2-4-2026-12-06
+python scripts/analyze_p2_4.py results/p2 results/raw/v5e-p2-1-2026-12-06 results/raw/v5e-p2-4-2026-12-06
+python scripts/analyze_p2_h6rot.py results/raw/v5e-p2-4-2026-12-06/h6rot/h6rot.jsonl results/p2
+python scripts/analyze_p2_5.py results/raw/v5e-p2-4-2026-12-06 results/p2
+python scripts/analyze_p2_8.py results/p2 results/raw/v5e-p2-1-2026-12-06 results/raw/v5e-p2-4-2026-12-06
+python analysis/plots_p2.py results/p2 results/raw/v5e-p2-4-2026-12-06/h6rot/h6rot.jsonl docs/figures
+```
+
+Queue lines are `ptq:<method>:<config> | tasks` (`q/ptq.py`: methods `rtn`, `gptq`, `awq`, with
+`+orow<f>`, `+had` and `+bap`), `h6rot:<layers>@<configs>` and `bapdiag:<n>@<method>:<config>`
+(`q/serve_core.py`). Which run produced which file is in [docs/results.md](docs/results.md#results-part-2).
+
 ## What's here
 
 | post section | script | raw results |
@@ -58,6 +88,10 @@ skipping configs already done, so it can be restarted. Config names are `g:<elem
 | What a TPU v5e runs (dtype table, scale cost) | `results/probe/p7_v5e_dtype_matrix.py`, `results/probe/p10_scale_cost.py` | `results/raw/v5e-t0a-2026-12-05/`, `results/raw/v5e-p10-2026-12-05/` |
 | The sweep, frontier, MXFP4 vs NVFP4 | `q/serve.py` (with `q/grid.py`, `q/stream.py`), `scripts/analyze_p1.py`, `analysis/plots.py` | `results/raw/v5e-p1-2026-12-05/`, `results/p1/*.tsv` |
 | Reference checks (HF parity, thought block) | `results/probe/p8_hf_ref.py`, `results/probe/p9_hf_generate.py` | `results/raw/v5e-t0b-2026-12-05/` |
+| Part 2: baselines, where and why, fixes, stacks (`p2_1`, `p2_2`, `p2_4`) | `q/ptq.py`, `q/gptq_awq.py`, `q/calib.py`, `scripts/analyze_p2_1.py`, `_p2_1_qat.py`, `_p2_2.py`, `_p2_4.py`, `_p2_8.py` | `results/raw/v5e-p2-1-2026-12-06/`, `results/raw/v5e-p2-1-qat-2026-12-06/`, `results/raw/v5e-p2-4-2026-12-06/`, `results/p2/*.tsv` |
+| Part 2: why the rotation needs GPTQ (per tensor) | `q/h6rot.py`, `scripts/analyze_p2_h6rot.py` | `results/raw/v5e-p2-4-2026-12-06/h6rot/` |
+| Part 2: Block-AP on top | `q/blockap.py`, `scripts/analyze_p2_5.py`, `tests/test_blockap_consistency.py` | `results/raw/v5e-p2-4-2026-12-06/{kl,mmlu,bapdiag}/` |
+| Part 2: figures and cover | `analysis/plots_p2.py`; cover `analysis/cover_ai_p2.py` (Gemini image plates, costs in `docs/figures/cover/ai/ledger-p2.jsonl`), `analysis/cover_ai_p2_composite.py` (meters and fill drawn in code) | `docs/figures/` |
 | Cover | `analysis/cover_ai.py` (AI-generated still life, Gemini image model; costs in `docs/figures/cover/ai/ledger.jsonl`), `analysis/cover_ai_composite.py` (dials and tiles drawn in code); earlier drawn candidates in `analysis/cover*.py` | `docs/figures/cover/` |
 
 Later parts of the series are in progress in this repo (`docs/brief.md`, `docs/plan.md`).
