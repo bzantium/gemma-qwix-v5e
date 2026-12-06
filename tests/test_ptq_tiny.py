@@ -109,30 +109,30 @@ def test_pack4_int4_asym(method):
     np.testing.assert_array_equal(np.asarray(forward(c, store=ram)), np.asarray(forward(c, store=p4)))
 
 
-def test_blockap_on_gptq():
+@pytest.mark.parametrize("base", ["gptq", "gptq+had"])
+def test_blockap_on_gptq(base):
     """+bap keeps every tensor on a 16-level int4 asym window per (block, column), never raises the
-    held-out loss of a layer (the best check is kept), and a no-step run reproduces the PTQ store."""
+    held-out loss of a layer (the best check is kept), beats its start, and a no-step run
+    reproduces the PTQ store."""
     from q import blockap
     c = ctx(); fmt = "g:int4a/128/bf16"
-    g = ptq.build(c, "gptq", fmt, chunk=4, log=lambda m: None)
-    s = ptq.build(c, "gptq+bap", fmt, chunk=4, log=lambda m: None)
+    g = ptq.build(c, base, fmt, chunk=4, log=lambda m: None)
+    s = ptq.build(c, base + "+bap", fmt, chunk=4, log=lambda m: None)
     st = c["bap_stats"]
     assert len(st) == len(c["layer_defs"]) and all(r["rel"] <= 1.0 for r in st)
     assert any(r["rel"] < 1.0 for r in st)
     for lay in s[0]:
         for k, (code, S, cs, t, shape, ex) in lay.items():
-            w = np.asarray(ptq._decode(code, S, cs, t, shape, s[1], ex), np.float32)
-            from q.calib import to_kn
-            kn = np.asarray(to_kn(jnp.asarray(w), t), np.float32)
-            lev = np.round(kn / np.repeat(np.asarray(S, np.float32), s[1], axis=0))
+            lev = np.asarray(code, np.float32) / 2          # half codes: integer levels
             K, N = lev.shape; lb = lev.reshape(K // s[1], s[1], N)
             assert (lb.max(1) - np.minimum(lb.min(1), 0) <= 15).all() and (lb.min(1) >= -15).all()
+            assert (ex or {}).get("h") == ((g[0][0][k][5] or {}).get("h") if lay is s[0][0] else (ex or {}).get("h"))
     e = lambda st_: float(jnp.mean((forward(c, store=st_) - forward(c)) ** 2))
     assert e(s) < e(g)
     old = blockap.MAX_EPOCHS
     try:
         blockap.MAX_EPOCHS = 0
-        z = ptq.build(c, "gptq+bap", fmt, chunk=4, log=lambda m: None)
+        z = ptq.build(c, base + "+bap", fmt, chunk=4, log=lambda m: None)
     finally:
         blockap.MAX_EPOCHS = old
     np.testing.assert_array_equal(np.asarray(forward(c, store=g)), np.asarray(forward(c, store=z)))

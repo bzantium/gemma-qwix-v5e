@@ -25,6 +25,7 @@ import jax, jax.numpy as jnp
 import optax
 
 from q.calib import from_kn, to_kn, type_of
+from q.gptq_awq import rot_k
 
 LR_W, LR_S = 2e-5, 1e-4
 MAX_EPOCHS, PATIENCE, MIN_REL, HOLDOUT = 4, 2, 0.005, 8
@@ -63,9 +64,9 @@ def _path_str(path):
 _steps = {}
 
 
-def _fns(c, i, gdef, st, b):
+def _fns(c, i, gdef, st, b, hs):
     key = (str(c["model"].layers[i].attn.attn_type),
-           tuple((x.shape, str(x.dtype)) for x in jax.tree_util.tree_leaves(st)), b)
+           tuple((x.shape, str(x.dtype)) for x in jax.tree_util.tree_leaves(st)), b, tuple(sorted(hs.items())))
     if key in _steps:
         return _steps[key]
     from flax import nnx
@@ -77,7 +78,10 @@ def _fns(c, i, gdef, st, b):
             if k not in params:
                 return w
             W, S = params[k]
-            return from_kn(fq(W, S, fixed[k], b), type_of(k), shapes[k]).astype(jnp.bfloat16)
+            w = fq(W, S, fixed[k], b)
+            if hs.get(k):   # +had: the store holds Q(H^T W); the layer uses H Q(H^T W)
+                w = rot_k(w, hs[k])
+            return from_kn(w, type_of(k), shapes[k]).astype(jnp.bfloat16)
         st2 = jax.tree_util.tree_map_with_path(sub, st)
         return nnx.merge(gdef, st2)(x, pos, None, am)[1]
 
@@ -99,9 +103,11 @@ def _fns(c, i, gdef, st, b):
     return _steps[key]
 
 
-def train_layer(c, i, gdef, st_dev, new, xs_q, ys_fp, b, log=print):
+def train_layer(c, i, gdef, st_dev, new, xs_q, ys_fp, b, log=print, hs=None):
     """new: {path: (out (K, N) f32 on the grid, S, None)} from the PTQ step; xs_q: student inputs,
-    ys_fp: teacher outputs, lists of (chunk, T, D) bf16 arrays. Returns (new, stats)."""
+    ys_fp: teacher outputs, lists of (chunk, T, D) bf16 arrays; hs: {path: Hadamard block} for +had
+    tensors (W lives in the rotated space). Returns (new, stats)."""
+    hs = {k: h for k, h in (hs or {}).items() if h}
     t0 = time.time()
     ch, T = xs_q[0].shape[:2]
     valid = jnp.ones((1, T), bool); su = c["su"]
@@ -112,7 +118,7 @@ def train_layer(c, i, gdef, st_dev, new, xs_q, ys_fp, b, log=print):
     train, hold = win[:-n_hold], win[-n_hold:]
     params = {k: (out.astype(jnp.float32), S.astype(jnp.float32)) for k, (out, S, _) in new.items()}
     fixed = {k: levels_window(out, S, b) for k, (out, S, _) in new.items()}
-    opt, step, ev = _fns(c, i, gdef, st_dev, b)
+    opt, step, ev = _fns(c, i, gdef, st_dev, b, hs)
     ost = opt.init(params)
     get = lambda L, j, r: L[j][r:r + 1]
     held = lambda p: float(np.mean([float(ev(p, fixed, st_dev, get(xs_q, j, r), get(ys_fp, j, r), pos, am))

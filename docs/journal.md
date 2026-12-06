@@ -636,3 +636,36 @@ parameters restored to bf16.
   restarts after it (`chain_p2_1.sh`, log `serve.log`, the run-3 log kept as `serve_run3.log`);
   finished lines are skipped. Rule from now on: no side job on the runtime host while a 12B
   server is up; P2-7 runs after the queue.
+
+## Round 22: GPTQ + Hadamard, and the H8 start row (2026-12-06, about 09:20 UTC, before the new runs)
+
+- **QAT checkpoint KL** (against the base reference, `results/raw/.../p2_1_qatkl`): QAT weights as
+  stored 0.0264 all windows (score 0.0266); re-quantized to int4 g128 asym (RTN) 0.0712 (score
+  0.0737); int4 g32 (4.5 bits) 0.0382 (score 0.0390). The QAT g128 row beats GPTQ (score 0.0866),
+  so H8 keeps its stated form (gap to the QAT g128 row).
+- **GPTQ + Hadamard, int4 g128 (stacked row, 4.156 bits):** all-window KL 0.0438, pick 0.0381,
+  score 0.0457, NLL 1.5347. Half of GPTQ's KL (score 0.0866), below every bf16-row arm (best
+  0.0634 at 4.39 bits) and below the QAT g128 row (0.0737). The rotation alone does nothing under
+  RTN (0.165 vs 0.174) but helps GPTQ a lot: rotated, the Hessian spreads the outlier channels'
+  weight over a whole 1024 (or 256) block, so the per-column error GPTQ compensates is no longer
+  concentrated where H6 found the cause. This is QuaRot/QuIP-style incoherence, not a fix aimed at
+  the cause. Its decode cost (an online rotation of the activations, or folding into the previous
+  layer where the structure allows) belongs to Part 3's P3-0.
+- **H8 start row changes before any Block-AP run:** Round 20 picked GPTQ as the best equal-bits
+  PTQ row on windows 0-15 because GPTQ + Hadamard was not in yet. By the same rule the start row
+  is now GPTQ + Hadamard (pick 0.0381 vs 0.0730). `q/blockap.py` now trains in the rotated space
+  (the student applies the same block Hadamard as the store). Queue: the GPTQ Block-AP line stays
+  (the Round 20 design, now a secondary row), then MMLU-Pro on GPTQ + Hadamard and the
+  `ptq:gptq+had+bap` line (KL and MMLU-Pro). The H8 gap is measured from the GPTQ + Hadamard
+  start row to the QAT g128 row; since the start row already beats QAT g128 (score 0.0457 vs
+  0.0737), the brief's branch applies: H8 is restated against the bf16 gap (close at least half of
+  the start row's score KL), and the post says QAT did not transfer to group-128 scales as well as
+  a rotation plus GPTQ did. Prediction: Block-AP closes a quarter of it at most (0.046 -> 0.035 to
+  0.040), less than on the GPTQ row, because the rotated start leaves less structured error.
+- **H7 at the stacked level is pending** the targeted + GPTQ row (f = 1%). If it does not beat
+  GPTQ + Hadamard, the H7 headline ("knowing the cause beats a generic fix") holds only under RTN
+  and fails once GPTQ is in the stack; that is an owner question (a headline claim), raised with
+  the coordinator when the row lands.
+- Rule amendment (coordinator check, 09:18): next to a 12B server, only tiny CPU-only tests under
+  1 GB RSS, and only through `scripts/guarded_test.sh` (kills the side job when host MemAvailable
+  drops under 6 GB). The +had Block-AP tests ran that way (RSS 0.5 GB, 10 passed).

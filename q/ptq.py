@@ -133,7 +133,7 @@ def _decode(code, S, cs, t, shape, b, ex=None):
 def parse_method(method):
     """'rtn', 'gptq', 'awq', optionally '+had[@t1,t2]' (block Hadamard on the input axis) and
     '+orow<f>[@t1,t2]' (top f of input channels by calibration mean |x| kept as bf16 rows),
-    '+bap' (Block-AP on top, q/blockap.py; int4 asym, no other option);
+    '+bap' (Block-AP on top, q/blockap.py; int4 asym, with or without +had);
     the @ list limits the option to those tensor types."""
     parts = method.split("+")
     opt = dict(base=parts[0], had=None, orow=None, bap=False)
@@ -149,7 +149,7 @@ def parse_method(method):
         else:
             raise ValueError(p)
     assert opt["base"] in ("rtn", "gptq", "awq") and not (opt["base"] == "awq" and (opt["had"] or opt["orow"])), method
-    assert not opt["bap"] or (opt["base"] in ("rtn", "gptq") and not opt["had"] and not opt["orow"]), method
+    assert not opt["bap"] or (opt["base"] in ("rtn", "gptq") and not opt["orow"]), method
     return opt
 
 
@@ -258,7 +258,8 @@ def _build(c, method, fmt, chunk=4, log=print, store_dir=None, fallback_dir=None
                 raise ValueError(method)
         if opt["bap"]:
             del acc; acc = None
-            new, bst = blockap.train_layer(c, i, gdef, st_dev, new, xs, ys_fp, b, log=log)
+            new, bst = blockap.train_layer(c, i, gdef, st_dev, new, xs, ys_fp, b, log=log,
+                                           hs={k: (extra.get(k) or {}).get("h") for k in new})
             c["bap_stats"].append(bst)
         lay = {}
         for k, (out, S, cs) in new.items():
