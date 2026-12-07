@@ -191,6 +191,8 @@ This section wins over older text above where they differ.
   says only that it is the first post of a series and hands off to Part 2.
 - **Navigation rule:** when a later part publishes, each earlier part gets a dated series-list link
   at its end.
+- **Publish dates (owner, 2026-12-07, 3-day spacing):** Part 1 2026-12-12, Part 2 2026-12-15,
+  Part 3 2026-12-18, each 15:00 KST. Series-list links use these dates.
 - **Part 1** hand-off: even the v5e-shaped recipe (int4, block 32, E4M3 scale) lands at MXFP4's KL
   (0.165), so format alone does not close the gap; the next post looks inside the model.
 - **Part 2** ends on the hand-off question: fixed models and fine scales still lose 30 to 60% of

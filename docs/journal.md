@@ -1282,3 +1282,11 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
   set as the post cover (img/posts/20261226/cover.jpg) with the alt text disclosing "AI-generated
   photo; thread and pattern drawn in code". Title (owner): "Slower Than int8: Making 4-bit Gemma 4
   Pay Off on TPU v5e". Round-3 image cost stays USD 0.1187.
+
+## Round 53: series dates on 3-day spacing (2026-12-07)
+
+Owner asked for 3-day spacing: Part 1 2026-12-12 (unchanged), Part 2 2026-12-15 (was 12-19),
+Part 3 2026-12-18 (was 12-26). Blog: Part 2's branch renamed its post file and image folder to
+2026-12-15 / img/posts/20261215/; Part 2 merged into Part 3's branch, then Part 3's post file and
+folder renamed to 2026-12-18 / img/posts/20261218/ (the cover is now img/posts/20261218/cover.jpg).
+URLs are slug-based and unchanged. Brief records the dates. Older entries keep the dates of the time.
