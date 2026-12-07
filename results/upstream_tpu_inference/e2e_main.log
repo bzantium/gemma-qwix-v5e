@@ -1,0 +1,40 @@
+    return WNA16LinearMethod(layer, linear_config,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/w/ov_ours/tpu_inference/layers/jax/quantization/wna16.py", line 159, in __init__
+    raise NotImplementedError(
+NotImplementedError: model.layers.0.self_attn.o_proj: wNa16 with group_size 128 is not supported on a layer whose input dim is sharded; groups narrower than the MXU (128) are.
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+(MainProcess pid=14465) INFO 12-07 01:23:27 [utils.py:649] [shutdown] Process manager: send sigterm to process EngineCore
+Traceback (most recent call last):
+  File "/content/w/e2e.py", line 74, in <module>
+    main()
+  File "/content/w/e2e.py", line 26, in main
+    llm = LLM(model=MODEL,
+          ^^^^^^^^^^^^^^^^
+  File "/content/w/venv/lib/python3.12/site-packages/vllm/entrypoints/llm.py", line 352, in __init__
+    self.llm_engine = LLMEngine.from_engine_args(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/w/venv/lib/python3.12/site-packages/vllm/v1/engine/llm_engine.py", line 191, in from_engine_args
+    return cls(
+           ^^^^
+  File "/content/w/venv/lib/python3.12/site-packages/vllm/v1/engine/llm_engine.py", line 116, in __init__
+    self.engine_core = EngineCoreClient.make_client(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/w/venv/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 142, in make_client
+    return SyncMPClient(
+           ^^^^^^^^^^^^^
+  File "/content/w/venv/lib/python3.12/site-packages/vllm/tracing/otel.py", line 175, in sync_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/content/w/venv/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 999, in __init__
+    super().__init__(
+  File "/content/w/venv/lib/python3.12/site-packages/vllm/v1/engine/core_client.py", line 731, in __init__
+    with launch_core_engines(
+  File "/usr/lib/python3.12/contextlib.py", line 144, in __exit__
+    next(self.gen)
+  File "/content/w/venv/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1393, in launch_core_engines
+    wait_for_engine_startup(
+  File "/content/w/venv/lib/python3.12/site-packages/vllm/v1/engine/utils.py", line 1477, in wait_for_engine_startup
+    raise RuntimeError(
+RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}

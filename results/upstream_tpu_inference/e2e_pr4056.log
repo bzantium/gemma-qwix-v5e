@@ -1,0 +1,40 @@
+(EngineCore pid=11412) INFO 12-07 01:17:51 [tpu_platform.py:259] Cannot use None backend on TPU. Setting to FLASH_ATTN.
+(EngineCore pid=11412) INFO 12-07 01:17:51 [tpu_platform.py:262] Using FLASH_ATTN backend.
+(EngineCore pid=11412) INFO 12-07 01:17:51 [utils.py:428] Using LBNHC KV cache layout.
+(EngineCore pid=11412) INFO 12-07 01:17:51 [tpu_worker.py:587] Memory statistics | total_hbm_limit_gb=15.75GiB | total_hbm_limit_cap_gb=13.39GiB | total_hbm_used_gb=3.2GiB | total_hbm_avail_gb=10.18GiB
+(EngineCore pid=11412) INFO 12-07 01:17:51 [kv_cache_utils.py:1134] TPU KV cache size: 74,112 tokens, Maximum concurrency for 1,024 tokens per request: 72.38x
+(EngineCore pid=11412) INFO 12-07 01:17:51 [kv_cache_manager.py:1046] Compact-mamba sizing was not set; defaulting mamba_num_blocks to 9 (max_num_reqs=8, spec_stride=1, divisor=1).
+(EngineCore pid=11412) INFO 12-07 01:17:51 [kv_cache_manager.py:1240] Hybrid KV cache layout: num_kv_cache_groups=1, num_kv_cache_tensors=1, kv_cache_config.num_blocks=1158, duplicate_shared_layers=False
+(EngineCore pid=11412) INFO 12-07 01:17:51 [kv_cache_manager.py:1268] Init kv-cache | num_total_layers=36 | num_blocks=[1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158, 1158] | regular_attn_layers=36 | regular_attn_shape=(num_blocks, (64, 8, 2, 128)) | regular_attn_sharding=NamedSharding(mesh=Mesh('data': 1, 'model': 1, axis_types=(Auto, Auto)), spec=P('data', None, 'model'), memory_kind=device) | regular_attn_dtype=bfloat16 | hbm=[(13.38, 15.75)]Gb
+(EngineCore pid=11412) INFO 12-07 01:17:51 [core.py:443] init engine (profile, create kv cache, warmup model) took 0.11 s
+(EngineCore pid=11412) INFO 12-07 01:17:52 [kernel.py:537] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['native'])
+(EngineCore pid=11412) INFO 12-07 01:17:52 [tpu_platform.py:343] Initialized sharding configuration: ShardingConfigManager(total_devices=1, sharding_strategy=ShardingStrategy(tensor_parallelism=1, expert_parallelism=1, sequence_parallelism=1, data_parallelism=1, attention_data_parallelism=1, attention_data_expert_parallelism=1, decode_context_parallelism=1, prefill_context_parallelism=1), mm_encoder_tp_mode=weights, device_indexes=None)
+(EngineCore pid=11412) INFO 12-07 01:17:52 [tpu_platform.py:493] Force using UniProcExecutor for JAX on single host without pipeline parallelism.
+(MainProcess pid=11138) INFO 12-07 01:17:52 [hf.py:754] Detected the chat template content format to be 'string'. You can set `--chat-template-content-format` to override this.
+Rendering prompts:   0%|          | 0/8 [00:00<?, ?it/s]Rendering prompts: 100%|██████████| 8/8 [00:00<00:00, 2262.60it/s]
+See an explanation at https://docs.jax.dev/en/latest/faq.html#buffer-donation.
+See an explanation at https://docs.jax.dev/en/latest/faq.html#buffer-donation.
+Processed prompts:  12%|█▎        | 1/8 [01:52<13:05, 112.25s/it, est. speed input: 0.04 toks/s, output: 0.57 toks/s]Processed prompts: 100%|██████████| 8/8 [01:52<00:00, 112.25s/it, est. speed input: 0.64 toks/s, output: 4.56 toks/s]Processed prompts: 100%|██████████| 8/8 [01:52<00:00, 14.03s/it, est. speed input: 0.64 toks/s, output: 4.56 toks/s] 
+Rendering prompts:   0%|          | 0/1 [00:00<?, ?it/s]Rendering prompts: 100%|██████████| 1/1 [00:00<00:00, 1674.37it/s]
+Processed prompts: 100%|██████████| 1/1 [00:01<00:00,  1.79s/it, est. speed input: 2.80 toks/s, output: 143.40 toks/s]Processed prompts: 100%|██████████| 1/1 [00:01<00:00,  1.79s/it, est. speed input: 2.80 toks/s, output: 143.40 toks/s]Processed prompts: 100%|██████████| 1/1 [00:01<00:00,  1.79s/it, est. speed input: 2.80 toks/s, output: 143.40 toks/s]
+Rendering prompts:   0%|          | 0/1 [00:00<?, ?it/s]Rendering prompts: 100%|██████████| 1/1 [00:00<00:00, 1749.08it/s]
+Processed prompts: 100%|██████████| 1/1 [00:01<00:00,  1.55s/it, est. speed input: 3.23 toks/s, output: 165.60 toks/s]Processed prompts: 100%|██████████| 1/1 [00:01<00:00,  1.55s/it, est. speed input: 3.23 toks/s, output: 165.60 toks/s]Processed prompts: 100%|██████████| 1/1 [00:01<00:00,  1.55s/it, est. speed input: 3.23 toks/s, output: 165.60 toks/s]
+speed 1 {'tokens': 256, 'seconds': 1.5471023810000588, 'tok_s': 165.47062634246586}
+Rendering prompts:   0%|          | 0/8 [00:00<?, ?it/s]Rendering prompts: 100%|██████████| 8/8 [00:00<00:00, 2796.20it/s]
+Processed prompts:   0%|          | 0/8 [00:00<?, ?it/s, est. speed input: 0.00 toks/s, output: 0.00 toks/s]Processed prompts:  12%|█▎        | 1/8 [00:01<00:11,  1.67s/it, est. speed input: 3.00 toks/s, output: 153.62 toks/s]Processed prompts: 100%|██████████| 8/8 [00:01<00:00,  1.67s/it, est. speed input: 43.04 toks/s, output: 1224.28 toks/s]Processed prompts: 100%|██████████| 8/8 [00:01<00:00,  4.78it/s, est. speed input: 43.04 toks/s, output: 1224.28 toks/s]
+Rendering prompts:   0%|          | 0/8 [00:00<?, ?it/s]Rendering prompts: 100%|██████████| 8/8 [00:00<00:00, 2831.84it/s]
+Processed prompts:   0%|          | 0/8 [00:00<?, ?it/s, est. speed input: 0.00 toks/s, output: 0.00 toks/s]Processed prompts:  12%|█▎        | 1/8 [00:01<00:11,  1.67s/it, est. speed input: 3.00 toks/s, output: 153.60 toks/s]Processed prompts: 100%|██████████| 8/8 [00:01<00:00,  1.67s/it, est. speed input: 43.04 toks/s, output: 1224.11 toks/s]Processed prompts: 100%|██████████| 8/8 [00:01<00:00,  4.78it/s, est. speed input: 43.04 toks/s, output: 1224.11 toks/s]
+speed 8 {'tokens': 2048, 'seconds': 1.67644669099991, 'tok_s': 1221.631448822556}
+' Paris. The capital of Germany is Berlin. The capital of Italy is Rome. The capital of Spain is Madrid. The capital of P'
+' The haiku should have three lines, with the first line having five syllables, the second line having seven syllables, a'
+' A hash table is a data structure that uses a hash function to map keys to positions in an array, allowing for efficient'
+' 101, 103, 107. Are these numbers correct? Also, can you explain how to check if a number is prime?\n\nYes, the numbers 10'
+" Also, translate 'good night' into Spanish, French and German. Additionally, translate 'good luck' into Spanish, French "
+'\n    if n <= 0:\n        return []\n    elif n == 1:\n        return [0]\n    elif n == 2:\n        return [0, 1]\n    else:\n '
+' the speed of light is constant, and the speed of light is 300,000 km/s. But in reality, the speed of light is not const'
+' 17 multiplied by 23 equals 391.\n\nQ: What is 12 * 12?\nA: 12 multiplied by 12 equals 144.\n\nQ: What is 10 * 10?\nA: 10 mult'
+(MainProcess pid=11138) INFO 12-07 01:19:51 [utils.py:649] [shutdown] Process manager: send sigterm to process EngineCore
+(EngineCore pid=11412) INFO 12-07 01:19:51 [core.py:1705] [shutdown] EngineCore: trigger received signal=SIGTERM
+(EngineCore pid=11412) INFO 12-07 01:19:51 [core.py:1896] [shutdown] EngineCore: start mode=abort timeout=0s
+(EngineCore pid=11412) INFO 12-07 01:19:51 [core.py:1927] [shutdown] EngineCore: request processing complete; starting resource teardown
+(EngineCore pid=11412) INFO 12-07 01:19:51 [core.py:1753] [shutdown] EngineCore: exiting busy loop
