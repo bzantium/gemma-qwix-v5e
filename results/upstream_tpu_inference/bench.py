@@ -4,6 +4,7 @@ Run with PYTHONPATH pointing at the overlay that has the wna16_matmul kernel.
 Writes one JSON line per (shape, M, method) to argv[1].
 """
 import json
+import os
 import sys
 import time
 
@@ -76,7 +77,9 @@ def main():
                  np.asarray(scale, np.float32)[:, None]).reshape(K, N)
         w_f32 = jnp.asarray(w_f32)
         wbytes = K * N / 2 + scale.size * 2
-        tiles = [wk.get_tile_sizes(K, N, G)] + EXTRA_TILES.get(name, [])
+        tiles = [wk.get_tile_sizes(K, N, G)]
+        if not os.environ.get("BENCH_DEFAULT_TILES"):
+            tiles += EXTRA_TILES.get(name, [])
         packed = {}
         for tk, tn in tiles:
             if K % tk or N % tn or (tk // 2) % G:
@@ -109,9 +112,10 @@ def main():
                               maybe_quantize_lhs=False)
 
             methods["gmm_v2"] = gmm
-            methods["xla_quantized_matmul"] = (
-                lambda x: xla_quantized_matmul(
-                    x, w_int4, scale, quantize_activation=False))
+            if not os.environ.get("BENCH_SKIP_XLA"):
+              methods["xla_quantized_matmul"] = (
+                  lambda x: xla_quantized_matmul(
+                      x, w_int4, scale, quantize_activation=False))
             for mname, fn in methods.items():
                 try:
                     y = jax.jit(fn)(xs[0])
