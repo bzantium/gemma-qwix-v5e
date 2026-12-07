@@ -215,25 +215,56 @@ def paper():
     n3 = fbm(H, W, 3, scales=(14, 6, 3, 2), amps=(1, 0.8, 0.6, 0.5)) * 1.6   # fibrous edges
     core = np.zeros((H, W), F); halo = np.zeros((H, W), F)
     g = np.random.default_rng(4)
+    sizes = {}
+    for c in loud:                                       # blot radius per row, at 1600 px
+        walk = 36 + np.cumsum(g.normal(0, 3.2, rows)); walk += 36 - walk.mean()
+        jump = g.choice(rows, 3, replace=False)
+        walk[jump[0]] *= 1.32; walk[jump[1]] *= 1.18
+        walk[g.integers(2, rows - 3)] *= 0.8           # one thinner blot, mid column (not a "!" at the foot)
+        walk[-2:] = np.maximum(walk[-2:], 34)
+        sizes[c] = np.clip(walk, 20, 48)
+    fib = Image.new("L", (W, H), 0); fd = ImageDraw.Draw(fib)
     for c in range(cols):
         for r in range(rows):
             cx, cy = gx[c] + g.normal(0, 1.2 * k), gy[r] + g.normal(0, 1.2 * k)
             d = np.hypot(xx - cx, yy - cy)
             if c in loud:
-                R0 = g.uniform(30, 40) * k
-                box = d < 2.2 * R0
-                ang = np.arctan2(yy - cy, xx - cx)[box]
-                R = R0 * (1 + 0.06 * np.sin(3 * ang + r) + 0.12 * n1[box] + 0.08 * n3[box])
-                core[box] = np.maximum(core[box], np.clip((R - d[box]) / (1.6 * k) + 0.5, 0, 1))
-                wet = np.clip((R * 1.35 - d[box]) / (14 * k), 0, 1) * np.clip(0.6 + 0.3 * n2[box], 0, 1)
-                halo[box] = np.maximum(halo[box], wet * 0.7)
+                # uneven bleed down the column: a slow drift in size plus a few that ran much
+                # further or barely spread, each sagging a little downward and elongated its own way
+                R0 = sizes[c][r] * k
+                cy += 0.12 * R0
+                ex = g.uniform(0.85, 1.12)
+                box = d < 2.4 * R0
+                dx, dy = (xx[box] - cx) / ex, (yy[box] - cy) * ex
+                dd = np.hypot(dx, dy)
+                ang = np.arctan2(dy, dx)
+                R = R0 * (1 + 0.07 * np.sin(3 * ang + r * 1.7) + 0.05 * np.sin(5 * ang + c)
+                          + 0.14 * n1[box] + 0.10 * n3[box])
+                m = np.clip((R - dd) / (1.4 * k) + 0.5, 0, 1)
+                rim = np.clip(1 - (R - dd) / (6 * k), 0, 1) * m          # ink dries darker at the edge
+                dens = g.uniform(0.9, 0.97) + 0.08 * rim
+                core[box] = np.maximum(core[box], m * np.clip(dens, 0, 1))
+                wet = np.clip((R * g.uniform(1.18, 1.45) - dd) / (12 * k), 0, 1) * np.clip(0.55 + 0.35 * n2[box], 0, 1)
+                halo[box] = np.maximum(halo[box], wet * 0.6)
+                # feathering: ink wicks out along single paper fibres past the edge
+                for _ in range(int(30 + R0 / k)):
+                    a0 = g.uniform(0, 2 * np.pi)
+                    r0 = R0 * g.uniform(0.9, 1.08)
+                    L = g.exponential(5) * k + 2 * k
+                    a1 = a0 + g.normal(0, 0.7)
+                    p0 = (cx + r0 * np.cos(a0) * ex, cy + r0 * np.sin(a0) / ex)
+                    bend = g.normal(0, 0.35)
+                    pts = [(p0[0] + L * f * np.cos(a1 + bend * f), p0[1] + L * f * np.sin(a1 + bend * f))
+                           for f in (0, 0.33, 0.66, 1)]
+                    fd.line(pts, fill=int(g.uniform(60, 150)), width=1)
                 continue
             box = d < 20 * k
             rad = 7.2 * k * (1 + 0.06 * n3)
             core[box] = np.maximum(core[box], np.clip((rad - d)[box] / 1.6 + 0.5, 0, 1) * g.uniform(0.82, 0.95))
             halo[box] = np.maximum(halo[box], np.clip((rad * 1.45 - d)[box] / (2.5 * k), 0, 1) * 0.35)
     on = ((xx > x0 + 6) & (xx < x1 - 6) & (yy > y0 + 6) & (yy < y1 - 6)).astype(F)
-    core = blur(core * on, 0.8); halo = blur(halo * on, 4.0)
+    fibre = blur(np.asarray(fib).astype(F) / 255, 0.9) * on
+    core = np.maximum(blur(core * on, 0.8), fibre * 0.6); halo = blur(halo * on, 4.0)
     ink = np.array([0.07, 0.07, 0.09], F)
     tone = 0.9 + 0.1 * n2[..., None]                     # ink pools unevenly; paper fibre still shows
     img = img * (1 - 0.38 * halo[..., None] * (1 - core[..., None]))

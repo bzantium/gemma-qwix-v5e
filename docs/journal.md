@@ -1069,3 +1069,10 @@ entries above keep the dates as they were at the time.
   round (about 65%), reads as gravity first; at 160 px two orange blobs.
 - Sheet docs/figures/cover/sheet-p2r2.png (A pond, B ink, C wells, D current); preview
   bzantium.github.io-p3/preview-p2/ (untracked). Post cover unchanged until the owner picks.
+- Owner picked B, the ink cover ("B로 진행해줘"). Refined only the ink (no new plate, image cost stays
+  USD 0.1811): blot size drifts down each column with one larger and one thinner blot, each sags a
+  little and dries darker at its edge, ink wicks out along paper fibres; no gap near the foot (a
+  reader had read the first refinement as "!!"). Checked at 400x225 and 160x90. Final reader: "two
+  columns of dots bled into vertical stripes, a few loud channels among many ordinary ones", nothing
+  unnatural, stripes clear at 160 px. Set as the post cover (img/posts/20261215/cover.png, thumb
+  regenerated, alt "... AI-generated photo; ink drawn in code.").
