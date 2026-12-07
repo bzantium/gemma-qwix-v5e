@@ -1,12 +1,12 @@
 # Draft issue for vllm-project/tpu-inference (NOT POSTED)
 
-Status: draft, hold until the blog post (2026-12-26) and the repo are public; the owner posts.
+Status: POSTED 2026-12-07 as https://github.com/vllm-project/tpu-inference/issues/4090 (links point to the public gist, not the private repo).
 Fallback claim checked against tpu-inference main f2527ef73dea6f26e170d7e86372e1a2947c3131
 (2026-12-06). gmm_v2 rows: Part 3 P3-8 (gemma-qwix-v5e branch part3 e9706a5, `docs/results.md` P3-8, raw `results/raw/v5e-p3-8-2026-12-06/`), PR #4056 head 35cfa6f, tokamax 0.0.18.dev20261116.
 
 ---
 
-**Title:** [Feature] v5e: fused Pallas W4A16 kernel for group size >= 128 (Gemma 4 12B int4 g128 decode 1.43x faster than gmm_v2)
+**Title:** [Feature]: Fused Pallas W4A16 kernel for group sizes >= the MXU width on v5e (int4 g128 decode)
 
 ### Where W4A16 g128 goes on v5e today
 
@@ -47,5 +47,5 @@ We would like to contribute it. Questions before writing a PR:
 - If yes, what shape do you prefer: a kernel under `tpu_inference/kernels/` selected from `WNA16LinearMethod`, or a change in tokamax gmm_v2 instead?
 - Is a kernel-specific layout repacked in `process_weights_after_loading` acceptable?
 
-Write-up: https://bzantium.github.io/posts/gemma4-int4-decode-kernel/
-Code and raw results: https://github.com/bzantium/gemma-qwix-v5e (kernel in `q/w4kernel.py`)
+Kernel (standalone, MIT, with a CPU interpret-mode test): https://gist.github.com/bzantium/9ae6501cfa1fb2e48d49ef7b8c3f9c6f
+A write-up with the full benchmark harness follows.
