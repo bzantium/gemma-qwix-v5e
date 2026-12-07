@@ -1,0 +1,2 @@
+{"n": 1, "variant": "loom", "model": "gemini-nano-banana-2.1", "size": "2K 16:9", "usd": 0.06004, "tokens": {"prompt": 153, "image": 1680, "text_thinking": 1255}, "seconds": 25.4, "file": "docs/figures/cover/ai/p3-plate-loom-1.png", "error": null, "date": "2026-12-07 11:34"}
+{"n": 2, "variant": "loom2", "model": "gemini-nano-banana-2.1", "size": "2K 16:9", "usd": 0.05863, "tokens": {"prompt": 129, "image": 1680, "text_thinking": 1072}, "seconds": 28.2, "file": "docs/figures/cover/ai/p3-plate-loom2-2.png", "error": null, "date": "2026-12-07 11:34"}

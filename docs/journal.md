@@ -1259,3 +1259,26 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
   busy, one idle" and survive at thumbnail size; no reader decoded "unpacked only at the last step"
   without a caption (several guessed "different data sizes, maybe quantized"). No text on any cover.
 - Sheet: docs/figures/cover/sheet2-p3.png (D, D', E, E', F, F' plus link cards). Post cover unchanged.
+
+### Cover rounds 3 to 5 (2026-12-07)
+
+- Owner picked F' and asked only for nicer tiles: analysis/cover_ai_p3_fprime.py redraws them on the
+  same plate (no new call) as glass, light and ceramic slabs with contact shadows and occlusion
+  (sheet3-p3.png); three fresh-reader rounds, V3 ceramic read as the most natural every time. Owner:
+  the left jam still looks unnatural; left-only options queue, wedge and sparse on V3
+  (sheet4-p3.png, USD 0); reader: sparse most natural, queue clearest. Owner asked for code-drawn
+  versions too: analysis/cover_p3_g.py, G-L1..L3 (USD 0); reader: sparse most natural, queue clearest,
+  wedge weakest.
+- Owner rejected the chip-package direction as a whole and asked for three new designs. Message:
+  carry it compact all the way, unpack it only at the moment of use. analysis/cover_p3r3.py:
+  R1 loom (photoreal plate from analysis/cover_ai_p3r3.py, thread light and woven pattern drawn in
+  code), R2 flat-pack (code-drawn isometric corridors: flat boxes become a chair only in the room,
+  pre-assembled chairs fill the other corridor), R3 bloom (code-drawn minimal: seeds pass a narrow
+  neck and bloom past it, full circles queue at the other neck). Two Gemini calls for loom plates,
+  USD 0.1187 (ledger docs/figures/cover/ai/ledger-p3-r3.jsonl; the second plate unused). Preview:
+  bzantium.github.io-p3/preview-p3/ (untracked). Post cover unchanged until the owner picks.
+- Owner picked R1 loom. Only the thread was refined for link-card size (wider core, two-ply twist,
+  stronger inner glow; checked at 400x225 and 160x90). Final: docs/figures/cover/cover3-loom.png,
+  set as the post cover (img/posts/20261226/cover.jpg) with the alt text disclosing "AI-generated
+  photo; thread and pattern drawn in code". Title (owner): "Slower Than int8: Making 4-bit Gemma 4
+  Pay Off on TPU v5e". Round-3 image cost stays USD 0.1187.
