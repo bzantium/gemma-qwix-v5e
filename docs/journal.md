@@ -1047,3 +1047,32 @@ Owner asked for 3-day spacing. Part 1 stays 2026-12-12; Part 2 moves from 2026-1
 2026-12-15 (blog PR #84, post file and img/posts/20261215/ renamed to match); Part 3 moves from
 2026-12-26 to 2026-12-18 (PR #85, img/posts/20261218/). URLs are slug-based and unchanged. Older
 entries above keep the dates as they were at the time.
+
+## Part 2 cover round 2 (2026-12-07)
+
+- Owner: improve Part 2's cover the way Part 3's was redone; no complaint given, so three new
+  directions, the current cover (round 1 B, meter bridge) kept as the baseline. Message: a few loud
+  ones carry most of the trouble. No text or numbers; no series metaphor reused (scales, meters, loom).
+- Plates (analysis/cover_ai_p2r2.py, ledger docs/figures/cover/ai/ledger-p2-r2.jsonl): pond, ropes,
+  paper; USD 0.1811 of the 0.50 cap. Meaning drawn in code (analysis/cover_p2r2.py): pond ripples
+  as a height field that displaces the plate's reflection; ink dots and blots multiplied into the
+  paper; wells all code (row lines with occlusion, shaded balls).
+- Fresh readers, one per cover, three rounds. Baseline D: reads "a few outliers" at once, but the
+  even lower row reads as "fixed", i.e. rotation works, against the title. Ropes (round 1): read as
+  a decorative balustrade, frays found late, gone at link size; dropped for ink
+  (cover-p2r2-ropes-dropped.png). Pond: "a few big disturbances swamp many small" every round, low
+  confidence; small rings look stamped; at 160 px only "two swirls"; round 2's merged trains read as
+  an infinity sign and "rotation taking over", so round 3 separated them again. Ink: round 2 blots
+  read "outliers swamp an orderly grid"; a reader suggested channels as whole columns, so round 3
+  bleeds every dot in two columns; round 3 reader read the columns as input channels unprompted, real
+  ink, survives at 160 px. Wells: "a few heavy ones bend the space, the many barely matter" every
+  round (about 65%), reads as gravity first; at 160 px two orange blobs.
+- Sheet docs/figures/cover/sheet-p2r2.png (A pond, B ink, C wells, D current); preview
+  bzantium.github.io-p3/preview-p2/ (untracked). Post cover unchanged until the owner picks.
+- Owner picked B, the ink cover ("B로 진행해줘"). Refined only the ink (no new plate, image cost stays
+  USD 0.1811): blot size drifts down each column with one larger and one thinner blot, each sags a
+  little and dries darker at its edge, ink wicks out along paper fibres; no gap near the foot (a
+  reader had read the first refinement as "!!"). Checked at 400x225 and 160x90. Final reader: "two
+  columns of dots bled into vertical stripes, a few loud channels among many ordinary ones", nothing
+  unnatural, stripes clear at 160 px. Set as the post cover (img/posts/20261215/cover.png, thumb
+  regenerated, alt "... AI-generated photo; ink drawn in code.").
