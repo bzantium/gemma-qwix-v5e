@@ -1041,7 +1041,7 @@ Three rendered-page readers per post, notes in docs/reviews/F5/. README: int4 GP
 fixed (55.16) and headline wording matched to the post. Part 3's agent merged Part 2 up (04404df)
 and was told of the later heads.
 
-## Round 41: series dates on 3-day spacing (2026-12-07)
+## Series dates on 3-day spacing (2026-12-07, main)
 
 Owner asked for 3-day spacing. Part 1 stays 2026-12-12; Part 2 moves from 2026-12-19 to
 2026-12-15 (blog PR #84, post file and img/posts/20261215/ renamed to match); Part 3 moves from
