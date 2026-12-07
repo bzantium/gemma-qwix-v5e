@@ -166,3 +166,6 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | F12-1 | post | render | high | reader | line starting "128." became a numbered list, cut a sentence | yes | "group-128 blocks" on one line | done |
 | F12-2 | post | clarity | medium | reader | block-alignment sentence needs two reads | yes | simplified | done |
 | F12-3 | post | clarity | low | reader | "95% interval of the recipe's KL" not introduced | yes | "a gap well beyond the measurement's noise" | done |
+| CV2-1 | cover | image | info | owner | round 2: three Gemini plates (chip, grid, pair) | yes | USD 0.0592 + 0.0598 + 0.0587 = 0.1777 (docs/figures/cover/ai/ledger-p3.jsonl), cap 0.60 | done |
+| CV2-2 | cover | reader | medium | readers | round 1 (6 readers): blue vs gold tiles read as unrelated things | yes | expanded tiles now the same blue hue at 4x volume, with a mid step; amber only for lit compute | done |
+| CV2-3 | cover | reader | low | readers | round 2: F boards overlapped in the middle | yes | moved apart (cropped at the edges) | done |

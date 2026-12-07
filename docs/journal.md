@@ -1242,3 +1242,20 @@ runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl)
   18.09 / 21.65. Host RAM fell to 1-2 GiB available by the fourth kind (p3_1_decode holds each
   model copy until gc); finished, results pulled before the last row as a precaution.
 - Runtime gqv5e-p38a deleted at 21:56 UTC by the qwix probe agent after its probe (list_runtimes empty).
+
+## Round 52: cover round 2, code-drawn and photoreal (2026-12-07)
+
+- Owner: A/B/C lack detail; new round in the style of Google's TPU illustrations, no text at all; then
+  photoreal versions too, everything on one sheet. References and borrowed devices in
+  docs/figures/cover/refs-p3.md.
+- Code-drawn (analysis/cover_p3_v2.py): D isometric package with HBM stacks, a compact lane that
+  unpacks at the array edge and a lane unpacked at the stack and jammed; E close-up of the lit array
+  with small tiles on the rail unpacking at each row; F two identical chips, unpacked-early lane and
+  dark array vs compact lane and lit array.
+- Photoreal (analysis/cover_ai_p3.py plates, analysis/cover_ai_p3_composite.py): one per concept,
+  D' (no second lane: the plate has one channel), E', F'. Three Gemini calls, USD 0.1777.
+- Fresh readers, one per cover, two rounds (blue/gold identity fixed between them). Every reader saw
+  a chip fed by memory and the lit vs dark compute; F and F' read as "same hardware, one fed and
+  busy, one idle" and survive at thumbnail size; no reader decoded "unpacked only at the last step"
+  without a caption (several guessed "different data sizes, maybe quantized"). No text on any cover.
+- Sheet: docs/figures/cover/sheet2-p3.png (D, D', E, E', F, F' plus link cards). Post cover unchanged.
