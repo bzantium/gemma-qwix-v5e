@@ -103,7 +103,7 @@ M = 8 tokens, 8 distinct 8192 x 8192 weights in a scan, median of 3 runs x 20 ca
 | variant | ms |
 |---|---:|
 | bf16 | 0.209 |
-| int4, per-channel scale | 0.085 |
+| int4, per-channel scale | 0.084 |
 | int4 block 32, dequantize then dot (bf16 / pow2 multiply / pow2 bit trick) | 0.492 / 0.489 / 0.534 |
 | int4 block 32, per-block dot then scale (bf16 scale / pow2 1 byte / pow2 2 bytes) | 0.121 / 0.119 / 0.120 |
 | int4 block 128, per-block dot then scale (same three) | 0.161 / 0.159 / 0.160 |
