@@ -1,0 +1,5 @@
+harness	M	bf16	int8pc	kernel g128	int8/kernel
+scan	1	38.04	23.12	21.00	1.101
+scan	8	37.91	23.47	20.75	1.131
+unrolled	1	42.11	31.50	20.87	1.509
+unrolled	8	41.44	26.99	20.08	1.345

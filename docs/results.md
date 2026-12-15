@@ -363,3 +363,201 @@ codes identical. AWQ: the searched ratio equals the llm-awq port in 11 of 12 gro
 
 Over every pair of saved prediction sets (91 pairs), the gap resolvable at 95% is 1.14 to 1.75
 points (median 1.5). Differences between 4-bit fixes under 1.5 points are reported as not resolved.
+
+# Results (Part 3)
+
+TPU v5e-1 (15.75 GiB HBM, 819 GB/s), runtime `gqv5e-p2a3`, jax 0.11.2, 2026-12-06, Gemma 4 12B
+(`google/gemma-4-12B-it`, text only). Speed runs use RTN codes (no clip search) of the real
+weights: code values do not change speed (brief, Gate A). The only GPTQ build is P3-0's.
+
+Raw folders:
+
+| run | folder | what |
+|---|---|---|
+| P3-0 | `results/raw/v5e-p3-0-2026-12-06/` | KL of int4 per channel, RTN and GPTQ + Hadamard (Part 2 harness, windows and reference copied from P2-1) |
+| P3-1 | `results/raw/v5e-p3-1-2026-12-06/` | full-model resident decode, every format (`p3_1.jsonl`; `p3_1_try1.jsonl` = the run ended by two harness bugs, journal Round 42) |
+| P3-4, P3-6 | `results/raw/v5e-p3-4-6-2026-12-06/` | paired rotation runs, kernel at batch 8 with 8k context, kernel vs XLA end to end |
+| P3-2 | `results/probe/p3_2/p3_2.jsonl` | kernel steps on the scan harness, one `step` label per row |
+| P3-5, P3-7 | `results/probe/p3_5/p3_5.jsonl` | final per-shape table, 3 processes (`p3_5_run.sh`) |
+| P3-7 | `results/probe/p3_7/p3_7.jsonl` | scan vs unrolled harness |
+
+Tables (`results/p3/`, `results/probe/`):
+
+    python scripts/analyze_p3_0.py results/p3 results/raw/v5e-p2-1-2026-12-06 results/raw/v5e-p2-4-2026-12-06 results/raw/v5e-p3-0-2026-12-06
+    python scripts/analyze_p3_1.py results/p3 results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl results/raw/v5e-p3-4-6-2026-12-06/p3_4_6.jsonl
+    python results/probe/p3_2_summary.py results/probe/p3_2/p3_2.jsonl
+    python results/probe/p3_5_summary.py results/probe/p3_5/p3_5.jsonl
+    python results/probe/p3_7_summary.py results/probe/p3_7/p3_7.jsonl
+
+## Probes before the runs: bytes model and first cut (P33, P32 v2)
+
+- P33 (`results/probe/p33_bytes_model.{py,json}`): bytes a batch-1 decode step reads (linear
+  weights 10.90 B params plus the tied bf16 embedding / head, 1.01 B params): int8 per channel
+  12.03 GiB, int4 g128 asym (bf16 scale, 4-bit zero point) 7.15 GiB, of which the head is 26%.
+  Ratio 1.68: the ideal int4 g128 speedup over int8 at equal bandwidth with the head in bf16.
+  As the kernel stores it (bf16 scale, int8 zero point, `prepare2(..., z8=True)`), int4 g128 is
+  10.90 B x (0.5 + 3/128) B = 5.31 GiB of linear weights (P3-1's `linear_GiB` for k128: 5.314) plus
+  the 1.875 GiB head = 7.19 GiB; ratio 12.03 / 7.19 = 1.67. HBM after load gives 12.04 / 7.21 = 1.67.
+- P32 v2 (`results/probe/p32/p32_v2.jsonl`, `python results/probe/p32_summary.py
+  results/probe/p32/p32_v2.jsonl`; scan harness, sums over the 48 layers at batch 1): bf16 37.6
+  ms, int8 per channel 23.2, int4 per channel 19.4, XLA int4 g128 asym best of {unpadded, padded
+  to 8} x {dequantize, per-block dot} 42.2 (unpadded only: 116.6), first-cut kernel (f32 converts)
+  about 29.2 (P32 v2 has no first-cut row for k_global; the other shapes sum to
+  29.0, and k_global at int8's time gives 29.2; `p32_summary.py` prints null for it). Microbenchmark sums; see P3-7 for why they do not predict the model.
+
+## P3-1. The whole model (`p3_1_decode.tsv`, `p3_1_maxbatch.tsv`)
+
+Resident decode, Tunix's Gemma 4 with `use_sliding_window_kv_cache=True` (window 1024), every
+linear layer in one format, the tied bf16 embedding / head unchanged (2 GB). 256-token random
+prompt filled through the decode step, 128 greedy tokens, median of 3 runs after a warm-up
+(spread under 0.2%), cache 512. HBM = `bytes_in_use` after load. The raw `linear_GiB` field counts XLA int4 arrays at 1 byte per code (their
+itemsize); only the kernel rows give packed bytes. Batch 1 is padded to 8 rows
+only on the XLA g128 path (best of padded and unpadded per shape) and in the kernel; int8 and int4
+per channel through XLA run unpadded at batch 1. The XLA g128 path per shape (`XLA_BEST` in `q/decode.py`: dequantize or
+per-block dot, padded or not) was picked on P32 v2's per-matmul benchmark at batch 1 and reused at
+batch 8; the whole model ran only that mix.
+
+| format | b1 ms/token | b8 ms/token | vs int8 (b1 / b8) | HBM GiB |
+|---|---|---|---|---|
+| int8 per channel (XLA) | 20.66 | 24.60 | 1.00 / 1.00 | 12.04 |
+| int4 per channel (XLA) | 21.19 | 16.47 | 0.97 / 1.49 | 6.97 |
+| int4 g128 asym (XLA, best path per shape) | 35.54 | 35.21 | 0.58 / 0.70 | 7.29 |
+| int4 g128 asym, kernel | 12.31 | 16.75 | 1.68 / 1.47 | 7.21 |
+| int4 g128 asym + online rotation, kernel | 12.45 | 16.69 | 1.66 / 1.47 | 7.22 |
+| int4 per channel, kernel | 12.12 | 16.53 | 1.70 / 1.49 | 6.98 |
+| int4 g32 sym, kernel | 16.70 | 20.86 | 1.24 / 1.18 | 7.92 |
+
+XLA int4 per channel at batch 1 is unpadded, and XLA's matrix-vector path for int4 is the slow
+one: the same weights take 16.47 ms per step at batch 8, so a padded batch 1 would be at most about
+16.5 ms (at least about 1.25x int8; not timed). At batch 8 XLA int4 per channel already matches the
+kernel (16.47 vs 16.53 / 16.75 ms): there the kernel's gain is running g128 blocks, Part 2's quality,
+at per-channel speed, not speed over plain int4.
+
+8k context (cache 8192; largest batch by doubling then bisecting until allocation fails): int8
+fits batch 8 (fails at 9), 31.02 ms per token, 258 tokens/s; the g128 kernel fits 16 (fails at 18;
+17 not tried, the bisection stops at a step of 2), 32.42 ms, 494 tokens/s; at batch 8 the kernel
+takes 22.73 ms (352 tokens/s), 1.36x int8. Method differs from the table: the max-batch rows are one
+16-token run after a warm-up (`fits()` in `p3_1_decode.py`), the kernel batch 8 row is P3-4's median
+of 3 x 128 tokens, so the 1.36x mixes the two. About 270 of the 8192 global positions are filled;
+the decode step attends densely over the whole masked cache (no flash attention), so the step cost
+is the full-cache cost.
+
+H12 check (KV bytes per sequence from the cache shapes): 40 sliding layers x 1024 x 8 KV heads x 256
+x (K, V) x 2 B = 335.5 MB, plus 8 global layers x 8192 x 1 KV head x 512 (`global_key_size`) x
+(K, V) x 2 B = 134.2 MB, so 0.4375 GiB per sequence (P3-4's batch 8 peak minus load gives 0.443).
+Free HBM / KV predicts int8 (15.75 - 12.04) / 0.4375 = 8.5, so 8: matches. The kernel predicts
+(15.75 - 7.21) / 0.4375 = 19.5, so 19, against 16 measured (fails at 18): H12's "within one
+sequence" fails for the kernel by 2 to 3 sequences. The 4.8 GiB saving and twice int8's batch hold.
+
+Batch 8 vs batch 1: both models take about 4 ms more per step (int8 +3.94, kernel +4.44 ms). The
+cache at 512 positions holds 40 x 512 x 8 x 256 x 2 x 2 B + 8 x 512 x 1 x 512 x 2 x 2 B = 176 MB
+per sequence, 1.41 GB for 8, about 2.2 ms at 626 GB/s if the dense masked attention reads it
+whole; the rest of the extra time is not separated. So the batch 8 ratio (1.47x) sits below the
+bytes ratio.
+
+Effective rate: int8 12.93 GB in 20.66 ms and the kernel 7.74 GB in 12.31 ms both come to about
+626 GB/s (76 to 77% of 819). The bytes are HBM in use after load (the tied bf16 embedding / head
+included); only the KV cache reads are left out.
+
+## P3-0. Does g128 earn its speed cost? (`p3_0.tsv`)
+
+Score windows 16-63, window bootstrap 95%, paired difference to the recipe:
+
+| row | bits | KL | 95% | minus recipe [95%] |
+|---|---|---|---|---|
+| RTN g128 (Part 2) | 4.156 | 0.181 | [0.165, 0.200] | +0.135 [+0.123, +0.149] |
+| GPTQ + Hadamard g128 (the recipe) | 4.156 | 0.0457 | [0.0400, 0.0521] | |
+| RTN per channel | 4.0 | 0.360 | [0.324, 0.405] | +0.314 [+0.283, +0.355] |
+| GPTQ + Hadamard per channel | 4.0 | 0.0641 | [0.0565, 0.0730] | +0.0184 [+0.0148, +0.0224] |
+
+Rule fixed in the plan: per channel inside the recipe's interval would change the promise. It is
+above it; g128 stays. Per channel through the kernel is 1.5% faster than g128 at batch 1 (12.12 vs
+12.31 ms), for 40% more KL.
+
+## P3-2. Kernel steps (`results/probe/p3_2/`, scan harness)
+
+One change per step, each kept if it was faster; per-token sums over the 48 layers at batch 1
+(scan harness, see P3-7 for why these sums understate the kernel):
+
+| step | change | sum ms (b1) | int8 / kernel |
+|---|---|---|---|
+| v0 (P32 v2) | f32 converts, 1024/2048 tiles | about 29.2 | 0.80 |
+| s1 (a) | magic-number unpack: bf16 bits 0x4300 + q = 128 + q, 128 folded into the zero term | 24.4 | 0.96 |
+| s2 (b) | scales stored per grid step, whole-K tiles | 21.0 | 1.12 |
+| s5 (c) | zero point as int8, s * (z + 128) in the kernel | 3 to 5% on some shapes, under the 8% process spread | |
+| (d) | three-deep weight buffering | not supported by this Mosaic (only 1 or 2 buffers) | |
+
+Stop rule (2) ended the steps (two in a row under the spread). Tried and dropped: transposed dot
+(slower on every shape).
+
+## P3-4. Rotation cost (`p3_4_rotation.tsv`)
+
+Three paired rebuilds, kernel g128 with and without Part 2's online block Hadamard on the four
+rotated inputs per layer: +1.10% at batch 1 (12.33 to 12.47 ms), -0.35% at batch 8. Under the 5%
+bar, so no fused prologue.
+
+## P3-6. Kernel = XLA path (`p3_6.tsv`)
+
+Same RTN codes, full-sequence log-probs on the 64 chat windows (24,954 valid tokens), KL over the
+XLA run's top 64 tokens plus a tail bucket: XLA vs its own rebuild (a second jitted graph) KL
+0.00179, greedy agreement 98.71%; XLA vs kernel KL 0.00207, agreement 98.77%. Pass rule (fixed in
+the plan): KL under 5% of the recipe's 0.046 and agreement at least the rebuild's. Passed.
+
+Scope: this checks the full-sequence forward, where `w4mm` runs row chunks of 32 under `lax.map`;
+the timed decode step runs the batch padded to 8 rows, the same Pallas body on a different
+wrapper branch. That branch is checked against XLA only on CPU in interpret mode
+(`test_kernel_per_matmul`, 3 rows padded to 8, relative error under 1%), not on the chip. The P3-1 greedy tokens disagree between kernel
+and XLA from the first token (random-token prompts, near-flat logits); they are not an agreement
+test. Post wording: "the full-sequence forward matches the XLA path".
+
+## P3-5 / P3-7. Per-shape table and the harness (`results/probe/p3_5/`, `p3_7/`)
+
+Seven shapes x {bf16, int8 pc, int4 pc, XLA g128 best-of, kernel g128 / per channel / g32,
+rotation, noop} x batch {1, 8}, 3 processes, median and spread (`p3_5_summary.txt`; kernel g32 at
+down missing: VMEM overflow at tn 3840). The per-token sums do not predict the whole model:
+
+| harness | int8 sum | kernel sum | ratio | full model ratio |
+|---|---|---|---|---|
+| scan (stacked weights) | 23.1 | 21.0 | 1.10 | 1.68 |
+| unrolled (separate arrays) | 31.5 | 20.9 | 1.51 | 1.68 |
+
+Batch 1; `p3_7_summary.txt` has batch 8 too (scan 1.13, unrolled 1.35, full model 1.47).
+
+Both harnesses carry a per-op floor of 0.02 to 0.04 ms (`noop`) that the model's fused step does
+not pay; subtracting it does not fix the ranking either. Part 4 gate (2), additivity within 15%,
+fails (brief). Speed claims in the post come from the whole model only.
+
+## P3-8. tokamax gmm_v2 against the kernel, whole model (`results/raw/v5e-p3-8-2026-12-06/`)
+
+Repo only, not in the post (owner, 2026-12-07). gmm_v2 is the path tpu-inference PR #4056 (head
+35cfa6f, opened 2026-11-28) routes v5e int4 group-128 W4A16 to: `sharded_quantized_matmul` ->
+tokamax `gmm_v2` (tokamax 0.0.18.dev20261116, the PR's pin; wheel sha256 00bf31bf...) with a
+`[G, 1, N]` scale, `maybe_quantize_lhs=False` and its `_safe_calculate_tiling`; group 128 equals
+v5e's MXU width, so the scale is applied after each block's matmul. Called directly on one chip
+(`q/decode.py` `_gmm`, no shard_map). Same harness and protocol as P3-1 (`p3_1_decode.py`: batch 1
+and 8, 256-token prompt, 128 greedy tokens, cache 512, median of 3 after a warm-up), jax 0.11.2 for
+every row, one process, runtime gqv5e-p38a (2026-12-06).
+
+| kind | what | batch 1, ms/token | batch 8, ms/token | HBM after load, GiB | linear weights, GiB |
+|---|---|---:|---:|---:|---:|
+| int8pc | int8 per channel, XLA | 20.65 | 24.58 | 12.04 | 10.16 |
+| k128 | our w4mm kernel, int4 g128 asym (8-bit zero point) | 12.34 | 16.77 | 7.21 | 5.31 |
+| gmm | gmm_v2 as tpu-inference serves it: int4 g128 symmetric, bf16 scale | 17.70 | 21.32 | 7.13 | 5.23 |
+| gmmz | gmm_v2 on k128's exact asym codes + zero-point term in XLA | 18.09 | 21.65 | 7.30 | 5.39 |
+
+Run-to-run spread under 0.04% in every row. int8pc and k128 reproduce P3-1 (20.66 / 24.60 and
+12.31 / 16.75). Against int8: k128 1.67x / 1.47x, gmm 1.17x / 1.15x, gmmz 1.14x / 1.14x. gmm_v2
+takes 1.43x the kernel's time per token at batch 1 (1.27x at batch 8) while reading slightly fewer
+bytes (no zero point).
+
+- Layout: gmm_v2 takes int4 `[K, N]` and a scale `[1, G, 1, N]`; symmetric only (tpu-inference
+  passes `zero_point=None` and rejects asymmetric checkpoints). For gmmz the codes become `q - 8`
+  (int4) and the zero point moves into one bf16 matrix `s * (z - 8)` `[G, N]`, applied as
+  `blocksum(x) @ that` after the kernel: one-time conversion at load, and per step 2 bytes per block
+  instead of k128's 1 plus one small XLA matmul (gmmz minus gmm: +0.39 ms at batch 1).
+- Correctness (`p3_8_check.jsonl`, random weights, the 7 linear shapes, batch 1 and 8): relative L2
+  error against the f32 reference of the same codes at most 0.0017 (k128), 0.0017 (gmm, against its
+  symmetric codes), 0.0026 (gmmz; bf16 output rounded before the zero-point subtraction), 0.0090
+  (g128x); gmmz vs g128x at most 0.0093.
+- Units: runtime up 20:57 to 21:37 UTC for P3-8 (bootstrap and 12B download included), about 3.3
+  units at an assumed 5 units/h; then handed to another agent's probe, which deletes it.

@@ -1,0 +1,58 @@
+{
+ "gaps": [
+  {
+   "kind": "text",
+   "severity": "medium",
+   "claim": "The 1.68x ceiling that the whole post measures against is set up by a sentence that does not parse.",
+   "evidence": "Line 47-48: \"it reads 7.15 GiB, a quarter of that the bf16 head. The ratio is 1.68.\" I had to work out for myself that 'a quarter of that' means about 1.86 GiB of the 7.15 is the bf16 head, and that the same head is inside int8's 12.03. Without that, the ratio looks like it comes from nowhere, and it is the post's anchor number.",
+   "action": "Rewrite as: \"With int4 group 128 it reads 7.15 GiB. Both totals include the same 1.86 GiB bf16 head, which is why the ratio is 1.68 and not 2.\"",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "scope",
+   "severity": "medium",
+   "claim": "The heading 'Two changes that made it fast' and the TL;DR bullet 'Unpack with the exponent trick' present these changes as the cause of the speedup, but the post later says it cannot show what either one did in the model.",
+   "evidence": "Line 155-156: \"how much each was worth in the model I can only say for the end point.\" The only evidence for the two changes is the per-matmul benchmark, and the post itself says that benchmark misjudged this kernel by a factor of six. So a reader cannot tell whether the exponent trick matters on the chip at all.",
+   "action": "Run the first kernel version (shift/convert unpack, 1024x2048 blocks) through the whole model to get one in-model before/after number. If that run isn't done, rename the heading to 'Two changes that won on the benchmark' and soften the TL;DR bullet.",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "text",
+   "severity": "medium",
+   "claim": "'Were the blocks worth keeping' concludes that the kernel gives 'Part 2's quality at per-channel speed', but the per-channel speeds it compares are incomplete.",
+   "evidence": "Per-channel int4 through plain XLA is given only at batch 8 (16.47 ms). Per-channel through the kernel is given only at batch 1 (12.12 ms). The obvious question, whether plain-XLA per-channel int4 already gets close to 12 ms at batch 1, is never answered. That is the case that decides whether you need the kernel or just a different format.",
+   "action": "Add per-channel int4 through XLA at batch 1 and per-channel through the kernel at batch 8, either as a row in the results table or as one sentence.",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "text",
+   "severity": "low",
+   "claim": "The per-matmul benchmark numbers arrive with no warning that they are on a different scale from the model numbers, and that reads like a contradiction.",
+   "evidence": "Line 80-81: XLA's best group-128 path is '42 ms' and int8 is '23 ms', but the intro gave 35.54 and 20.66 for the same formats. On first read I thought something had changed. The scales only make sense five paragraphs later.",
+   "action": "Add one clause where the benchmark is introduced, e.g. \"(these sums run above the real decode step: 42 ms for XLA's path, 23 for int8; more on that later)\".",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "text",
+   "severity": "low",
+   "claim": "The harness-check paragraph and a few undefined terms slow down the reveal.",
+   "evidence": "Line 151-154 lists side checks (1.51x when timed as separate arrays, a 0.02-0.04 ms fixed cost per call, 'does not fix the ranking') and then concludes 'I don't yet know why'. This is where I started skimming. Elsewhere, 'the streamed side of the matmul' (line 130) and 'Tunix' (line 201) are never explained for someone who hasn't written Pallas.",
+   "action": "Cut the paragraph to one sentence plus 'details in the repo'. Gloss 'streamed side' or drop that dead end, and add a few words saying what Tunix is.",
+   "cost": "",
+   "where": "body"
+  }
+ ],
+ "one_sentence": "Through XLA, int4 group-128 Gemma 4 12B decodes slower than int8 on a TPU v5e, but a Pallas kernel that unpacks the codes in VMEM and applies the scales to per-block partial sums reaches the full 1.68x that the byte counts allow, with the rotation and the blocks costing almost nothing.",
+ "answers": {
+  "a": "From the title I expect 'int4 was slower than int8 at first, and here is how I made it faster than int8 on a TPU'. The cover adds that the unpacking happens inside compute. Yes, I would click: the 'slower than int8' hook is a real surprise.",
+  "b": "int4 through XLA ran at 0.58x int8, and the fused kernel landed exactly on the bytes ratio, 1.68x. Close behind: the microbenchmark predicted only 1.12x and pointed at an 'MXU wall' that wasn't there.",
+  "c": "I started skimming in the dead-ends section and in the harness-check paragraph after the reveal (1.51x, fixed per-call cost, ranking). There it does turn into side checks with no resolution. 'Were the blocks worth keeping' pulled me back in.",
+  "d": "Partly. The cover carries the fusion idea (unpack inside compute, no pile-up), which explains the speedup. It does not carry the twist I remember, that int4 was slower than int8 until the kernel and then hit the byte ratio. Bigger or smaller outputs don't read as 'faster than int8'.",
+  "e": "Mostly yes. The opening's 0.161 vs 0.209 ms is framed as one matmul from the first post, and 35.54 ms follows a paragraph that sets up the whole-model run. The weak spot is 1.68: its derivation depends on the garbled 'a quarter of that the bf16 head' sentence.",
+  "f": "Mostly no. The 1.68x, the 1% for the rotation, the 'blocks add almost nothing' at batch 1 and the doubled batch at 8k are all in the body. The one over-reach is the lesson list and TL;DR presenting the exponent trick and partial-sum scaling as what made it fast, when their in-model effect is never measured (the post admits this in its measured/inferred note)."
+ }
+}

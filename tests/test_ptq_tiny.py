@@ -66,7 +66,7 @@ def test_disk_store_matches_ram_store(tmp_path):
     np.testing.assert_array_equal(np.asarray(forward(c, store=ram)), np.asarray(forward(c, store=p4)))
 
 
-@pytest.mark.parametrize("fmt", ["g:int4a/128/bf16", "g:e2m1/32/e8m0ocp"])
+@pytest.mark.parametrize("fmt", ["g:int4a/128/bf16", "g:e2m1/32/e8m0ocp", "g:int4a/0/bf16"])
 def test_gptq_and_awq_stores(fmt):
     c = ctx()
     ref = forward(c)

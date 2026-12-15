@@ -1,0 +1,44 @@
+{
+ "gaps": [
+  {
+   "kind": "provenance",
+   "severity": "medium",
+   "claim": "The first-cut kernel's benchmark sum, 'about 29.2 ms' (results.md P32 v2 and P3-2 table row v0, int8/kernel 0.80; post: 'about 29 ms', 'from about 29 to 24.4 ms'), is not printed by any listed command, and its raw data is incomplete.",
+   "evidence": "`python results/probe/p32_summary.py results/probe/p32/p32_v2.jsonl` prints \"M1 kernel_v0\": null. p32_v2.jsonl has no pallas row for k_global (181 rows, 0 errors, k_global has only bf16/int8/int4/XLA/noop/had variants), so kernel_v0 is nan there. Summing the other kernel_v0 rows gives 40x0.6044 + 8x0.6066 = 29.03 ms. 29.2 only comes out if k_global is filled with another path's time, e.g. int8's 0.0268 gives 29.24. That fill-in is not written down anywhere (brief.md:462 and journal.md:1029 just repeat 29.2).",
+   "action": "Either make p32_summary.py print the v0 sum with the stated substitution (e.g. k_global from int8 or XLA, labelled), or quote 29.0 as 'without k_global'. Note in results.md P32/P3-2 that the v0 kernel did not run k_global and why. Keep the 0.80 ratio consistent with whichever sum is used.",
+   "where": "repo"
+  },
+  {
+   "kind": "readme",
+   "severity": "medium",
+   "claim": "results/README.md is the template scaffold left unedited. It describes provenance the Part 3 data does not have.",
+   "evidence": "results/README.md (last touched in 260a4b7 'Scaffold from research-repo template') says raw is 'one JSON per workload with `_run` (settings) and `_meta` (provenance)', that TSVs are built 'by `analysis/summary.py`; each row's `source` names its file', and that '`env.tsv`: provenance of every raw file'. In fact results/env.tsv does not exist. Part 3 raw is JSONL with no `_run`/`_meta` and no code commit per record (only jax, kind_dev, host_load_s). results/p3/*.tsv have no `source` column. They are built by scripts/analyze_p3_*.py and results/probe/*_summary.py.",
+   "action": "Rewrite results/README.md to match the tree: raw/<run>/ JSONL fields, which script builds which TSV, failed runs kept as `error` rows, the probe folder. Point to docs/results.md for the run-to-file map. Drop the env.tsv/_meta/source claims, or add them.",
+   "where": "repo"
+  },
+  {
+   "kind": "provenance",
+   "severity": "low",
+   "claim": "'about 626 GB/s (77% of 819)' (results.md P3-1 effective rate, post line 160): the percentage is rounded up.",
+   "evidence": "From the TSV and raw: int8 12.04 GiB = 12.93 GB / 20.66 ms = 625.8 GB/s, which is 76.4% of 819. Kernel 7.21 GiB = 7.74 GB / 12.31 ms = 628.8 GB/s, which is 76.8%. 626/819 = 76.4%, so 76% (or 'about 77%' only for the kernel).",
+   "action": "Write '76 to 77%' or '76%' in results.md and the post.",
+   "where": "repo"
+  },
+  {
+   "kind": "code",
+   "severity": "low",
+   "claim": "Probe summary docstrings and the README Tables block do not match the committed files and commands.",
+   "evidence": "results/probe/p3_5_summary.py docstring: 'from the final 3-process run (runs/p3_5/p3_2.jsonl)', but the committed input is results/probe/p3_5/p3_5.jsonl. The README Part 3 code block lists five table commands but not `python results/probe/p32_summary.py results/probe/p32/p32_v2.jsonl`, which produces the P32 v2 numbers results.md and the post quote (37.6, 23.2, 19.4, 42.2, 116.6; post '42 ms', '23 ms'). That command appears only inline in results.md's P32 paragraph.",
+   "action": "Fix the docstring path. Add the p32_summary.py line to the README block and to results.md's 'Tables' block.",
+   "where": "repo"
+  },
+  {
+   "kind": "provenance",
+   "severity": "low",
+   "claim": "The raw P3-1 field `linear_GiB` reports int8-sized bytes for the XLA int4 formats, so it cannot be used as the bytes model for them.",
+   "evidence": "In results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl, int4pc has linear_GiB 10.1555, the same as int8pc. g128x has 10.4686, while HBM after load is 6.97 and 7.29 GiB. The kernel kinds show the packed size (k128 5.314, kpc 5.082, k32 6.027). results.md quotes linear_GiB only for k128, so no published number is wrong today, but the field is misleading for anyone reading the raw.",
+   "action": "Add one line in results.md P3-1 (or a comment in p3_1_decode.py) that linear_GiB counts XLA int4 arrays at 1 byte per code (itemsize), so only the kernel rows give packed bytes.",
+   "where": "repo"
+  }
+ ]
+}

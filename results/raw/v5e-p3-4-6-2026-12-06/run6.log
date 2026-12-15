@@ -1,0 +1,63 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+Fetching 6 files:   0%|          | 0/6 [00:00<?, ?it/s]Fetching 6 files: 100%|██████████| 6/6 [00:00<00:00, 1599.56it/s]
+loaded {'jax': '0.11.2', 'kind_dev': 'TPU v5 lite', 'host_load_s': 605, 'ring_cache': True}
+{"part": "P3-6", "pair": "xla vs xla (rebuild)", "kl_mean": 0.0017937429276705507, "kl_p99": 0.012997271627179374, "agree": 0.9870561833774144, "tokens": 24954, "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 605, "ring_cache": true}
+Traceback (most recent call last):
+  File "/content/q/p3/results/probe/p3_4_6.py", line 129, in <module>
+    r = kl_against(ref_v, ref_i, kk); kk = None; free()
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/results/probe/p3_4_6.py", line 111, in kl_against
+    g, am = fwd(st, jnp.asarray(w[k:k + bs, :-1]), jnp.asarray(ri))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+jax.errors.JaxRuntimeError: RESOURCE_EXHAUSTED: E1001: CompileTimeScopedVmemOom:
+Ran out of memory in memory space vmem while allocating on stack for %w4mm.6520 = bf16[128,3840]{1,0:T(8,128)(2,1)S(1)} custom-call(%get-tuple-element.356.x_ref, %w_ref.2256, %copy.4145.s_ref, %copy.4146.zs_ref), custom_call_target="tpu_custom_call", operand_layout_constraints={bf16[128,15360]{1,0}, s32[3840,1920]{1,0}, bf16[4,30,3840]{2,1,0}, s8[4,30,3840]{2,1,0}}, frontend_attributes={kernel_metadata={}}, metadata={op_name="jit(fwd)/jit(w4mm)/jit(w4mm)/pallas_call" stack_frame_id=245}. Scoped allocation with size 17.81M and limit 16.00M exceeded scoped vmem limit by 1.81M. It should not be possible to run out of scoped vmem - 
+See https://openxla.org/xla/errors/error_1001 for more details.
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
+{"part": "P3-6", "error": "JaxRuntimeError: RESOURCE_EXHAUSTED: E1001: CompileTimeScopedVmemOom:\nRan out of memory in memory space vmem while allocating on stack for %w4mm.6520 = bf16[128,3840]{1,0:T(8,128)(2,1)S(1)} custom-call(%get-tuple-element.356.x_ref, %w_ref.2256, %copy.4145.s_ref, %copy.4146.zs_ref), custom_call_target=\"tpu_custom_call\", operand_layout_constraints={bf16[128,15360]{1,0}, s32[3840,1920]{1,0}, bf16[4,30,3840]{2,1,0}, s", "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 605, "ring_cache": true}
+Traceback (most recent call last):
+  File "/content/q/p3/results/probe/p3_4_6.py", line 139, in <module>
+    ms, _ = dq.bench_decode(m, 8, 256, 128, 8192)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/p3/q/decode.py", line 280, in bench_decode
+    cache = model.init_cache(batch, cache_size, jnp.bfloat16)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/tunix/models/gemma4/model.py", line 955, in init_cache
+    cache[f'layer_{i}'] = layer.init_cache(batch_size, max_seq_len, dtype)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/tunix/models/gemma4/model.py", line 447, in init_cache
+    return self.attn.init_cache(batch_size, max_seq_len, dtype)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/tunix/models/gemma4/attention.py", line 1058, in init_cache
+    v = jnp.zeros(cache_shape, dtype)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/jax/_src/numpy/array_creation.py", line 95, in zeros
+    return lax.full(shape, 0, dtype, sharding=sharding)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/jax/_src/lax/lax.py", line 3672, in full
+    return broadcast(fill_value, shape)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/jax/_src/lax/lax.py", line 2900, in broadcast
+    return broadcast_in_dim(operand, tuple(sizes) + np.shape(operand), dims,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/jax/_src/lax/lax.py", line 2966, in broadcast_in_dim
+    return broadcast_in_dim_p.bind(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/jax/_src/core.py", line 731, in bind
+    return self.bind_with_trace(prev_trace, args, avals, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/jax/_src/core.py", line 739, in bind_with_trace
+    return trace.process_primitive(self, args, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/jax/_src/core.py", line 1320, in process_primitive
+    return primitive.impl(*args, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/content/q/venv/lib/python3.12/site-packages/jax/_src/dispatch.py", line 88, in apply_primitive
+    outs = fun(*args)
+           ^^^^^^^^^^
+ValueError: RESOURCE_EXHAUSTED: E0100: RuntimeBufferAllocationFailure:
+Error allocating device buffer: Attempting to allocate 32.00M. That was not possible. There are 3.10M free.; (0x0x0_HBM0)
+See https://openxla.org/xla/errors/error_0100 for more details. [type.googleapis.com/pjrt.OOM='']
+{"part": "P3-4", "spec": "k128", "batch": 8, "ctx": 8192, "error": "ValueError: RESOURCE_EXHAUSTED: E0100: RuntimeBufferAllocationFailure:\nError allocating device buffer: Attempting to allocate 32.00M. That was not possible. There are 3.10M free.; (0x0x0_HBM0)\nSee https://openxla.org/xla/errors/error_0100 for more details. [type.googleapis.com/pjrt.OOM='']", "jax": "0.11.2", "kind_dev": "TPU v5 lite", "host_load_s": 605, "ring_cache": true}
+done

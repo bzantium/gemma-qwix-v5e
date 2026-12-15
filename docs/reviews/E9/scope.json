@@ -1,0 +1,49 @@
+{
+ "gaps": [
+  {
+   "kind": "scope",
+   "severity": "high",
+   "claim": "The planned journey sections are now the biggest share of the post: 'journey 1' at 450 words plus 'journey 2..n' at 900 words, each step with 'a profile number and the per-shape gain (running chart)'. Every step number comes from the scan harness, and the harness check shows that harness misranks formats: its sums give 1.10x where the full model gives 1.68x. Step (c) landed under the spread and step (d) was unsupported. That leaves two real steps, the magic unpack and whole-K tiles, and their gains have no full-model counterpart. About 1350 words would rest on numbers the repo itself marks as non-predictive.",
+   "evidence": "brief.md:508-509 (journey rows, 450 + 900 words, running chart); results.md:409-423 (P3-2 table: s5 'under the 8% process spread', (d) 'not supported'); results.md:438-451 and journal.md:1099-1107 (scan 1.10 vs full 1.68; 'The journey chart in the post should use full-model steps where it can'); notes.md:77-80 (the 'dot is the wall' cause is retracted)",
+   "action": "Merge journey 1 and 2..n into one section of about 500 to 600 words. It names the two changes that stuck and why (32-bit vector unit: magic-number unpack; tiling: whole-K tiles with per-step scales). Its only numbers are the full-model endpoints: XLA g128 35.54 ms, kernel 12.31 ms, int8 20.66 ms. Put (c) and (d) in one sentence or move them to the repo. Drop the per-step running chart, or label it clearly as microbenchmark sums with no ratio claims. Do not run full-model rebuilds per step to rescue the chart.",
+   "cost": "0 units; a smaller drafting job. The post loses step-by-step speedup numbers, but they don't predict the model, so it loses nothing true.",
+   "where": "body"
+  },
+  {
+   "kind": "scope",
+   "severity": "medium",
+   "claim": "The P3-5/P3-7 per-shape table serves only the Part 4 gate, and that gate has failed and is recorded. Two loose ends are open and should be closed, not chased: the missing kernel g32 row at down (VMEM overflow), and why isolated decode matmuls are not additive (scan vs unrolled vs fused step). Going after either is a follow-up three levels deep (kernel, then harness, then harness artifact) and would change no sentence in the post, which already says speed claims come from the whole model only.",
+   "evidence": "plan.md:132 (P3-5 serves 'Part 4 (repo table), one line'); brief.md:220-228 (Part 4 gate result: fails on (2), g32 down missing); journal.md:1105-1107, 1135-1137; results.md:440-451",
+   "action": "Close P3-5 and P3-7 as they stand. In the post: one line under 'how it was measured' saying the per-shape sums don't predict the model, so all speed numbers are full-model numbers. Leave the g32 down row missing, with the VMEM note in the repo. Add a 'Parked threads' entry in notes.md: 'Why per-shape decode microbenchmarks on v5e are not additive', with what was seen (P3-7), the next experiment (an HLO/profile comparison of the fused step against the scan) and why it is parked (it is Part 4's call). Also move the VPU matrix-vector idea at notes.md:87 under 'Parked threads'.",
+   "cost": "0 units. The post loses nothing.",
+   "where": "repo"
+  },
+  {
+   "kind": "scope",
+   "severity": "medium",
+   "claim": "The P3-1 result table has 7 format rows, 2 batch columns and an HBM column, and a separate 8k paragraph gives max batch, equal-batch and max-batch throughput. Several rows answer no headline sentence. The int4 g32 sym kernel row has no body serves entry (g32 was only a P3-5 repo row). The int4 per channel kernel row repeats P3-0's one-sentence point. The XLA int4 per channel row carries the batch-8 reversal (1.49x), a side comparison. The owner wants fewer side comparisons.",
+   "evidence": "results.md:378-386 (7-row table); results.md:388-390 (8k paragraph); plan.md:128 (P3-0: 'one sentence and one row'); plan.md:132 (g32 only in the repo grid); brief.md:513 (result row lists 5 formats; no g32)",
+   "action": "Body table: int8 per channel, int4 g128 XLA, int4 g128 kernel, and kernel + rotation, with batch 1 tokens/s and HBM. Add one sentence for per channel (through XLA it is no faster than int8 at batch 1; with the kernel it is 1.5% faster for 40% more KL, from P3-0). Add one sentence for 8k: max batch 8 vs 16, 258 vs 494 tokens/s. Move the g32 row, the batch-8 column, the 352 tokens/s equal-batch row and the P3-0 RTN rows to the repo's results.md.",
+   "cost": "0 units. The post loses a few side rows, all kept in the repo.",
+   "where": "body"
+  },
+  {
+   "kind": "scope",
+   "severity": "low",
+   "claim": "The structure gives the rotation its own 300-word section. Its result is one number: +1.1% at batch 1, nothing at batch 8, under the 5% bar, so the fused prologue was never built. A standalone section is a lot of space for a null result. The P32 floor-timing detail and the paired-rebuild method belong in the repo.",
+   "evidence": "brief.md:510 (rotation section, 300 words); results.md:425-429; journal.md:1098-1099",
+   "action": "Fold the rotation into the result section as two or three sentences, keeping the 'kernel + rotation' row in the table. The paired-rebuild method and the batch-8 -0.35% go to the repo.",
+   "cost": "0 units; about 200 fewer words in the post. The post loses nothing.",
+   "where": "body"
+  },
+  {
+   "kind": "scope",
+   "severity": "low",
+   "claim": "The verification results, P3-6 (kernel = XLA path: KL 0.00207, 98.77% agreement, the rebuild baseline) and P3-0's bootstrap intervals, are complete. They should stay in the repo rather than grow into post paragraphs. The draft structure already places them in 'how it was measured' and in one result sentence. No further correctness or quality runs are needed.",
+   "evidence": "plan.md:133 (P3-6 serves 'how it was measured', repo); results.md:431-436; results.md:394-407",
+   "action": "In the post: one clause saying the kernel's outputs match the XLA path within the run-to-run noise, and one for the per-channel KL. Tables and intervals stay in results.md. Close P3-6 and P3-0.",
+   "cost": "0 units. The post loses nothing.",
+   "where": "repo"
+  }
+ ]
+}

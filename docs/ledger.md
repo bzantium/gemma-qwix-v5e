@@ -98,3 +98,80 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | R1-4 | repo | publish | high | repo | home path and private name in history (70eac7d, 966ba1d) | confirmed | added to scheduled scrub | open (scrub) |
 | R1-5 | repo | readme | medium | repo | no Part 2 link, headline, figure; references; license year; template results/README | confirmed | fixed | done |
 | R1-6 | repo | code | medium | repo | leftovers, JAX tests error without JAX, no pipeline test | confirmed | scripts/session/, conftest skip, freshness test | done |
+| P8-1 | plan | experiment | high | body | XLA int4 g128 at batch 1 timed unpadded while the kernel pads to 8 rows; hook overstated | yes (P32 v2) | XLA baseline best of {M=1, padded 8} x {dequantize, per-block dot} + qwix library row | done (plan, brief) |
+| P8-2 | plan | code | high | repo | loop-invariant x let rotation and x-sums be hoisted in P32 | yes (P32 v2) | per-step activations; rotation claim restated | done (p32 v2) |
+| P8-3 | plan | scope | medium | repo | Part 4 gate needs kernel rows beyond g128 asym | yes | kernel parameterized (block, sym/asym); g128 asym, g32 sym, per channel kernel rows | done (P3-5 kernel g128/pc/g32 rows; g32 down missing) |
+| P8-4 | plan | experiment | medium | repo | H12 arithmetic and set by Tunix's default full sliding KV cache | yes (config.py:199) | ring cache on; log free HBM, KV/seq; z stored 4-bit | partly (ring cache used and stated; full-cache comparison and KV bytes per sequence not logged) |
+| P8-5 | plan | experiment | low | repo | no pass threshold for kernel = XLA | unverified | KL < 5% of 0.046 and token agreement >= XLA self-agreement | done (P3-6 passed) |
+| P8-6 | plan | experiment | high | body | int4 per channel XLA omitted end to end; why g128 blocks are worth it unstated | yes | per-channel XLA rows + KL of per-channel RTN and GPTQ + Hadamard | done (P3-0, P3-1) |
+| P8-7 | plan | experiment | medium | body | memory gain not shown as throughput | yes | tokens/s at 8k at each format's max batch | done (P3-4 max batch at 8k, equal-batch row) |
+| P8-8 | plan | experiment | medium | repo | tokamax gmm_v2 not timed | yes | time gmm_v2 g32 at two shapes if <= 0.2 h | dropped (first cut, plan) |
+| P8-9 | plan | code | low | repo | whole-model XLA may hoist dequantize | unverified | HBM vs packed size + HLO grep | partly (HBM after load matches packed sizes; no HLO dump) |
+| P8-10 | plan | scope | high | repo | P3-5 grid oversized | yes | trimmed grid | done (plan) |
+| P8-11 | plan | scope | medium | repo | kernel journey has no stop rule | yes | stop rule in plan | done (plan) |
+| P8-12 | plan | scope | medium | repo | fused rotation unconditional; P3-3/P3-4 duplicate | yes | merged; fused only if separate op > 5% | done (plan) |
+| P8-13 | plan | scope | low | repo | XLA + rotation row feeds nothing | unverified | dropped | done (plan) |
+| P8-14 | plan | scope | low | repo | NVFP4-like lookup is a side comparison | unverified | parked | done (notes) |
+| E9-1 | experiments | experiment | high | body | XLA int4 per channel at batch 1 timed unpadded (only XLA g128 pads); 0.97x overstated; at b8 XLA int4pc (16.47) matches the kernel | yes | text: row marked unpadded, padded b1 bounded at about 16.5 ms (>= 1.25x int8) from the b8 time; b8 framing: kernel = g128 quality at per-channel speed. Rerun (padded b1, about 0.5 h) declined: the bound answers the question | done (results.md P3-1, brief structure note) |
+| E9-2 | experiments | scope | high | body | journey planned at about 1350 words with a per-step running chart, but every step number is a scan-harness sum (P3-7: 1.10x vs 1.68x) | yes | journey merged to about 500-600 words, two kept changes by mechanism, (c)/(d) one line, numbers anchored to full-model endpoints; no running chart or labelled microbenchmark | done (brief structure note); applied in the draft |
+| E9-3 | experiments | experiment | medium | body | no journey step except the final kernel timed on the full model | yes | text: step gains named as per-shape microbenchmark sums; full-model v0 / s1 rerun (about 1 h) declined: the post makes no full-model claim per step | done (brief structure note) |
+| E9-4 | experiments | experiment | medium | repo | P3-6 checks the full-sequence chunked branch, not the timed pad-to-8 decode branch; random-prompt decode tokens disagree | yes | text: scope paragraph in results.md P3-6, post wording narrowed; decode-path chip check (about 0.4 h) declined | done (results.md P3-6) |
+| E9-5 | experiments | experiment | medium | repo | 8k rows are 1 run x 16 tokens; 1.36x mixes methods; spread 0.17% not under 0.1% | yes | text: method stated, spread corrected to under 0.2%; retime (about 10 min) declined | done (results.md P3-1) |
+| E9-6 | experiments | experiment | medium | repo | H12 "within one sequence" unreported; batch 17 untested | yes | KV per sequence from cache shapes 0.4375 GiB (raw peak 0.443); int8 predicted 8 = measured; kernel predicted 19 vs 16: fails; 17 marked untested | done (results.md P3-1) |
+| E9-7 | experiments | text | low | repo | 626 GB/s byte counts include the tied head (only KV excluded) | yes | sentence fixed | done (results.md P3-1) |
+| E9-8 | experiments | text | low | repo | p3_1_decode.py docstring calls greedy tokens a P3-6 agreement test | unverified | docstring fixed | done |
+| E9-9 | experiments | code | low | repo | no command for the P3-7 table; s2 ratio 1.118 printed as 1.11 | unverified | `results/probe/p3_7_summary.py` + Tables command; 1.12 | done |
+| E9-10 | experiments | scope | medium | repo | P3-5/P3-7 still open in plan; non-additivity and VPU idea not parked | yes | plan statuses closed (all P3 rows); two Parked threads entries | done (plan.md, notes.md) |
+| E9-11 | experiments | scope | medium | body | body table too wide (7 rows, b8, 8k, g32) | refuted | none (repo table; body plan already lists five formats) | closed |
+| E9-12 | experiments | scope | low | body | rotation does not need its own 300-word section | unverified | fold into the result section at drafting | open (draft) |
+| E9-13 | experiments | scope | low | repo | P3-6 / P3-0 verification stays in the repo | unverified | one "how it was measured" line in the post | open (draft) |
+| D10-1 | draft | text | high | body | timed kernel stores an 8-bit zero point: post said 4-bit, bytes ratio 1.68 (P33 4-bit z), and listed the 8-bit zero point as a dead end | yes | format stated as bf16 scale + 8-bit zero point, 7.19 GiB, ratio 1.67 ("within half a percent" of the 1.68x speed); kept step named as kept; results.md P33 gains the int8-z bytes | done |
+| D10-2 | draft | text | medium | body | "per-block scale and zero point are the cost, not the 4-bit bytes" had no separating number in place | yes | XLA paragraph cites per channel 16.47 vs g128 35.21 at batch 8; TL;DR says "mostly" | done |
+| D10-3 | draft | text | medium | body | XLA "best case" was picked on the per-matmul benchmark, not in the model | yes | "timed both on each layer shape ... used the fastest per shape in the model"; results.md notes XLA_BEST's origin | done |
+| D10-4 | draft | text | medium | body | 1.68 setup sentence did not parse | yes | both totals include the same 1.88 GiB head, hence 1.67 not 2 | done |
+| D10-5 | draft | text | medium | body | per-channel comparison incomplete at batch 1; "XLA handles well" too broad | yes | batch 1 XLA per channel 21.19 (no faster than int8) vs kernel 12.31 in one sentence | done |
+| D10-6 | draft | scope | low | body | heading/intro say the two changes "made it fast" though only benchmark-measured | yes | heading "Build the float from bits, load whole inputs"; intro "the two changes that sped it up" with the benchmark caveat kept | done |
+| D10-7 | draft | text | low | body | bare "best" three times (owner preference) | yes | "fastest" (twice, with benchmark), "Part 2's method" | done |
+| D10-8 | draft | scope | medium | body | harness-check paragraph (1.51x, per-op floor) is a parked side thread | yes | one sentence pointing to the repo's open question | done |
+| D10-9 | draft | code | high | repo | README had no Part 3 section for the post's anchor | refuted (working tree had it) | README Part 3 section, intro link, What's here rows committed | done |
+| D10-10 | draft | scope | low | repo | optional Gate B reruns from E9 change no post sentence | yes | closed in journal Round 48 and plan | done |
+| D10-11 | draft | text | low | body | dead ends out of order; stop rule wording; triple-buffer aside | unverified | order as tried (transposed slower, 8-bit zero point kept), stop rule "no measurable gain", buffer aside cut | done |
+| D10-12 | draft | text | low | body | benchmark sums on a different scale arrive unannounced | unverified | clause: sums run higher than the decode step, used only to rank | done |
+| D10-13 | draft | text | low | body | Tunix and "streamed side" undefined | unverified | Tunix glossed; streamed side removed | done |
+| D10-14 | draft | figure | low | body | cover stations identical, output colours meaningless | unverified | redrawn: separate unpack station vs unpack inside compute, one output colour; alt updated | done |
+| D10-15 | draft | text | low | body | role-like headings | unverified | "A benchmark that saw a wall at 1.12x" | done |
+| D10-16 | draft | figure | low | body | unpack told four times (TL;DR, prose, figure, code) | unverified | TL;DR bullet shortened; figure and code kept (diagram for readers, code as runnable evidence) | partly |
+| D10-17 | draft | text | low | repo | rotation paired-rebuild detail in the story | unverified | moved to the measurement note | done |
+| D11-1 | draft | text | medium | body | TL;DR tied the batch 8 1.47x to the bytes ratio | yes | bytes-ratio sentence limited to batch 1; body: both models +4 ms at batch 8, more than the cache reads, so below the bytes; arithmetic in results.md | done |
+| D11-2 | draft | text | low | body | 8-bit zero point "costs nothing" | yes | "as Part 2's recipe does ... gained less than the spread; I kept it" | done |
+| D11-3 | draft | text | low | body | projection for the final kernel is 1.10x (1.12x was step s2) | yes | wall section and closing bullet use 1.10x; "a seventh" | done |
+| D11-4 | draft | scope | medium | body | blocks section: six numbers, unpadded batch-1 per-channel number | yes | section cut to one paragraph: XLA per channel 16.47 at batch 8, KL 0.064 vs 0.046, kernel per channel 1.5% faster; 21.19 removed (reverses part of D10-5) | done |
+| D11-5 | draft | text | low | body | benchmark caveat said three times | yes | kept in the wall section; short clause in the kernel section; ending's measured/inferred clause trimmed | done |
+| D11-6 | draft | text | low | body | method note after the results | yes | "How I measured" moved to the end of the explainer | done |
+| D11-7 | draft | figure | low | body | cover message "half the bytes" not drawn | yes | message "unpacked inside the compute, not before it" | done |
+| F11-1 | cover-loop | text | low | body | reader 1: why int8 is the bar; undefined spread, transposed product, diagnostic; scale-slab step; 3,840 / 4,096 untied | yes | each glossed in place | done |
+| F11-2 | cover-loop | text | low | body | reader 2: 1.12x then 1.10x reads as a regression; transposed-operand jargon; dense scale-slab step; side checks in the method note; "recipe's confidence interval" undefined | yes | 1.12x dropped (final 1.10x from the 3-process table); slab step simplified; method note keeps one sentence on the kernel = XLA check; "95% interval of the recipe's KL" | done |
+| F11-3 | cover-loop | text | low | body | reader 3: transposed-product step unexplained; scale slab shape; first blocks' orientation | yes | transposed step cut from the body (stays in notes.md); slab described as an extra leading dimension; first version's legal block heights (multiples of 1,024 or the whole input) stated | done |
+| R12-1 | repo | reproduce | high | repo | Part 3 Reproduce: cp into missing runs/p3_0; p3_5_run.sh cd /content/q/p3; no P3-2 run lines | yes | mkdir -p; script cds to repo root with set -e; scripts/p3_2_commands.py | done |
+| R12-2 | repo | publish | high | repo | home path in docs/reviews/D10 JSON (tree, history e993bb7) and an older one in history (70eac7d) | yes | tree fixed; history rewrite (filter-repo on the path string) waits for the owner before going public | open (owner) |
+| R12-3 | repo | reproduce | medium | repo | README test command skips/errors; XLA g128 baseline branches untested | yes | full uv test command; test_xla_g128_paths_agree (4 variants); 22 passed on CPU | done |
+| R12-4 | repo | code | medium | repo | cover_p3 overwrote Part 1's docs/figures/cover/sheet.png | yes | sheet-p3.png; Part 1 sheet restored from e74dcf1 | done |
+| R12-5 | repo | readme | medium | repo | README: no Part 3 headline, figure, post link; What's here rows broken | yes | added; blank line removed | done |
+| R12-6 | repo | readme | medium | repo | known_issues.md, LICENSE year, pyproject description placeholders | yes | known_issues Part 3 section; LICENSE and pyproject fixed on main, arrive with the rebase | done (rest with rebase) |
+| R12-7 | repo | provenance | medium | repo | P32 v2 has no run command; p32 files, p31/p34 unexplained; p3_5_summary docstring path | yes | README lines and notes; docstring fixed | done |
+| R12-8 | repo | provenance | medium | repo | v0 "about 29.2" not printed; P32 v2 has no first-cut k_global row | yes | results.md states 29.0 without k_global, 29.2 with int8's time | done |
+| R12-9 | repo | readme | medium | repo | results/README.md is the template | yes | rewritten on main (Part 2 R1); add a Part 3 line after the rebase | open (rebase) |
+| R12-10 | repo | provenance | low | repo | 77% rounds up; raw linear_GiB misleading for XLA int4 | unverified | 76 to 77% / 76%; note in results.md | done |
+| R12-11 | repo | code | low | repo | analysis scripts brittle on smaller data; hard-coded ratios in plots | unverified | plots_p3 computes ratios and skips missing formats; analyze_p3_1 left | partly |
+| CR13-1 | post | links | important | blog | Part 1/2 links 404 until #83/#84 merge | yes | merge order #83, #84, then #85 (Gate B note) | open (merge order) |
+| CR13-2 | post | links | important | blog | repo anchor #part-3 exists only on part3 | yes | merge part3 into main before publishing (Gate B note) | open (merge order) |
+| CR13-3 | post | date | important | blog | future date with future: false | refuted | publish.yml rebuilds hourly (cron 5 * * * *), post appears on its date | done |
+| CR13-4 | post | cover | nit | blog | unused cover candidates in img folder | yes | kept for Gate B choice, prune after | open (Gate B) |
+| CR13-5 | post | facts | nit | blog | "8 rows, smallest a vector register holds" wrong for bf16 | yes | "smallest row block Pallas accepts here" | done |
+| CR13-6 | post | facts | nit | blog | "1.5% faster" is 1.6% as speed | yes | "1.5% less time per token" | done |
+| F12-1 | post | render | high | reader | line starting "128." became a numbered list, cut a sentence | yes | "group-128 blocks" on one line | done |
+| F12-2 | post | clarity | medium | reader | block-alignment sentence needs two reads | yes | simplified | done |
+| F12-3 | post | clarity | low | reader | "95% interval of the recipe's KL" not introduced | yes | "a gap well beyond the measurement's noise" | done |
+| CV2-1 | cover | image | info | owner | round 2: three Gemini plates (chip, grid, pair) | yes | USD 0.0592 + 0.0598 + 0.0587 = 0.1777 (docs/figures/cover/ai/ledger-p3.jsonl), cap 0.60 | done |
+| CV2-2 | cover | reader | medium | readers | round 1 (6 readers): blue vs gold tiles read as unrelated things | yes | expanded tiles now the same blue hue at 4x volume, with a mid step; amber only for lit compute | done |
+| CV2-3 | cover | reader | low | readers | round 2: F boards overlapped in the middle | yes | moved apart (cropped at the edges) | done |

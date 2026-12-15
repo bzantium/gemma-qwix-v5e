@@ -1,0 +1,3 @@
+pair	kl_mean	kl_p99	greedy_agreement	tokens	passed
+xla vs xla (rebuild)	0.001794	0.01300	0.9871	24954	
+xla vs kernel	0.002072	0.01374	0.9877	24954	True

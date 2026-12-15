@@ -1,0 +1,49 @@
+{
+ "gaps": [
+  {
+   "kind": "text",
+   "severity": "medium",
+   "claim": "P3-1 'Effective rate': 'int8 12.93 GB in 20.66 ms and the kernel 7.74 GB in 12.31 ms both come to about 626 GB/s (77% of 819), embedding and KV reads included in neither byte count.'",
+   "evidence": "results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl, batch-1 rows. 12.93 GB and 7.74 GB are hbm_after_load_GiB (12.0408 and 7.2132 GiB) converted to GB. The sum of linear_bytes is only 10.904 GB for int8pc and 5.705 GB for k128. The 2.02 to 2.04 GB difference is the tied bf16 embedding (p33_bytes_model.json: 1,006,632,960 params x 2 B). So the embedding is included in both byte counts. Only the KV reads are left out. 12.929/20.656 ms = 625.9 GB/s and 7.745/12.309 ms = 629.2 GB/s, so the rate itself is right.",
+   "action": "Change the caveat to say the counts are HBM after load: linear weights plus the bf16 embedding/head, KV cache excluded. If the post repeats the 'embedding excluded' wording, fix it there too.",
+   "cost": "one sentence",
+   "where": "repo"
+  },
+  {
+   "kind": "experiment",
+   "severity": "medium",
+   "claim": "8k context: int8 batch 8 at 31.02 ms (258 tokens/s), g128 kernel batch 16 at 32.42 ms (494 tokens/s), and kernel batch 8 at 22.73 ms = 1.36x int8. The section header says every number is the 'median of 3 runs after a warm-up (spread under 0.1%)' over 128 tokens.",
+   "evidence": "results/probe/p3_1_decode.py fits(): the max-batch rows come from dq.bench_decode(model, b, 256, n=16, 8192, reps=1). That is one timed run of 16 tokens, with no median and no spread (the maxbatch rows in p3_1.jsonl have no ms_runs). The 22.73 ms it is divided against comes from p3_4_6.py, a median of 3 x 128 tokens in a different process (run6b.log). The 1.36x therefore mixes the two methods. In every 8k row only positions 0..271 (or 0..383) of the 8192 cache are filled. The decode step does dense masked attention (use_flash_attention=False), so the cost should be full-cache, but this is not stated. The 'spread under 0.1%' line is also slightly off: k128+had b1 ms_runs are 12.4677/12.4456/12.4456, a 0.17% spread.",
+   "action": "State the method of the 8k rows (1 run, 16 tokens, cache 8192 with about 270 filled positions, attention over the whole masked cache). Or retime int8 b8 and kernel b16 at 8k with bench_decode reps=3, n=128 before quoting the 1.36x and the 494 vs 258.",
+   "cost": "text now, or about 10 min of TPU for two retimed rows",
+   "where": "repo"
+  },
+  {
+   "kind": "experiment",
+   "severity": "medium",
+   "claim": "H12 (brief, Part 3 Gate A) has a testable part: the largest 8k batch matches free HBM / measured KV bytes per sequence within one sequence for both formats. results.md reports only 'kernel fits 16 (fails at 18)' and 2x int8.",
+   "evidence": "No KV-bytes-per-sequence figure and no free-HBM prediction appear in results.md or results/p3/p3_1_maxbatch.tsv. From the raw data (p3_4_6.jsonl, k128 batch 8 ctx 8192): peak 10.756 GiB - 7.213 GiB after load = 3.54 GiB / 8 = about 0.44 GiB per sequence, peak temporaries included. Prediction: int8 (15.748-12.041)/0.44 = 8.4, measured 8, matches. Kernel (15.748-7.213)/0.44 = 19.3, measured 16, about 3 sequences short. The bisection in p3_1_decode.py stops when hi-lo <= lo//8 (= 2 at 16), so batch 17 was never tried, and 'largest batch 16' is a lower bound.",
+   "action": "Report KV bytes per sequence (measured, or from the cache shapes) and the predicted largest batch next to the measured one. Say whether H12's 'within one sequence' held, and mark 17 as untested, or drop that part of H12 explicitly.",
+   "cost": "CPU arithmetic from the existing raw data, plus one sentence",
+   "where": "repo"
+  },
+  {
+   "kind": "text",
+   "severity": "low",
+   "claim": "p3_1_decode.py records the greedy tokens 'for P3-6 agreement', implying the decode-path outputs of the kernel match the XLA path.",
+   "evidence": "results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl, greedy field, same RTN codes from quantize() and the same seed-0 prompt. k128 vs g128x: the first token differs at batch 1 (236761 vs 236779), 0% of the 32 tokens agree, and 4 of 8 rows differ from token 1 at batch 8. kpc vs int4pc: the first token differs at batch 1 and agrees on 3 of 8 rows at batch 8. P3-6 (full-sequence forward on chat windows) is the real check and it passes. The decode-step tokens on random-token prompts (near-flat logits, so near-ties are likely) are never mentioned.",
+   "action": "Add a line that the P3-1 greedy tokens come from random-token prompts and are not an agreement test (P3-6 is), or correct the docstring.",
+   "cost": "one sentence",
+   "where": "repo"
+  },
+  {
+   "kind": "code",
+   "severity": "low",
+   "claim": "P3-5/P3-7 harness table (scan 23.1 / 21.0 / 1.10, unrolled 31.5 / 20.9 / 1.51) and the P3-2 step row 's2 ... int8 / kernel 1.11'.",
+   "evidence": "The 'Tables' block in docs/results.md has no command that produces the P3-7 table. I recomputed it from results/probe/p3_7/p3_7.jsonl using the 40 sliding + 8 global layer mix from p3_5_summary.py: scan M1 23.12 / 21.00 = 1.101, unrolled M1 31.50 / 20.87 = 1.509. These match. results/probe/p3_2_summary.py gives s2-tiles M1 int8_over_kernel = 1.118, which rounds to 1.12, not 1.11. All other Part 3 TSVs (p3_0, p3_1_decode, p3_1_maxbatch, p3_4_rotation, p3_6) regenerate byte-identical from the raw files with the listed commands.",
+   "action": "Add a small summary for p3_7.jsonl (or a mode of p3_5_summary.py) to the Tables commands, and change 1.11 to 1.12.",
+   "cost": "15 min CPU",
+   "where": "repo"
+  }
+ ]
+}

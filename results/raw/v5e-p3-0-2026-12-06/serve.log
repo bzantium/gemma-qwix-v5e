@@ -1,0 +1,27 @@
+/content/q/venv/lib/python3.12/site-packages/jax/_src/cloud_tpu_init.py:90: UserWarning: Transparent hugepages are not enabled. TPU runtime startup and shutdown time should be significantly improved on TPU v5e and newer. If not already set, you may need to enable transparent hugepages in your VM image (sudo sh -c "echo always > /sys/kernel/mm/transparent_hugepage/enabled")
+  warnings.warn(
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1472.50it/s]
+loaded on host in 720 s
+linear params by type {'attn_vec_einsum': 880803840, 'kv_einsum': 629145600, 'q_einsum': 880803840, 'down_proj': 2831155200, 'gate_proj': 2831155200, 'up_proj': 2831155200, 'k_einsum': 15728640}
+mem after setup: {'RssAnon': 25547, 'RssFile': 11645} MB; live cpu arrays 0 0.00 GB
+skip ref
+ptq rtn g:int4a/0/bf16 layer 0 13.9s total 14s
+ptq rtn g:int4a/0/bf16 layer 8 2.9s total 45s
+ptq rtn g:int4a/0/bf16 layer 16 3.1s total 70s
+ptq rtn g:int4a/0/bf16 layer 24 3.1s total 95s
+ptq rtn g:int4a/0/bf16 layer 32 3.2s total 121s
+ptq rtn g:int4a/0/bf16 layer 40 3.4s total 146s
+ptq rtn g:int4a/0/bf16 layer 47 3.4s total 169s
+kl ptq:rtn:g:int4a/0/bf16 {'kl_mean': 0.34367, 'nll_mean': 1.6989, 'stream_s': 4.91379, 'eff_bits': 4.0, 'total_s': 6.98449}
+mem after ptq:rtn:g:int4a/0/bf16: {'RssAnon': 25623, 'RssFile': 8000} MB; live cpu arrays 0 0.00 GB
+ptq gptq+had g:int4a/0/bf16 layer 0 74.9s total 75s
+ptq gptq+had g:int4a/0/bf16 layer 8 22.3s total 273s
+ptq gptq+had g:int4a/0/bf16 layer 16 22.3s total 449s
+ptq gptq+had g:int4a/0/bf16 layer 24 21.4s total 630s
+ptq gptq+had g:int4a/0/bf16 layer 32 22.1s total 811s
+ptq gptq+had g:int4a/0/bf16 layer 40 20.4s total 983s
+ptq gptq+had g:int4a/0/bf16 layer 47 26.0s total 1144s
+kl ptq:gptq+had:g:int4a/0/bf16 {'kl_mean': 0.06224, 'nll_mean': 1.51304, 'stream_s': 5.15845, 'eff_bits': 4.0, 'total_s': 6.42261}
+mem after ptq:gptq+had:g:int4a/0/bf16: {'RssAnon': 25680, 'RssFile': 6940} MB; live cpu arrays 0 0.00 GB
+done

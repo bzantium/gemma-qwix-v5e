@@ -1,0 +1,40 @@
+{
+ "gaps": [
+  {
+   "kind": "scope",
+   "severity": "medium",
+   "claim": "The section 'Were the blocks worth keeping?' is a side comparison built from six numbers (16.47, 21.19, 12.31, 0.064, 0.046, 12.12). The promise needs only one point from it: dropping the blocks costs quality and saves almost no time once the kernel runs. Its batch-1 sentence also says more than the data shows.",
+   "evidence": "Post, first paragraph of that section: 'at batch 1 XLA compiles it to 21.19 ms, no faster than int8, where the kernel takes 12.31. If quality were free, plain XLA would do at batch 8.' docs/results.md P3-1, note under the table: 'XLA int4 per channel at batch 1 is unpadded ... a padded batch 1 would be at most about 16.5 ms (at least about 1.25x int8; not timed)'. So 21.19 is not XLA's per-channel speed at batch 1. The 16.47 ms batch-8 number is also already given in 'What a decode step should cost'.",
+   "action": "Cut the first paragraph (the XLA per-channel speeds at batch 1 and 8). Keep the section in about three sentences: per channel moves 40% further from bf16 (KL 0.064 vs 0.046, outside the recipe's interval), and through the kernel it is only 1.5% faster (12.12 vs 12.31 ms). Leave the line that at batch 8 XLA per channel already runs at kernel speed in results.md, or say it once in the explainer, where 16.47 already appears.",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "text",
+   "severity": "low",
+   "claim": "The warning that the per-matmul benchmark is only for ranking, and that the step gains aren't measured in the model, is said three times. It is the same caveat each time, spread through the story.",
+   "evidence": "Section 'A kernel that unpacks where the weights land': 'These sums run higher than the real decode step, and I took them only as a way to rank versions.' Section 'A benchmark that saw a wall at 1.12x': 'the two changes above won on the benchmark, but how much each was worth in the model I can only say for the end point.' Ending: 'the per-step gains of the kernel's changes are per-matmul measurements, and how much each contributed in the model is not separated.'",
+   "action": "Keep it once, in the wall section, where the whole-model result earns it. In the kernel section, keep only a few words that announce the different scale (D10-12). Drop the 'What is measured and what is inferred' sentence from the ending, or shorten it to the 'not covered' list.",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "text",
+   "severity": "low",
+   "claim": "The method note comes after the last results section, not in the setup. The first decode times (35.54 and 20.66 ms in the opening, then the table) appear with no prompt length, token count or repeat count until near the end.",
+   "evidence": "style.md, 'Numbers and verification': the method is stated once 'in a short \"how it was measured\" note in the setup'. In the post, the paragraph 'How it was measured: Gemma 4 12B-it in Tunix ... a 256-token prompt and 128 greedy tokens, median of 3 runs after a warm-up (spread under 0.2%)' sits after 'Were the blocks worth keeping?', just before the ending.",
+   "action": "Move the method sentences (Tunix with the sliding-window cache, resident model, 256-token prompt, 128 greedy tokens, median of 3, spread, RTN codes for speed) to the end of 'What a decode step should cost', before the XLA number is unpacked. The kernel equals XLA check in the same paragraph is E9-13 and stays handled there.",
+   "cost": "",
+   "where": "body"
+  },
+  {
+   "kind": "figure",
+   "severity": "low",
+   "claim": "Half of the cover message, 'half the bytes', is not in the drawing. Both belts carry the same packed parcels, and the only drawn difference is where the unpack happens. The phrase also repeats the TL;DR bullet and the memory heading ('What half the bytes buy in memory'), so the cover points at the memory section, not the kernel story.",
+   "evidence": "image_alt: 'Two conveyor belts carry the same small packed parcels ...'. In analysis/cover_p3.py line 55, cover_message is 'half the bytes, unpacked on the way'. Nothing on the cover stands for int8 or for the halved bytes. site.md: other words are 'parts of the drawing'.",
+   "action": "Make the message say what is drawn, for example the unused candidate in the same file (line 104, '4 bits through memory, unpacked at the last step') or something like 'unpack inside, not before'. Otherwise draw the second belt's freed width. The background and palette are already unlike the previous 2 covers, and the size and margins are fine.",
+   "cost": "",
+   "where": "body"
+  }
+ ]
+}

@@ -21,7 +21,25 @@ Published as PR #83 (not merged). Every number traces to `docs/results.md`.
 | a local-error ranking of tensors predicts KL (H5) | not checkable without the runtime; P2-2b (Spearman, repo only) is the check | risk |
 | MMLU-Pro resolves the fix differences | Part 1: about 2 to 2.5 points resolved at 2,500 items (P2-8) | risk: KL carries the decisions, MMLU only large gaps |
 
-## Part 3: a fused 4-bit decode kernel, then vLLM TPU
+## Part 3: what int4 buys at decode on v5e (revised 2026-12-06: no vLLM)
+
+The vLLM rows of the first survey stay below as history; the owner dropped vLLM from Part 3 on
+2026-12-06 (the survey had found serving Gemma 4 12B on vLLM TPU v5e blocked).
+
+| assumption | checked how | verdict |
+|---|---|---|
+| a Pallas kernel on v5e can take int4 codes, unpack them in VMEM and apply per-block scales and zero points per 128-row block | P31 (CPU interpret, both carriers match a float reference) and P32 on the runtime: compiles and runs at every shape with N a multiple of 512, 1.1x to 5x faster than XLA's int4 g128 | go |
+| the first-cut kernel already beats int8 | P32 v2: no; 29.2 vs 23.2 ms summed at batch 1 (gate/up 0.141 vs 0.109); also behind int4 per channel through XLA (19.4) | risk: the journey has to find about 2.5x on the big shapes to reach the ideal |
+| g128 blocks are worth their cost for Part 2's recipe | not measured: int4 per channel KL for the 12B does not exist (Part 1 has block 16-128 only) | risk: P3-0 decides; if per-channel GPTQ + Hadamard matches the recipe, the promise changes |
+| N = 3840 shapes (o, down) run in the kernel | P32 n3840/v2: the uint4 carrier runs them at tile 1280/3840 (o 0.061, down 0.151 ms); the int32 carrier needs tiles that are multiples of 1024 | go (uint4); int32 layout for N = 3840 is a P3-2 step |
+| XLA int4 g128 is the slow path the story assumes | P32 v2 (per-step activations, batch 1 padded to 8 where faster): 42.2 vs 23.2 ms summed over the linear layers at batch 1 (1.8x slower than int8), 44.8 vs 23.5 at batch 8; v1's "5x" was an unpadded M = 1 artifact (review P8-1) | go (H9 confirms it end to end) |
+| the online Hadamard is cheap | P32 v2 (fresh activation every step): alone it times at the per-op floor (0.018 to 0.029 vs noop 0.017 to 0.028 ms) | go at shape level; the whole-model cost (four extra ops per layer) is H11 |
+| a resident 12B decode loop with KV cache exists in JAX | Tunix main 29989b5 has a sampler with KV cache (`tunix/generate/sampler.py`) and the Gemma 4 model; Part 1/2 used only the layer-streamed forward | risk: the harness is new work (P3-1); weights must be swapped for packed int4 + scales and the linear calls routed to the kernel |
+| int4 weights fit with room | P33: 7.15 GiB int4 g128 + bf16 embedding; int8 12.03 GiB (fits, little room for KV/batch) | go |
+| NVFP4-like lookup in the kernel | no prior Pallas kernel does a 16-entry select (survey Q6b) | optional, repo only, margin only |
+| compute fits the balance | about 40 units at 13:55 UTC, 3.4 units per hour of runtime life; plan about 29 units | risk: tight; the runtime's idle burn during drafting is outside the cap |
+
+### History: the first survey (vLLM included)
 
 | assumption | checked how | verdict |
 |---|---|---|

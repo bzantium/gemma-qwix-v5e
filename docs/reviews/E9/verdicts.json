@@ -1,0 +1,12 @@
+{"experiment": [
+ {"idx":0,"real":true,"severity":"medium","where":"body","text_fix_suffices":true,"reason":"Every P3-2 step time is a scan-harness sum; only the final kernel has full-model rows. The headline (1.68x, full model) does not depend on the steps. Name step gains as per-shape microbenchmark numbers and say only the final kernel was timed in the whole model."},
+ {"idx":1,"real":true,"severity":"high","where":"body","text_fix_suffices":true,"reason":"q/decode.py qmatmul runs int8pc/int4pc unpadded; only g128x pads M<8. int4pc 21.19 at b1 vs 16.47 at b8. Mark the row unpadded, bound padded b1 at about 16.5 ms (>= 1.25x int8), and say that at b8 the kernel's job is g128 quality, not speed over int4pc."},
+ {"idx":2,"real":true,"severity":"medium","where":"repo","text_fix_suffices":true,"reason":"P3-6 runs the lax.map chunk branch; decode runs the pad-to-8 branch, compared with XLA only through random-prompt greedy tokens that disagree (near-ties plausible). Narrow the sentence to the full-sequence forward and add one repo line."},
+ {"idx":5,"real":true,"severity":"medium","where":"repo","text_fix_suffices":true,"reason":"fits() is bench_decode(..., n=16, reps=1); the 22.73 ms row is reps=3, n=128, so 1.36x mixes methods; spread is 0.17% not under 0.1%. State the method and correct the spread."},
+ {"idx":6,"real":true,"severity":"medium","where":"repo","text_fix_suffices":true,"reason":"H12's within-one-sequence part is unreported; bisection never tried 17. Compute KV bytes from cache shapes, say whether it held, mark 17 untested."}
+],
+"scope": [
+ {"idx":9,"real":true,"severity":"high","where":"body","reason":"Brief still gives the journey about 1350 words with a per-step running chart; all step numbers are scan-harness sums (P3-7: 1.10x vs 1.68x). Tell the two kept changes by mechanism, anchor numbers to the full-model endpoints, (c) and (d) in one line. Exact word cut is a drafting call."},
+ {"idx":10,"real":true,"severity":"medium","where":"repo","reason":"Bookkeeping: plan.md marks P3-5/P3-7 open; no parked entry for non-additivity; VPU idea not under Parked threads. No post sentence changes."},
+ {"idx":11,"real":false,"severity":"low","where":"repo","reason":"Refuted: the 7-row table is the repo table; the body plan already lists five formats. b8 and 8k bear on the promise. At most a drafting trim."}
+]}

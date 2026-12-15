@@ -1,0 +1,44 @@
+{
+ "gaps": [
+  {
+   "kind": "reproduce",
+   "severity": "medium",
+   "claim": "The README's CPU test command `pytest tests/test_decode_tiny.py` does not work as written in a fresh environment. It errors or skips, and the README never says it needs jax, flax, Tunix and qwix.",
+   "evidence": "From the project env (pyproject deps plus the pytest dev group): `ModuleNotFoundError: No module named 'jax'` / `1 error in 0.05s`. With jax==0.11.2 added: `1 skipped in 1.02s`, because importorskip('tunix') skips quietly, so a newcomer may read it as a pass. With tunix@29989b5 added (--no-deps, plus jaxtyping and huggingface_hub): `q/formats.py:15 import qwix -> ModuleNotFoundError: No module named 'qwix'`. With jax 0.11.2, latest flax, tunix@29989b5, qwix==0.1.10, jaxtyping, huggingface_hub and pytest under JAX_PLATFORMS=cpu: `18 passed, 3597 warnings in 32.08s`.",
+   "action": "In the Part 3 section, give one copyable command for the test, e.g. `uv run --no-project -p 3.12 --with jax==0.11.2 --with flax --with qwix==0.1.10 --with jaxtyping --with huggingface_hub --with 'google-tunix @ git+https://github.com/google/tunix@29989b5...' --with pytest pytest tests/test_decode_tiny.py`. Also consider making a missing tunix fail the test, or say plainly that a skip means it did not run.",
+   "where": "repo"
+  },
+  {
+   "kind": "code",
+   "severity": "medium",
+   "claim": "`analysis/cover_p3.py` writes its contact sheet to docs/figures/cover/sheet.png. That is the same file Part 1's `analysis/cover.py` writes, so Part 3 overwrote Part 1's committed sheet, and running Part 1's script now overwrites Part 3's.",
+   "evidence": "cover_p3.py:113 `pk.contact_sheet(paths, OUT / \"sheet.png\", ...)` and cover.py:98 `pk.contact_sheet(paths, OUT / \"sheet.png\", title=\"MXFP4 vs NVFP4...\")`. `git log -- docs/figures/cover/sheet.png`: Part 1 commits f3bdd4c, 11f6f4f, e74dcf1 (\"Contact sheet with the new title\"), then Part 3 commits cb24358, e993bb7, ededa06. Running the README command `python analysis/cover_p3.py docs/figures/cover` printed `docs/figures/cover/sheet.png`, and the tree was byte-identical afterwards, so the committed sheet.png is now Part 3's. Part 2 used its own name (sheet-p2.png).",
+   "action": "Write `sheet-p3.png` from cover_p3.py. Restore Part 1's sheet.png from e74dcf1, or regenerate it with `python analysis/cover.py`.",
+   "where": "repo"
+  },
+  {
+   "kind": "readme",
+   "severity": "medium",
+   "claim": "Part 3 has no front-page summary. The intro, Results at a glance and References have no Part 3 headline result, no Part 3 figure and no link to the Part 3 post. The Part 3 rows of the What's here table are also cut off by a blank line, so they do not render as a table.",
+   "evidence": "The intro says only that Part 3 covers 'decode speed and memory of Part 2's recipe through XLA and a Pallas kernel'. The '### Part 3' section states no result: nothing like 12.31 ms/token, 1.68x int8 at batch 1, 1.47x at batch 8, 0.58x for XLA g128, or batch 16 vs 8 at 8k. References list only https://bzantium.github.io/posts/gemma4-4bit-formats/. The post (_posts/2026-12-26-gemma4-int4-decode-kernel.md) links back to #part-3-a-4-bit-decode-kernel, but the repo never links to it. docs/figures/p3_decode.png has finished alt text (plots_p3.py prints the <picture> tag) but is not used. In What's here there is an empty line between the 'Cover' row and '| Part 3: decode speed ...', so the four Part 3 rows come after the blank line with no header or separator row and GitHub shows them as plain text with pipes.",
+   "action": "Open the Part 3 section with two sentences: the headline numbers from docs/results.md P3-1 and the post link. Add the p3_decode <picture> and a small table of at most five rows (int8 XLA, int4 g128 XLA, kernel, kernel + rotation) at batch 1 and 8. Add the Part 3 post to References. Delete the blank line inside the What's here table.",
+   "where": "repo"
+  },
+  {
+   "kind": "reproduce",
+   "severity": "high",
+   "claim": "In the Part 3 Reproduce block, `cp scripts/p3_0_queue.txt runs/p3_0/p3_0_queue.txt` fails on a fresh runtime because nothing creates runs/p3_0 first. Separately, results/probe/p3_5/p3_5_run.sh changes into a directory the README never mentions, and the P3-2 kernel-step runs have no command at all.",
+   "evidence": "No earlier line in the block, and nothing in bootstrap_runtime.sh, runs `mkdir runs/p3_0` (bootstrap only writes runs/*.log and runs/BOOTSTRAP_DONE), so cp exits with 'No such file or directory'. This is static evidence: it needs a TPU runtime and was not run. p3_5_run.sh starts with `cd /content/q/p3`, while the README says the repo lives in /content/q. With no `set -e` it continues in the current directory after a cd error, so it only works when started from /content/q. The docs/results.md P3-2 step table (v0 about 29.2, s1 24.4, s2 21.0 ms, s5) comes from `results/probe/p3_2_kernel.py OUT STEP VARIANTS`. Reproduce has only `p3_2_summary.py` for it, and there is no run line with the step labels and variant strings anywhere in README, results.md or scripts.",
+   "action": "Add `mkdir -p runs/p3_0` before the cp. Change p3_5_run.sh to `cd /content/q` (or `cd \"$(dirname \"$0\")/../../..\"`) and add `set -e`. Add the p3_2_kernel.py lines for v0, s1, s2 and s5 (or a p3_2_run.sh like p3_5's) to the Reproduce block.",
+   "where": "repo"
+  },
+  {
+   "kind": "readme",
+   "severity": "medium",
+   "claim": "Two template placeholders are left. docs/known_issues.md, linked from the README's Known issues section, is the empty template. pyproject.toml's description still reads 'ONE LINE: what was measured, on what'.",
+   "evidence": "docs/known_issues.md is 3 lines: '# Known issues' / 'What still breaks, and the workaround if there is one. Link upstream issues and PRs.' It does not record the Part 3 limits this run hit: Mosaic allows only 1 or 2 weight buffers (P3-2 (d)), P3-6 checks only the chunked path (E9-4), the scan-harness benchmark is not additive (P3-7), and the test skips silently without Tunix. docs/upstream.md exists but is not linked. pyproject.toml line 4: `description = \"ONE LINE: what was measured, on what\"`.",
+   "action": "Fill known_issues.md with the open limits for each part and link docs/upstream.md, or drop the README section until there is content. Set the pyproject description from the README title.",
+   "where": "repo"
+  }
+ ]
+}

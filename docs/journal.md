@@ -1076,3 +1076,345 @@ entries above keep the dates as they were at the time.
   columns of dots bled into vertical stripes, a few loud channels among many ordinary ones", nothing
   unnatural, stripes clear at 160 px. Set as the post cover (img/posts/20261215/cover.png, thumb
   regenerated, alt "... AI-generated photo; ink drawn in code.").
+# Part 3
+
+## Round 37: Phase 0-1 (step: plan-review, setup), 2026-12-06, about 13:45-14:05 UTC
+
+- **Setup:** Part 3 runs in a git worktree (`~/project/gemma-qwix-v5e-p3`, branch `part3`) while
+  Part 2 finishes on main. `phase_check.py init . research-post --cycle "Part 3" --new-cycle` moved
+  the Part 2 gates to `docs/phase-part-2.md` on this branch only (main's `docs/phase.md` is
+  untouched); the new `docs/phase.md` has cycle "Part 3".
+- **Owner decisions relayed (2026-12-06):** no vLLM in Part 3; optimization journey with the fused
+  Pallas kernel as the main lever and the rotation's cost as one section; NVFP4-like lookup only if
+  cheap; a Part 4 gate (brief.md, series arc); Part 2's final title "A Few Loud Channels: Why
+  Rotation Alone Isn't Enough for 4-bit Gemma 4".
+- **Runtime:** gqv5e-p2a3 handed to Part 3 at about 13:46 UTC (owner: "runtime to Part 3");
+  keepalive taken over (get_runtime about every 5 min, execute_code in session `p3ka`). Up since
+  00:49 UTC. Balance about 40 units at about 13:55 UTC (owner, Colab UI); rate about 3.4 units per
+  runtime hour (brief.md).
+- **Ran (probes):** P31 on CPU (kernel correct in interpret mode), P32 on the runtime (about 5 min
+  of TPU across three tries: try 1 failed on block-shape rules, try 2 on unaligned scale rows; both
+  kept as `p32_try*.jsonl` where pulled), P33 bytes model. Results in brief.md "Part 3 probe
+  results".
+- **Compute:** Part 3 runtime time since handoff about 0.3 h, about 1 unit (wall time at 3.4/h).
+- **Decisions:** speed runs use RTN codes of the real 12B (speed does not depend on code values),
+  rotation applied online as in Part 2; correctness = kernel vs XLA path on the same weights.
+  P3-v (vLLM) dropped. NVFP4-like is optional, repo only.
+- **Next:** plan review P8 (stage plan), then Gate A to the coordinator.
+
+## Round 38: plan review P8 (step: plan-review), 2026-12-06, about 14:05-14:15 UTC
+
+- **Review:** three lenses (method, promise, scope) as subagents (no Workflow tool), skeptic checks
+  in-session; 14 findings confirmed (high 4, medium 6, low 4), none refuted. `docs/reviews/P8/`,
+  ledger P8-1..P8-14.
+- **Ran:** P32 v2 (about 4 min of TPU) to test the two method highs: with per-step activations and
+  padded XLA rows, XLA's int4 g128 is 1.8x slower than int8 at batch 1 (v1 said 5x: an unpadded
+  M = 1 artifact), the first-cut kernel 1.26x slower than int8 and 1.45x faster than XLA's g128;
+  the rotation still times at the per-op floor. Brief and feasibility restated.
+- **Decisions:** P3-0 added (int4 per channel KL, RTN and GPTQ + Hadamard), with a stop-and-ask
+  rule if per-channel matches the recipe; int4 per channel XLA joins the whole-model rows; kernel
+  parameterized (block, sym/asym); H12 made testable (ring KV cache, measured free HBM and KV per
+  sequence); kernel stores the zero point at 4 bits as a journey step; stop rule for the kernel
+  journey; P3-3 merged into P3-4 (fused prologue only if the separate rotation op costs over 5%);
+  P5 grid trimmed; NVFP4-like parked; gmm_v2 optional.
+- **Coordinator (14:08):** Part 2 uses the runtime for one MMLU-Pro build/eval; Part 3 keeps only
+  keepalive ticks until told it is done.
+- **Compute:** Part 3 TPU work so far about 0.3 h of probes; runtime wall time since handoff about
+  0.5 h, about 1.7 units at 3.4/h.
+- **Next:** Gate A to the coordinator; then (after approval and the runtime back) P3-7, P3-2 (a)-(b).
+
+## Round 39: Gate A approved (step: gate-a), 2026-12-06, about 15:00 UTC
+
+- **Owner (relayed):** "proceed as recommended": cap 30 units; release gqv5e-p2a3 after Phase 2's
+  runs (that point only; ask before any later Part 3 runtime); RTN codes + online rotation for speed,
+  P3-0's per-channel GPTQ + Hadamard the only GPTQ build. Title open until Gate B. gate-a ticked.
+- **Runtime:** Part 2 finishing one MXFP4 MMLU-Pro run (ETA 15:05-15:10 UTC) and sending keepalive;
+  Part 3 does zero-unit prep until it says the runtime is free.
+- **Next:** P3-0 code (per-channel block option in grid / GPTQ), kernel parameterization, then
+  P3-7 and P3-2 on the runtime.
+
+## Round 40: zero-unit prep after Gate A (2026-12-06, ~14:10-14:45 UTC)
+
+- Per-channel block option (block 0) in q/grid.py, q/gptq_awq.py (GPTQ with a static per-channel
+  scale fixed before the sweep), q/ptq.py packing; tests pass. P3-0 queue: scripts/p3_0_queue.txt
+  (RTN and GPTQ + Hadamard per channel, KL only; Part 2's kl/ref.npz reused).
+- Generalized kernel `w4mm` (q/w4kernel.py): block 128 / 32 / per channel, sym or asym, unpack via
+  f32 converts or the magic-number bitcast (bf16 0x4300|q = 128 + q, 128 folded into the zero
+  term). CPU interpret check results/probe/p34_kernel2_cpu.json: rel. error 0.0017 to 0.0023 in all 24 cases.
+- Resident decode harness q/decode.py (QW weights routed through Tunix Einsum / nnx.Linear, bf16,
+  int8/int4 per channel, XLA g128 best-of, kernel paths, online rotation, greedy fori_loop decode
+  with Tunix's KV cache); tests/test_decode_tiny.py 17 pass (ring and full cache).
+- scripts/analyze_p3_0.py (reproduces the recipe row 0.04572 [0.04000, 0.05214]; stop rule coded);
+  results/probe/p3_2_kernel.py (P3-2 step bench, step label per row).
+- Runtime: Part 2's MMLU-Pro server still up at 14:43 runtime clock; no Part 3 TPU work, 0 units.
+
+## Round 41: Phase 2 starts, P3-2 kernel steps (2026-12-06, 14:52 UTC on)
+
+- 14:52 UTC: Part 2 off the runtime (its agent confirmed, ticks stopped); Part 3 keepalive in
+  session p3ka. Token refreshed in .cache/colab.env (not printed).
+- P3-2 steps on the P32 v2 harness (results/probe/p3_2_kernel.py, runs/p3_2/p3_2.jsonl), per-token
+  sum over the 48 layers at batch 1 (raw scan times; int8 per channel 23.4 ms, int4 per channel
+  XLA 19.7, bf16 37.7, XLA g128 best-of 42.2 and kernel v0 about 29.2 from P32 v2):
+  - s1 (a) unpack: magic-number bitcast (bf16 0x4300 | q) instead of f32 converts: 24.4 ms.
+  - s2 (b) tiles: scales stored per grid step so any tk works; whole-K tiles win: 21.0 ms
+    (1.11x int8 per channel; batch 8: 20.3 ms, 1.15x).
+  - s3/s4 diagnostics: the dot is the wall, not HBM (notes.md); transposed dot slower.
+  - s5 (c) int8 zero point with s * (z + 128) formed in the kernel (true Part 2 storage): about
+    3 to 5% on some shapes, under the 8% process-to-process spread of one config;
+    (d) three-deep buffering unsupported by this Mosaic. Stop rule (2) met: two steps in a row
+    under the spread. Final config: magic unpack, per-shape tiles, int8 zero point.
+- Final per-shape table (P3-5 kernel and XLA rows, P3-7 spread) running as 3 separate processes
+  (runs/p3_5). Units since 14:52: about 1.2 (rate 3.4/h).
+- Final per-shape table (runs/p3_5, 3 processes; results/probe/p3_5/p3_5_summary.txt), per-token
+  sums at batch 1: bf16 37.5, int8 per channel 23.4, int4 per channel XLA 19.8, XLA g128 best-of
+  42.2, kernel g128 21.3 (1.10x int8, 1.98x XLA g128), kernel per channel 20.8; batch 8: int8 23.3,
+  int4 per channel XLA 16.8, kernel g128 21.0. Rotation on the 4 rotated inputs per layer (minus
+  floor) 0.7 ms at batch 1. Spread across processes mostly under 10% per row (noop and tiny shapes
+  up to 30 to 55%, which is why sums and not single small rows carry the story). Kernel g32 for
+  down: VMEM overflow at tn 3840 (fixed in decode tiles; row missing in this table).
+- P3-1 first process (15:22): int8 per channel full model at batch 1: 20.6 ms per token (48.5
+  tokens/s), HBM 12.04 GiB after load. Two bugs ended the rest: one-shot prefill at batch 8 made
+  XLA materialize dequantized weights (17.9 GB temporaries; prefill now runs through the decode
+  step), and `nnx.merge` reused the host state's variables, so the first build's QW leaked into the
+  next (`copy=True` now, test added). Rerun after P3-0.
+- 15:39 UTC: P3-0 server started (runs/p3_0, Part 2's KL windows and reference copied; one 12B
+  process). Units since 14:52: about 2.7.
+
+## Round 42: P3-0 result (2026-12-06, 16:15 UTC)
+
+- P3-0 (results/p3/p3_0.tsv; raw results/raw/v5e-p3-0-2026-12-06), score windows 16-63, window
+  bootstrap 95%: RTN per channel 0.360 [0.324, 0.405]; GPTQ + Hadamard per channel 0.0641
+  [0.0565, 0.0730], +0.0184 [+0.0148, +0.0224] over the recipe (GPTQ + Hadamard g128, 0.0457
+  [0.0400, 0.0521]). Above the recipe's interval: g128 earns its cost, the stop-and-ask rule does
+  not fire, the kernel story stands. GPTQ build 1144 s, host load 720 s.
+- What it means for the result table: per channel through XLA decodes at 19.8 ms per token-sum
+  (1.18x int8) for 40% more KL than the recipe; the g128 kernel gives 21.3 (1.10x) at the recipe's
+  quality. Full-model numbers (P3-1 rerun, started 16:15) decide the final row.
+- Units since 14:52: about 4.8 (rate 3.4/h).
+
+## Round 43: P3-1 full model (2026-12-06, 16:15 to 16:58 UTC)
+
+Resident decode, Gemma 4 12B text, ring KV cache, 256-token prompt, 128 greedy tokens, median of 3
+runs (spread under 0.1%), RTN codes (results/raw/v5e-p3-1-2026-12-06/p3_1.jsonl):
+
+| format | batch 1 ms/token | batch 8 ms/token | vs int8 (b1 / b8) | HBM after load |
+|---|---|---|---|---|
+| int8 per channel (XLA) | 20.66 | 24.60 | 1.00 / 1.00 | 12.04 GiB |
+| int4 per channel (XLA) | 21.19 | 16.47 | 0.97 / 1.49 | 6.97 |
+| int4 g128 asym (XLA, best path per shape) | 35.54 | 35.21 | 0.58 / 0.70 | 7.29 |
+| int4 g128 asym, kernel | 12.31 | 16.75 | 1.68 / 1.47 | 7.21 |
+| same + online rotation | 12.45 | 16.69 | 1.66 / 1.47 | 7.22 |
+| int4 per channel, kernel | 12.12 | 16.53 | 1.70 / 1.49 | 6.98 |
+| int4 g32 sym, kernel | 16.70 | 20.86 | 1.24 / 1.18 | 7.92 |
+
+- H9 holds: Part 2's format through XLA decodes at 0.58x int8. The kernel reaches the bytes ideal
+  (P33: 1.68x); int8 and the kernel both run at about 626 GB/s effective (77% of 819).
+- Largest batch at 8k context: int8 8 (fails at 9), 258 tokens/s; kernel g128 16 (fails at 18),
+  494 tokens/s.
+- Rotation costs 1.1% at batch 1, nothing measurable at batch 8: under the 5% bar, so no fused
+  prologue (P3-4 paired runs confirm next).
+- The per-shape scan sums (P3-5 table) predicted only 1.10x for the kernel and 1.18x for XLA int4
+  per channel: the scan harness is not additive for the kernel. Checking with an unrolled harness
+  (results/probe/p3_7_unrolled.py) before the Part 4 gate reads anything from the per-shape table;
+  the "dot is the wall" note in notes.md is on hold until then.
+- linear_GiB in these rows counts 4-bit arrays at 1 byte (fixed in q/decode.py); HBM after load is
+  the figure to use. hbm_peak is process-lifetime, not per format.
+- Units since 14:52: about 7.1. P3-4/P3-6 process started 16:58.
+
+## Round 44: P3-4 paired, P3-7 harness check, P3-6 first try (2026-12-06, 16:58 to 17:31 UTC)
+
+- P3-4 rotation, 3 paired rebuilds (results/raw/v5e-p3-4-6-2026-12-06/p3_4_6_run1.jsonl): kernel
+  g128 12.33 / 12.33 / 12.34 ms at batch 1 without rotation, 12.47 / 12.47 / 12.47 with: +1.1%;
+  batch 8 16.76 to 16.71 (-0.3%). Under the 5% bar: no fused prologue. H11 holds.
+- P3-7 harness check (results/probe/p3_7/p3_7.jsonl): scan vs unrolled (separate weight arrays),
+  per-token sums. Scan: int8 23.1, kernel 21.0 (1.10x); unrolled: int8 31.5, kernel 20.9 (1.51x);
+  minus each harness's noop floor: scan 17.4 vs 15.3, unrolled 22.2 vs 11.6. Neither harness adds
+  up to the measured step (int8 20.66, kernel 12.31 ms per token with attention and the 2 GB tied
+  head included). Part 4 gate result: the per-shape table is not additive within 15% for the
+  kernel; per-shape microbenchmarks of small decode matmuls on v5e misrank formats. The journey
+  chart in the post should use full-model steps where it can; the scan rows stay in the repo as
+  "how it was measured" with this caveat. notes.md's "dot is the wall" is retracted (microbench
+  artifact; in the model the kernel reads HBM at int8's rate).
+- P3-6 first try: XLA path against itself after a rebuild (different jitted graph for the second
+  pass): mean token KL 0.0018, greedy agreement 98.7% over 24954 tokens: the run-to-run reference.
+  The kernel's full-window forward (about 1024 rows) overflowed VMEM; w4mm now splits inputs over
+  128 rows into chunks (CPU test). Rerun started 17:31 with the kernel at batch 8 and 8k context
+  added (int8's largest 8k batch, for an equal-batch comparison).
+- Units since 14:52: about 9.1.
+- 17:31 rerun: P3-6 kernel forward overflowed VMEM again at down's tiles with 128-row chunks; the
+  8k batch-8 kernel row ran out of HBM because the P3-6 reference model's device state was still
+  referenced (`run_topk` returned it). Fixed: 32-row chunks in a `lax.map` loop, no state returned,
+  8k row first. 17:53 a first restart ran on stale files (proxy token expired 17:51, uploads failed
+  silently); killed, token refreshed, files checked on the runtime, restarted 17:53:26.
+
+## Round 45: Phase 2 runs done (2026-12-06, 18:12 UTC)
+
+- P3-6 passes (results/p3/p3_6.tsv): kernel vs XLA dequantize path, same RTN codes, 64 chat
+  windows, 24954 tokens: mean token KL 0.00207 (bar 0.0023 = 5% of the recipe's 0.046), greedy
+  agreement 98.77% (bar: XLA vs its own rebuild, 98.71%). zs stays as int8 z with s * (z + 128) in
+  f32 in the kernel.
+- P3-4 equal batch at 8k context: kernel g128 batch 8 22.73 ms per token (352 tokens/s) vs int8
+  31.02 (258): 1.36x. Largest 8k batch: int8 8, kernel 16 (494 tokens/s).
+- Not run: qwix's own int4 path as a library row in P3-1 (needs qwix PTQ of the 12B on the host and
+  its intercepted einsum in the decode loop; several host loads of debugging). The XLA best-of row
+  stands for "the XLA path". Flagged for the experiments review. Kernel g32 for down missing from
+  the per-shape table (VMEM at tn 3840).
+- All Part 3 runtime files downloaded and checked (results/raw/v5e-p3-*, results/probe/p3_*).
+- Compute: Part 3 on the runtime 14:52 to 18:13 UTC, about 3.35 h, about 11.4 units (rate 3.4/h)
+  of the 30-unit cap. Runtime gqv5e-p2a3 not deleted by this agent: release handed back to the
+  coordinator for the owner to confirm (memory rule: delete only on the user's word); keepalive
+  ticks stop when this agent's turn ends, so the runtime may idle out; nothing on it is needed.
+- 18:20 UTC: the coordinator deleted gqv5e-p2a3 on the owner's direct approval ("추천대로
+  진행해줘" to "실험이 끝나면 런타임을 꺼도 될까요?"). Final Part 3 compute: about 11.4 of the
+  30-unit cap. Any new runtime needs the owner's OK through the coordinator.
+- Part 4 gate result recorded in brief.md (fails on additivity; Part 4 re-scoped at its gate; the
+  owner decides what it becomes). Post speed claims use full-model numbers only.
+
+## Round 46: exp-review-1, round E9 (2026-12-07)
+
+- Three lenses (method, repro, scope) as independent subagents, skeptics on the high and medium
+  gaps by kind: 14 findings, 13 kept, 1 refuted (docs/reviews/E9/, ledger E9-1..E9-13).
+- The two high gaps: XLA int4 per channel at batch 1 was timed unpadded (E9-1), and the journey's
+  step numbers are all scan-harness sums while only the final kernel ran in the whole model
+  (E9-2, E9-3). Skeptics judged every experiment gap closable by an honest text fix; done: the
+  row is marked unpadded with a bound (padded batch 1 at most about 16.5 ms, from the batch 8 time),
+  the batch 8 framing says the kernel buys g128 quality at per-channel speed, the journey uses
+  full-model endpoints and names step gains as microbenchmark sums, P3-6 is narrowed to the
+  full-sequence forward, the 8k rows carry their method.
+- H12 checked on CPU from the cache shapes: KV 0.4375 GiB per sequence (raw peak 0.443). int8's
+  largest 8k batch matches the prediction (8); the kernel's does not (19 predicted, 16 measured,
+  17 untried). The "twice int8's batch" claim holds; "within one sequence" fails for the kernel.
+- No new run requested. Optional reruns, if the owner wants them at Gate B: full-model v0 / s1,
+  padded int4 per channel at batch 1, decode-path agreement, retimed 8k rows (about 1.9 h TPU,
+  about 6.5 units; 11.4 of 30 used). qwix's own int4 path as a library row stays not run (Round
+  45); the XLA best-of row stands for "the XLA path".
+- Repo fixes: results.md (P3-1 notes, H12, P3-6 scope, 1.12, 626 GB/s bytes), plan.md (all P3 rows
+  closed), notes.md (two Parked threads), `results/probe/p3_7_summary.py`, p3_1_decode.py docstring.
+- Next: Phase 3 draft with the blog-post skill, following the brief's structure note.
+
+## Round 47: Phase 3 draft (2026-12-07)
+
+- Coordinator: draft on a new blog branch stacked on Part 2's post branch, dated 2026-12-26 15:00
+  KST; owner preferences: one straight-through story, no "not run" asides, fewer side comparisons,
+  crowned rows say what they are best at, code-drawn cover sketches first (3 on a contact sheet).
+- Blog worktree ~/project/bzantium.github.io-p3, branch post/gemma4-int4-decode-kernel from
+  origin/post/gemma4-4bit-outliers-rotation (e5b2c14); draft `_posts/2026-12-26-gemma4-int4-decode-kernel.md`
+  (about 2,600 prose words), commit c4253f7. Local preview http://100.64.0.2:4002 (own Jekyll on
+  port 4002; the server on 4000 is not this agent's).
+- Story as in the brief's E9 note: XLA baseline 0.58x int8 -> kernel design -> two changes (magic
+  unpack, scales per grid step) on the per-matmul benchmark -> dead ends and the misleading
+  benchmark ("MXU wall") -> the whole model at 1.68x (= bytes ratio) -> rotation 1.1% -> memory
+  (8k batch 16 vs 8) -> were the blocks worth it (per channel KL 0.064 vs 0.046) -> lessons.
+  No qwix row, no padded-int4pc aside, no g32 row in the body.
+- Figures: analysis/plots_p3.py (p3_decode, p3_unpack); cover sketches analysis/cover_p3.py
+  (A conveyor on mint, B bf16 bits on indigo, C HBM/VMEM/MXU layers on night; contact sheet
+  docs/figures/cover/sheet.png); A is cover.png for now (recommendation), owner picks at Gate B.
+  Previous two covers are warm brown photoreal, so all three use cool surfaces.
+- Code block (magic unpack) run on CPU with jax 0.11.2; output as quoted.
+- results.md gained a probes section (P33 bytes model, P32 v2 first-cut sums) so the post's 29 /
+  42 / 23 ms and 12.03 / 7.15 GiB trace to results.md.
+- Draft review D10 (facts, reader blind, craft, scope) launched.
+
+## Round 48: draft review D10 and fixes (2026-12-07)
+
+- D10 (facts, reader blind, craft, scope; skeptics by kind): 20 findings, 1 refuted (README, the
+  section was already in the working tree), rest fixed (docs/reviews/D10/, ledger D10-1..17).
+- Main catch: the timed kernel stores an 8-bit zero point (z8=True). The post now gives the format
+  as bf16 scale + 8-bit zero point, 7.19 GiB, bytes ratio 1.67 against the measured 1.68x; the
+  8-bit zero point is described as kept. results.md P33 gained the int8-z byte count.
+- Other fixes: per-channel numbers tie the XLA cost to the blocks (16.47 vs 35.21 at batch 8; 21.19
+  at batch 1), "fastest per shape on the benchmark" for the XLA path, harness side thread cut to one
+  sentence, headings renamed, bare "best" gone, cover A redrawn (separate unpack station vs unpack
+  inside compute).
+- Closed (no post sentence would change, D10-10): the optional reruns listed in Round 46 (full-model
+  v0 / s1, padded int4 per channel at batch 1, decode-path agreement, retimed 8k rows). Not offered
+  at Gate B.
+- README: Part 3 Reproduce section and What's here rows.
+
+## Round 49: D11, F11, R12, blog PR and code review (2026-12-07)
+
+- D11 (second draft review), F11 (three fresh readers on the rendered page), R12 (repo review):
+  details in docs/reviews/D11, F11, R12 and ledger rows D11-*, F11-*, R12-*.
+- Blog PR #85 (draft, stacked on #84): https://github.com/bzantium/bzantium.github.io/pull/85.
+  Build and Preview workflows green; local preview on port 4002.
+- /code-review medium on #85 (CR13-1..6): two nits fixed in text; future date refuted (hourly
+  publish cron); link 404s and the repo anchor resolve by merge order (#83, #84, #85; part3 into
+  main before publishing).
+- No runtime. Part 3 compute stays at about 11.4 of 30 units.
+
+## Gate B 2026-12-07
+
+- Report sent to the coordinator. It covers: PR #85 and the preview, covers A/B/C (A recommended), three title candidates, rounds E9 to CR13, about 11.4 of 30 units, and the announce drafts.
+- Open items: merge order (#83, #84, #85; part3 into main first), the R12-2 history rewrite, the rebase onto main after Part 2, and Part 4's fate (owner).
+- Waiting on the owner's choices for title and cover, and any edits.
+
+## Round 50: owner revision, series ends at Part 3 (2026-12-07)
+
+- Owner approved the coordinator's plan ("진행"): no Part 4 (brief.md; Part 4 parked in notes.md).
+- Post revised, no new runs. Body before/after (front matter, code, figures and further reading
+  excluded): words 2524 -> 2485, numbers 295 -> 260, Part 2 references 12 (15 with subtitle and alt
+  text) -> 4 (intro twice, rotation, closing), Part 1 references 1 -> 2, TL;DR bullets 5 -> 3.
+  Recipe named by what it is; table row "kernel + online rotation"; closing paragraph ties the three
+  posts through the scale, backward only.
+- Fresh reader F12 on the rendered page: reads straight through; three fixes (F12-1..3).
+
+## Round 51: P3-8, gmm_v2 vs the kernel (2026-12-07, repo only)
+
+- Owner-approved ("진행") whole-model comparison against tokamax gmm_v2 as tpu-inference PR #4056
+  routes v5e int4 g128 W4A16. Kinds gmm (as served, symmetric) and gmmz (our asym codes plus the
+  zero-point term) in q/decode.py; per-shape check p3_8_gmm_check.py; run script results/probe/p3_8/.
+- Runtime gqv5e-p38a (v5e-1, us-west4), created about 20:57 UTC, shared per the coordinator: P3-8 ran
+  first (20:57 to 21:37), then handed to the qwix precision probe agent, which deletes it. About 3.3
+  units (assumed 5/h). Part 3 total about 14.7 of 30.
+- Batch 1 / 8 ms per token: int8pc 20.65 / 24.58, k128 12.34 / 16.77, gmm 17.70 / 21.32, gmmz
+  18.09 / 21.65. Host RAM fell to 1-2 GiB available by the fourth kind (p3_1_decode holds each
+  model copy until gc); finished, results pulled before the last row as a precaution.
+- Runtime gqv5e-p38a deleted at 21:56 UTC by the qwix probe agent after its probe (list_runtimes empty).
+
+## Round 52: cover round 2, code-drawn and photoreal (2026-12-07)
+
+- Owner: A/B/C lack detail; new round in the style of Google's TPU illustrations, no text at all; then
+  photoreal versions too, everything on one sheet. References and borrowed devices in
+  docs/figures/cover/refs-p3.md.
+- Code-drawn (analysis/cover_p3_v2.py): D isometric package with HBM stacks, a compact lane that
+  unpacks at the array edge and a lane unpacked at the stack and jammed; E close-up of the lit array
+  with small tiles on the rail unpacking at each row; F two identical chips, unpacked-early lane and
+  dark array vs compact lane and lit array.
+- Photoreal (analysis/cover_ai_p3.py plates, analysis/cover_ai_p3_composite.py): one per concept,
+  D' (no second lane: the plate has one channel), E', F'. Three Gemini calls, USD 0.1777.
+- Fresh readers, one per cover, two rounds (blue/gold identity fixed between them). Every reader saw
+  a chip fed by memory and the lit vs dark compute; F and F' read as "same hardware, one fed and
+  busy, one idle" and survive at thumbnail size; no reader decoded "unpacked only at the last step"
+  without a caption (several guessed "different data sizes, maybe quantized"). No text on any cover.
+- Sheet: docs/figures/cover/sheet2-p3.png (D, D', E, E', F, F' plus link cards). Post cover unchanged.
+
+### Cover rounds 3 to 5 (2026-12-07)
+
+- Owner picked F' and asked only for nicer tiles: analysis/cover_ai_p3_fprime.py redraws them on the
+  same plate (no new call) as glass, light and ceramic slabs with contact shadows and occlusion
+  (sheet3-p3.png); three fresh-reader rounds, V3 ceramic read as the most natural every time. Owner:
+  the left jam still looks unnatural; left-only options queue, wedge and sparse on V3
+  (sheet4-p3.png, USD 0); reader: sparse most natural, queue clearest. Owner asked for code-drawn
+  versions too: analysis/cover_p3_g.py, G-L1..L3 (USD 0); reader: sparse most natural, queue clearest,
+  wedge weakest.
+- Owner rejected the chip-package direction as a whole and asked for three new designs. Message:
+  carry it compact all the way, unpack it only at the moment of use. analysis/cover_p3r3.py:
+  R1 loom (photoreal plate from analysis/cover_ai_p3r3.py, thread light and woven pattern drawn in
+  code), R2 flat-pack (code-drawn isometric corridors: flat boxes become a chair only in the room,
+  pre-assembled chairs fill the other corridor), R3 bloom (code-drawn minimal: seeds pass a narrow
+  neck and bloom past it, full circles queue at the other neck). Two Gemini calls for loom plates,
+  USD 0.1187 (ledger docs/figures/cover/ai/ledger-p3-r3.jsonl; the second plate unused). Preview:
+  bzantium.github.io-p3/preview-p3/ (untracked). Post cover unchanged until the owner picks.
+- Owner picked R1 loom. Only the thread was refined for link-card size (wider core, two-ply twist,
+  stronger inner glow; checked at 400x225 and 160x90). Final: docs/figures/cover/cover3-loom.png,
+  set as the post cover (img/posts/20261226/cover.jpg) with the alt text disclosing "AI-generated
+  photo; thread and pattern drawn in code". Title (owner): "Slower Than int8: Making 4-bit Gemma 4
+  Pay Off on TPU v5e". Round-3 image cost stays USD 0.1187.
+
+## Round 53: series dates on 3-day spacing (2026-12-07)
+
+Owner asked for 3-day spacing: Part 1 2026-12-12 (unchanged), Part 2 2026-12-15 (was 12-19),
+Part 3 2026-12-18 (was 12-26). Blog: Part 2's branch renamed its post file and image folder to
+2026-12-15 / img/posts/20261215/; Part 2 merged into Part 3's branch, then Part 3's post file and
+folder renamed to 2026-12-18 / img/posts/20261218/ (the cover is now img/posts/20261218/cover.jpg).
+URLs are slug-based and unchanged. Brief records the dates. Older entries keep the dates of the time.

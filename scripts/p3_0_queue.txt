@@ -1,0 +1,6 @@
+# P3-0 (Part 3, review P8-6): int4 per channel (asym, scale and zero per output column), KL only,
+# on the Part 2 harness and reference. The recipe row (GPTQ + Hadamard at g128, KL 0.046) is P2-4's.
+ref
+ptq:rtn:g:int4a/0/bf16 | kl
+ptq:gptq+had:g:int4a/0/bf16 | kl
+STOP

@@ -31,6 +31,7 @@ from q.grid import CLIPS, EMAX, QMAX, _round_elem, _round_scale, parse
 def tensor_gmax(W, name):
     """The per-tensor factor q.grid.fq2 uses for two-level (E4M3) scales, from the whole (K, N) W."""
     elem, b, _ = parse(name)
+    b = b or W.shape[0]   # block 0: per channel
     wb = W.reshape(W.shape[0] // b, b, -1)
     if elem == "int4a":
         return jnp.max(jnp.max(wb, axis=1) - jnp.min(wb, axis=1)) / 15.0
@@ -118,12 +119,17 @@ def gptq_core(W, U, dead, name, blocksize=128, clip_search=True, keep=None):
     and still absorb the compensation of earlier rows."""
     elem, b, _ = parse(name)
     K, N = W.shape
-    assert K % blocksize == 0 and blocksize % b == 0, (K, blocksize, b)
+    pc = b == 0   # per channel (Part 3, P3-0): one scale and zero per column, fixed from the whole W
+    b = b or K    # before the sweep, as in GPTQ's static-groups / per-channel mode
+    assert K % blocksize == 0 and (pc or blocksize % b == 0), (K, blocksize, b)
     keep = jnp.zeros((K,), bool) if keep is None else keep
     W = jnp.where(dead[:, None], 0.0, W.astype(jnp.float32))
     gmax = tensor_gmax(jnp.where(keep[:, None], 0.0, W), name)
     out = jnp.zeros_like(W)
     S = jnp.ones((K // b, N), jnp.float32)
+    if pc:
+        s_pc, z_pc = block_params(jnp.where(keep[:, None], 0.0, W)[None], name, clip_search, gmax)
+        S = s_pc[0]
 
     def one_block(i1, carry):
         W, out, S = carry
@@ -132,10 +138,15 @@ def gptq_core(W, U, dead, name, blocksize=128, clip_search=True, keep=None):
         kb = jax.lax.dynamic_slice(keep, (i1,), (blocksize,))
         Err = jnp.zeros_like(Wb)
         Qb = jnp.zeros_like(Wb)
-        for g0 in range(0, blocksize, b):  # each format block: fix its scale, then GPTQ its rows
-            s, z = block_params(jnp.where(kb[g0:g0 + b, None], 0.0, Wb[g0:g0 + b])[None], name, clip_search, gmax)
-            s, z = s[0], None if z is None else z[0]   # (1, N)
-            S = jax.lax.dynamic_update_slice(S, s, ((i1 + g0) // b, 0))
+        for g0 in range(0, blocksize, blocksize if pc else b):  # each format block: fix its scale, then GPTQ its rows
+            if pc:
+                s, z = s_pc[0], None if z_pc is None else z_pc[0]
+                ge = blocksize
+            else:
+                s, z = block_params(jnp.where(kb[g0:g0 + b, None], 0.0, Wb[g0:g0 + b])[None], name, clip_search, gmax)
+                s, z = s[0], None if z is None else z[0]   # (1, N)
+                S = jax.lax.dynamic_update_slice(S, s, ((i1 + g0) // b, 0))
+                ge = b
 
             def row(i, st):
                 Wb, Qb, Err = st
@@ -146,7 +157,7 @@ def gptq_core(W, U, dead, name, blocksize=128, clip_search=True, keep=None):
                 Wb = Wb - jnp.where(jnp.arange(blocksize)[:, None] > i, jnp.outer(Ub[i], e), 0.0)
                 return Wb, Qb.at[i].set(q), Err.at[i].set(e)
 
-            Wb, Qb, Err = jax.lax.fori_loop(g0, g0 + b, row, (Wb, Qb, Err))
+            Wb, Qb, Err = jax.lax.fori_loop(g0, g0 + ge, row, (Wb, Qb, Err))
         out = jax.lax.dynamic_update_slice(out, Qb, (i1, 0))
         rest = jax.lax.dynamic_slice(U, (i1, 0), (blocksize, K))       # rows of U for this block
         mask = (jnp.arange(K) >= i1 + blocksize)[:, None]
@@ -177,6 +188,7 @@ def rtn_kn(W, name, clip_search=True):
     (dequantized (K, N) float32, block scales (K / b, N))."""
     elem, b, _ = parse(name)
     K, N = W.shape
+    b = b or K
     W = W.astype(jnp.float32)
     wb = W.reshape(K // b, b, N)
     s, z = block_params(wb, name, clip_search, tensor_gmax(W, name))
@@ -188,6 +200,7 @@ def rtn_kn_keep(W, keep, name, clip_search=True):
     """rtn_kn with the rows in keep (K,) bool stored exactly (left out of the block scales)."""
     elem, b, _ = parse(name)
     K, N = W.shape
+    b = b or K
     W = W.astype(jnp.float32)
     W0 = jnp.where(keep[:, None], 0.0, W)
     wb = W0.reshape(K // b, b, N)
@@ -224,11 +237,11 @@ def rot_k(W, h):
 def half_codes(out, S, b):
     """Stored form of a dequantized block-grid tensor: int8 c = 2 * out / s (exact for int4, int4a
     and E2M1 levels), with out = c / 2 * s."""
-    return jnp.round(2.0 * out / jnp.repeat(S, b, axis=0)).astype(jnp.int8)
+    return jnp.round(2.0 * out / jnp.repeat(S, out.shape[0] // S.shape[0], axis=0)).astype(jnp.int8)
 
 
 def from_half_codes(c, S, b, cs=None):
-    w = c.astype(jnp.float32) / 2.0 * jnp.repeat(S, b, axis=0)
+    w = c.astype(jnp.float32) / 2.0 * jnp.repeat(S, c.shape[0] // S.shape[0], axis=0)   # b from shapes (block 0 = per channel)
     return w if cs is None else w / cs[:, None]
 
 
