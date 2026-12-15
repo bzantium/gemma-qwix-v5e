@@ -4,7 +4,7 @@
 - rounds: P E D R
 - cycle: Part 3
 - post-branch: post/gemma4-int4-decode-kernel (bzantium.github.io, stacked on post/gemma4-4bit-outliers-rotation; worktree ~/project/bzantium.github.io-p3)
-- github: bzantium/gemma-qwix-v5e (private; Part 3 on branch part3)
+- github: bzantium/gemma-qwix-v5e (public; Part 3 merged into main)
 
 - [x] plan-review: Phase 1 plan review | evidence: docs/reviews/P8/
 - [x] gate-a: the owner approved brief, plan and cap | evidence: docs/brief.md approved 2026-12-06 (section "Gate A (Part 3)")
@@ -16,4 +16,4 @@
 - [x] repo-review: Phase 4 repo review, fix mode | evidence: docs/reviews/R12/
 - [x] blog-pr: preview checked, blog PR open, not merged | evidence: https://github.com/bzantium/bzantium.github.io/pull/85, preview http://100.64.0.2:4002/posts/gemma4-int4-decode-kernel/ (Preview workflow run 47687958411 green)
 - [x] gate-b: Gate B report sent | evidence: docs/journal.md Gate B 2026-12-07
-- [ ] repo-public (optional, owner): the owner approved going public | evidence: docs/brief.md going public <YYYY-MM-DD>
+- [x] repo-public (optional, owner): the owner approved going public | evidence: docs/brief.md going public 2026-12-15

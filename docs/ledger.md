@@ -153,7 +153,7 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | F11-2 | cover-loop | text | low | body | reader 2: 1.12x then 1.10x reads as a regression; transposed-operand jargon; dense scale-slab step; side checks in the method note; "recipe's confidence interval" undefined | yes | 1.12x dropped (final 1.10x from the 3-process table); slab step simplified; method note keeps one sentence on the kernel = XLA check; "95% interval of the recipe's KL" | done |
 | F11-3 | cover-loop | text | low | body | reader 3: transposed-product step unexplained; scale slab shape; first blocks' orientation | yes | transposed step cut from the body (stays in notes.md); slab described as an extra leading dimension; first version's legal block heights (multiples of 1,024 or the whole input) stated | done |
 | R12-1 | repo | reproduce | high | repo | Part 3 Reproduce: cp into missing runs/p3_0; p3_5_run.sh cd /content/q/p3; no P3-2 run lines | yes | mkdir -p; script cds to repo root with set -e; scripts/p3_2_commands.py | done |
-| R12-2 | repo | publish | high | repo | home path in docs/reviews/D10 JSON (tree, history e993bb7) and an older one in history (70eac7d) | yes | tree fixed; history rewrite (filter-repo on the path string) waits for the owner before going public | open (owner) |
+| R12-2 | repo | publish | high | repo | home path in docs/reviews/D10 JSON (tree, history e993bb7) and an older one in history (70eac7d) | yes | tree fixed; history rewrite (filter-repo on the path string) waits for the owner before going public | done (filter-repo 2026-12-15, backup bundle kept locally) |
 | R12-3 | repo | reproduce | medium | repo | README test command skips/errors; XLA g128 baseline branches untested | yes | full uv test command; test_xla_g128_paths_agree (4 variants); 22 passed on CPU | done |
 | R12-4 | repo | code | medium | repo | cover_p3 overwrote Part 1's docs/figures/cover/sheet.png | yes | sheet-p3.png; Part 1 sheet restored from e74dcf1 | done |
 | R12-5 | repo | readme | medium | repo | README: no Part 3 headline, figure, post link; What's here rows broken | yes | added; blank line removed | done |
@@ -163,10 +163,10 @@ repo). The experiments review of 2026-12-06 kept its ledger ids P5-*; its folder
 | R12-9 | repo | readme | medium | repo | results/README.md is the template | yes | rewritten on main (Part 2 R1); add a Part 3 line after the rebase | open (rebase) |
 | R12-10 | repo | provenance | low | repo | 77% rounds up; raw linear_GiB misleading for XLA int4 | unverified | 76 to 77% / 76%; note in results.md | done |
 | R12-11 | repo | code | low | repo | analysis scripts brittle on smaller data; hard-coded ratios in plots | unverified | plots_p3 computes ratios and skips missing formats; analyze_p3_1 left | partly |
-| CR13-1 | post | links | important | blog | Part 1/2 links 404 until #83/#84 merge | yes | merge order #83, #84, then #85 (Gate B note) | open (merge order) |
-| CR13-2 | post | links | important | blog | repo anchor #part-3 exists only on part3 | yes | merge part3 into main before publishing (Gate B note) | open (merge order) |
+| CR13-1 | post | links | important | blog | Part 1/2 links 404 until #83/#84 merge | yes | merge order #83, #84, then #85 (Gate B note) | done (#83, #84, #85 merged 2026-12-15) |
+| CR13-2 | post | links | important | blog | repo anchor #part-3 exists only on part3 | yes | merge part3 into main before publishing (Gate B note) | done (part3 merged into main) |
 | CR13-3 | post | date | important | blog | future date with future: false | refuted | publish.yml rebuilds hourly (cron 5 * * * *), post appears on its date | done |
-| CR13-4 | post | cover | nit | blog | unused cover candidates in img folder | yes | kept for Gate B choice, prune after | open (Gate B) |
+| CR13-4 | post | cover | nit | blog | unused cover candidates in img folder | yes | kept for Gate B choice, prune after | done (pruned from the blog branches) |
 | CR13-5 | post | facts | nit | blog | "8 rows, smallest a vector register holds" wrong for bf16 | yes | "smallest row block Pallas accepts here" | done |
 | CR13-6 | post | facts | nit | blog | "1.5% faster" is 1.6% as speed | yes | "1.5% less time per token" | done |
 | F12-1 | post | render | high | reader | line starting "128." became a numbered list, cut a sentence | yes | "group-128 blocks" on one line | done |
