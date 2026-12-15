@@ -160,7 +160,8 @@ assistant targets only) since raw WikiText is off-distribution for the instructi
 - **Companion repo:** `gemma-qwix-v5e` (approved), github.com/bzantium/gemma-qwix-v5e, private.
 - **Part 1 compute used:** about 20 to 25 units (runtime gqv5e-c3, 13:15 to about 18:15 UTC on
   2026-12-05, 4.0 to 5.0 h at 5 units/h); runtime released.
-- **Published:** not yet (PR open); **Announced:** not yet
+- **Published:** merged 2026-12-15 (#83, #84, #85), live 12-16, 12-19, 12-22 09:00 KST; **Announced:** not yet
+- **Going public:** 2026-12-15 (owner approved making the repo public ahead of all three parts)
 
 ## Series arc (2026-12-06, independent arc review; owner-approved with changes)
 
